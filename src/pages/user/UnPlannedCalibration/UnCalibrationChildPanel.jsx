@@ -334,7 +334,7 @@ const UnCalibrationChildPanel = () => {
       const response = await getCalibrationChildDetail(recordId);
       const data = response?.data?.data;
       console.log(data,"this is an data ")
-      if (!data) { toast.error("Child unplanned calibration record not found."); return; }
+      if (!data) { toast.error("Unplanned Child calibration record not found."); return; }
 
       setProcessId(data?.process_id || 15); // Default to 15
       setActiveStageId(data?.stage?.id || data?.stage_id || null);
@@ -464,7 +464,7 @@ const UnCalibrationChildPanel = () => {
       setFormReady(true);
     } catch (error) {
       console.error("Failed to fetch child detail:", error);
-      toast.error(error?.response?.data?.message || "Failed to load child unplanned calibration record.");
+      toast.error(error?.response?.data?.message || "Failed to load unplanned child calibration record.");
     } finally {
       setIsLoading(false);
       isFetchingRef.current = false;
@@ -690,7 +690,7 @@ const UnCalibrationChildPanel = () => {
 
       const response = await updateCalibrationChild(recordId, payload);
       if (response?.data?.success || response?.data?.status === true) {
-        toast.success("Child unplanned calibration updated successfully.");
+        toast.success("Unplanned child calibration updated successfully.");
         await fetchChildDetail();
         // Independent of each other — fetch together.
         await Promise.all([fetchPermissions(), fetchActivityLogs()]);
@@ -803,8 +803,8 @@ const UnCalibrationChildPanel = () => {
                   <RequiredAsterisk message="Short Description are required to proceed. Please enter your Short Description." />
                 </span>
               }
-              className="!mb-4">
-              <FormInput placeholder="Enter short description" disabled={!isManagementEditable} />
+              className="!mb-4 md:col-span-2">
+              <FormTextArea rows={3} placeholder="Enter short description" disabled={!isManagementEditable} />
             </Form.Item>
           </div>
 

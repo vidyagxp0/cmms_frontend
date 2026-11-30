@@ -10,6 +10,17 @@ import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
 const { TextArea } = Input;
 
+// Map any category string coming from the API to the dropdown's option value
+const normalizeCategory = (raw) => {
+  if (raw === undefined || raw === null) return "";
+  const s = String(raw).trim().toLowerCase();
+  if (!s) return "";
+  if (["nc", "non-critical", "non critical", "noncritical"].includes(s)) return "non-critical";
+  if (["c", "critical"].includes(s)) return "critical";
+  if (["i", "indicative", "ind"].includes(s)) return "indicative";
+  return raw;
+};
+
 /* ── NEW: pagination constant ── */
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -52,7 +63,7 @@ const UnCalibrationGrid = ({
   pageSize = DEFAULT_PAGE_SIZE, // NEW
 }) => {
   const columns = [
-    { key: "equipmentInstrumentName", title: "Instrument Name.", type: "select", placeholder: "Select instrument", required: true, minWidth: 180 },
+    { key: "equipmentInstrumentName", title: "Instrument Name.", type: "select", placeholder: "Select instrument", required: true, minWidth: 300 },
     { key: "equipmentInstrumentId", title: "Instrument ID No.", type: "text", placeholder: "", required: true, minWidth: 150, disabled: true },
     { key: "make", title: "Make", type: "text", placeholder: "", minWidth: 120, disabled: true },
     { key: "model", title: "Sr. No / Model No", type: "text", placeholder: "", minWidth: 140, disabled: true },
@@ -71,6 +82,20 @@ const UnCalibrationGrid = ({
   ];
 
   const rows = Array.isArray(value) ? value : [];
+
+  /* Instrument dropdown labels as "Instrument Name (Instrument ID No.)" */
+  const instrumentOptions = useMemo(
+    () =>
+      equipmentOptions.map((opt) => {
+        const eq = equipmentMap?.[opt.value] ?? equipmentMap?.[String(opt.value)];
+        if (!eq) return opt;
+        const name = eq.instrument_name || opt.label || "";
+        const idNo = eq.instrument_id_no || eq.equipment_id || "";
+        const label = idNo && !name.includes(idNo) ? `${name} (${idNo})` : name;
+        return { ...opt, label };
+      }),
+    [equipmentOptions, equipmentMap]
+  );
 
   const [deleteRowIndex, setDeleteRowIndex] = useState(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -208,6 +233,7 @@ const UnCalibrationGrid = ({
         row.instrumentrange = eq.instrument_range || "";
         row.operatingrange = eq.operating_range || "";
         row.calibrationTestPoints = eq.calibration_test_points || "";
+        row.category = normalizeCategory(eq.category) || row.category || "";
       } else {
         row.equipmentInstrumentId = "";
         row.make = "";
@@ -254,9 +280,10 @@ const UnCalibrationGrid = ({
           value={fieldValue || undefined}
           placeholder={equipmentLoading ? "Loading..." : placeholder}
           onChange={handleChange}
-          options={key === "equipmentInstrumentName" ? equipmentOptions : colOptions}
+          options={key === "equipmentInstrumentName" ? instrumentOptions : colOptions}
           disabled={isDisabled || (key === "equipmentInstrumentName" && equipmentLoading)}
           showSearch={key === "equipmentInstrumentName"}
+          popupMatchSelectWidth={key === "equipmentInstrumentName" ? false : true}
           filterOption={(input, option) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase())}
           className="!w-full [&_.ant-select-selector]:!h-8 [&_.ant-select-selector]:!rounded-none [&_.ant-select-selector]:!border-transparent [&_.ant-select-selector]:!bg-transparent [&_.ant-select-selector]:!px-2 [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-item]:!flex [&_.ant-select-selection-item]:!items-center [&_.ant-select-selection-item]:!text-[11px] [&_.ant-select-selection-item]:!font-medium [&_.ant-select-selection-item]:!text-[#263B35] [&_.ant-select-selection-placeholder]:!flex [&_.ant-select-selection-placeholder]:!items-center [&_.ant-select-selection-placeholder]:!text-[11px] [&_.ant-select-selection-placeholder]:!text-[#9AA6A1]"
         />
@@ -332,7 +359,6 @@ const UnCalibrationGrid = ({
   };
 
   const showChildColumn = typeof onViewChild === "function";
-  const today = dayjs().startOf("day");
   const totalColumns = columns.length + 2 + (showChildColumn ? 1 : 0);
 
   return (
@@ -433,34 +459,13 @@ const UnCalibrationGrid = ({
               ) : visibleRows.length > 0 ? (
                 // NEW: iterate visibleRows — rowIndex stays the real index
                 visibleRows.map(({ row, index: rowIndex }) => {
-                  const rowPlannedDate = row.plannedDate ? dayjs(row.plannedDate).startOf("day") : null;
-                  let isWithinDateWindow = false;
-                  let windowStart = null;
-                  let windowEnd = null;
+                  // Child button depends only on role + stage (Executor at Close Done),
+                  // passed in as `canCreateChild`. No planned-date window check.
+                  const childButtonEnabled = canCreateChild;
 
-                  if (rowPlannedDate) {
-                    // ✅ EXISTING: 30 days before the planned date, up to and including the planned date
-                    windowStart = rowPlannedDate.subtract(30, "day").startOf("day");
-                    windowEnd = rowPlannedDate.endOf("day");
-
-                    isWithinDateWindow =
-                      !today.isBefore(windowStart) && !today.isAfter(windowEnd);
-                  }
-
-                  const childButtonEnabled = canCreateChild && isWithinDateWindow;
-
-                  let childButtonTitle = "Create child calibration";
-                  if (!canCreateChild) {
-                    childButtonTitle =
-                      "Child creation is available only to Initiator at Close Done stage.";
-                  } else if (!rowPlannedDate) {
-                    childButtonTitle =
-                      "Please select a Planned date in this row to enable child creation.";
-                  } else if (!isWithinDateWindow) {
-                    childButtonTitle = `Child can only be created between ${windowStart.format(
-                      "DD-MM-YYYY"
-                    )} and ${windowEnd.format("DD-MM-YYYY")} (30 days before the planned date up to the planned date).`;
-                  }
+                  const childButtonTitle = canCreateChild
+                    ? "Create child calibration"
+                    : "Child creation is available only to Executor at Close Done stage.";
 
                   return (
                     <tr key={rowIndex} className="group bg-white transition-colors duration-150 hover:bg-[#FAFCFB]">
@@ -510,7 +515,9 @@ const UnCalibrationGrid = ({
               ) : (
                 <tr>
                   <td colSpan={totalColumns} className="h-[80px] border border-[#D5DFDB] px-5 text-center text-[11px] font-medium text-[#899690]">
-                    No calibration rows added yet.
+                    {showAddButton && !disabled
+                      ? 'No calibration rows added yet. Click "Add Row" and select an instrument to prefill its details.'
+                      : "No calibration rows added yet."}
                   </td>
                 </tr>
               )}

@@ -78,23 +78,6 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
   });
 };
 
-const buildRowFromInstrument = (item = {}) => ({
-  equipmentInstrumentName: item.id ?? "",
-  equipmentInstrumentId: item.instrument_id_no || "",
-  make: item.make || "",
-  model: item.sr_no_model_no || "",
-  location: item.location || "",
-  leastCount: item.least_count || "",
-  accuracy: item.accuracy || "",
-  instrumentrange: item.instrument_range || "",
-  operatingrange: item.operating_range || "",
-  calibrationTestPoints: item.calibration_test_points || "",
-  category: item.category || "",
-  plannedDate: "",
-  calibrationDoneDate: "",
-  remark: "",
-});
-
 const buildProcessData = (values, systemFields) => [
   ...systemFields.map((field) => ({ key: field.name, label: field.label, value: values?.[field.name] || "" })),
   {
@@ -196,8 +179,6 @@ const UnCreateCalibrationPanel = () => {
 
   const selectedDeptIdWatch = Form.useWatch("selectedDeptId", form);
 
-  const autoPopulateRowsRef = useRef(false);
-
   const REQUIRED_FIELDS = [
     { name: "shortDescription", label: "Short Description" },
   ];
@@ -232,7 +213,7 @@ const UnCreateCalibrationPanel = () => {
   const isHodEditable = isStageEditable(72);
   const isUserDeptEditable = isStageEditable(73);
   const isQaReviewEditable = isStageEditable(74);
-  const canCreateChild = Number(activeStageId) === 75 && userRoles.some((role) => String(role).toLowerCase() === "initiator");
+  const canCreateChild = Number(activeStageId) === 75 && userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -359,13 +340,12 @@ const UnCreateCalibrationPanel = () => {
           map[item.id] = item;
         });
 
+        // Only load the dropdown options. Rows are added manually with
+        // "Add Row" and prefilled when an instrument is picked in the grid
+        // (same behaviour as InstrumentsCalibrationPanel).
         setEquipmentOptions(options);
         setEquipmentMap(map);
         equipmentMapRef.current = map;
-
-        if (autoPopulateRowsRef.current) {
-          setCalibrationRows(normalizedData.map(buildRowFromInstrument));
-        }
       } catch (error) {
         if (!isCurrent) return;
 
@@ -376,7 +356,6 @@ const UnCreateCalibrationPanel = () => {
         );
       } finally {
         if (isCurrent) {
-          autoPopulateRowsRef.current = false;
           setEquipmentLoading(false);
         }
       }
@@ -929,7 +908,6 @@ const handleSaveAndExit = async () => {
                   allowClear
                   onChange={(type) => {
                     const nextType = type || "";
-                    autoPopulateRowsRef.current = Boolean(nextType);
                     setSelectedInstrumentType(nextType);
                     setCalibrationRows([]);
                     if (nextType !== "Field Instrument") {
@@ -987,7 +965,7 @@ const handleSaveAndExit = async () => {
               recordId={recordId}
               disabled={!isGeneralEditable}
               canCreateChild={canCreateChild}
-              showAddButton={false}
+              showAddButton={isGeneralEditable}
             />
           </div>
           <Form.Item

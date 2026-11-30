@@ -448,19 +448,19 @@ const UnCalibrationChild = () => {
 
       const response = await addUnPlannedCalibrationChild(payload);
       if (response?.data?.success || response?.data?.status === true) {
-        toast.success("Child unplanned calibration record created successfully.");
+        toast.success("Unplanned Child Calibration record created successfully.");
         navigate("/user/calibration-management-dashboard");
       } else {
         toast.error(
           response?.data?.message ||
-            "Failed to create child unplanned calibration."
+            "Failed to create unplanned child calibration."
         );
       }
     } catch (error) {
-      console.error("Child unplanned calibration creation failed:", error);
+      console.error("unplanned child calibration creation failed:", error);
       toast.error(
         error?.response?.data?.message ||
-          "Failed to create child unplanned calibration."
+          "Failed to create unplanned child calibration."
       );
     } finally {
       setIsSaving(false);
@@ -551,9 +551,9 @@ const UnCalibrationChild = () => {
                     <RequiredAsterisk message="Short Description are required to proceed. Please enter your Short Description." />
                   </span>
                 }
-                className="!mb-4"
+                className="!mb-4 md:col-span-2"
               >
-                <FormInput placeholder="Enter short description" />
+                <FormTextArea rows={3} placeholder="Enter short description" />
               </Form.Item>
             </div>
 

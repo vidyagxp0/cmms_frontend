@@ -75,6 +75,13 @@ const ProcessPage = () => {
                             "unplanned calibration planner"
                     );
                 }
+                else if (sourceType === "unplanned-preventive") {
+                    filteredProcesses = filteredProcesses.filter(
+                        (process) =>
+                            process.name?.toLowerCase() ===
+                            "unplanned preventive planner"
+                    );
+                }
 
                 if (filteredProcesses.length === 0) {
                     if (isMounted) {
@@ -125,6 +132,10 @@ const ProcessPage = () => {
                         case "unplanned-calibration":
                             navigate(
                                 `/user/unplanned-calibration-create/${targetProcess.id}`
+                            );
+                        case "unplanned-preventive":
+                            navigate(
+                                `/user/unplanned-preventive-planner-create/${targetProcess.id}`
                             );
                             break;
                         default:

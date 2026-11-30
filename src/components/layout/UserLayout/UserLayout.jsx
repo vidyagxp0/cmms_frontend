@@ -36,7 +36,8 @@ function UserLayout() {
             location.pathname === "/user/addendum-preventive-planner-dashboard" ||
             location.pathname === "/user/addendum-calibration-management-dashboard" ||
             location.pathname === "/user/addendum-preventive-management-dashboard" ||
-            location.pathname === "/user/unplanned-calibration-dashboard" ;
+            location.pathname === "/user/unplanned-calibration-dashboard" ||
+            location.pathname === "/user/unplanned-preventive-planner-dashboard";
 
     return (
         <div

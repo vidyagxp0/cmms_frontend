@@ -2,6 +2,11 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { lazyPage } from "./lazyPage";
 
 import UserLayout from "../components/layout/UserLayout/UserLayout";
+import UnPreventivePlannerCreate from "../pages/user/UnPlannedPreventive/UnPreventivePlannerCreate";
+import UnPreventivePlannerDashboard from "../pages/user/UnPlannedPreventive/UnPreventivePlannerDashboard";
+import UnPreventivePlannerPanel from "../pages/user/UnPlannedPreventive/UnPreventivePlannerPanel";
+import UnPreventiveMaintenanceCreate from "../pages/user/UnPlannedPreventive/UnPreventiveMaintenanceCreate";
+import UnPreventiveMaintenancePanel from "../pages/user/UnPlannedPreventive/UnPreventiveMaintenancePanel";
 const UserDashboard = lazyPage(() => import("../pages/user/UserDashboard/UserDashboard"));
 const ProcessPage = lazyPage(() => import("../pages/user/ProcessPage/ProcessPage"));
 const EquipDashboard = lazyPage(() => import("../pages/user/Equipment/EquipDashboard"));
@@ -112,6 +117,14 @@ function UserRoutes() {
         <Route path="preventive-maintenance-planner-panel/:recordId" element={<PreventivePlannerPanel />} />
         <Route path="preventive-maintenance-create/:processId/:recordId" element={<PreventiveMaintenanceCreate  />} />
         <Route path="preventive-maintenance-panel/:recordId" element={<PreventiveMaintenancePanel  />} />
+
+        {/* Unplanned Preventive Routes*/}
+        <Route path="unplanned-preventive-planner-dashboard" element={<UnPreventivePlannerDashboard />} />
+        <Route path="unplanned-preventive-planner-create/:processId" element={<UnPreventivePlannerCreate />} />
+        <Route path="unplanned-preventive-planner-panel/:recordId" element={<UnPreventivePlannerPanel />} />
+        <Route path="unplanned-preventive-maintenance-create/:processId/:recordId" element={<UnPreventiveMaintenanceCreate  />} />
+        <Route path="unplanned-preventive-maintenance-panel/:recordId" element={<UnPreventiveMaintenancePanel  />} />
+
 
                 {/* Field Instrument Planner Routes*/}
         <Route path="field-instrument-planner-dashboard" element={<FieldInstrumentPlannerDashboard />} />

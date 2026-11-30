@@ -738,14 +738,14 @@ const handleSearch = useCallback((term) => {
             ) : null}
           </div>
         </div>
-{/* Equipment search filter (smooth, with suggestions) */}
-<GridSearch
-  onSearch={handleSearch}
-  suggestions={searchSuggestions}
-  placeholder="Search Equipment Name or Code..."
-  ariaLabel="Search Equipment Name or Code"
-  disabled={equipmentLoading}
-/>
+        {/* Equipment search filter (smooth, with suggestions) */}
+          <GridSearch
+            onSearch={handleSearch}
+            suggestions={searchSuggestions}
+            placeholder="Search Equipment Name or Code..."
+            ariaLabel="Search Equipment Name or Code"
+            disabled={equipmentLoading}
+          />
         {!disabled && selectedRows.length > 0 && (
           <div className="flex shrink-0 items-center gap-2">
             <span className="rounded-md bg-[#EAF0F4] px-2.5 py-1.5 text-[11px] font-semibold text-[#2B5577]">

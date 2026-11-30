@@ -32,13 +32,28 @@ export const getAllDepartments = () =>
         api.get("/user/user-departments-listing")
     );
 
-export const getAllDepartmentMasters = (departmentId, type) => {
-    return api.get(`/user/get-master-data/${departmentId}/${type}`);
-};
+// Instrument / equipment master lists feed the Calibration & Preventive grids.
+// They can be large (thousands of rows), so:
+//  - concurrent calls for the same list share ONE request;
+//  - switching instrument type / department back and forth within a minute
+//    re-uses the list instead of downloading it again;
+//  - ANY successful save anywhere in the app clears these entries
+//    (see services/api.js), so an edited master is never shown stale.
+const MASTER_DATA_TTL_MS = 60 * 1000;
 
-export const getAllDepartmentMastersGlobal = (type) => {
-    return api.get(`/user/get-master-data-global/${type}`);
-};
+export const getAllDepartmentMasters = (departmentId, type) =>
+    cachedRequest(
+        `master-data:${departmentId}:${type}`,
+        () => api.get(`/user/get-master-data/${departmentId}/${type}`),
+        MASTER_DATA_TTL_MS
+    );
+
+export const getAllDepartmentMastersGlobal = (type) =>
+    cachedRequest(
+        `master-data:global:${type}`,
+        () => api.get(`/user/get-master-data-global/${type}`),
+        MASTER_DATA_TTL_MS
+    );
 
 export const getRecordNotifications = (params = {}) => {
     const query = new URLSearchParams(params).toString();

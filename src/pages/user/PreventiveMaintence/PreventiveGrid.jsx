@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import GridSearch from "../../../components/common/GridSearch/GridSearch";
 import { Input, Select, DatePicker, Checkbox } from "antd";
 import { toast } from "sonner";
 import dayjs from "dayjs";
@@ -9,6 +10,7 @@ import CustomScrollContainer from "../../../components/common/CustomScrollbar/Cu
 import { updatePreventive } from "../../../services/usersApi/preventive";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
+import { useLatestRef } from "../../../hooks/useLatestRef";
 
 dayjs.extend(customParseFormat);
 const { TextArea } = Input;
@@ -344,29 +346,48 @@ const PreventiveGrid = ({
   /* ── Search filter ── */
 const normalizedSearch = searchTerm.trim().toLowerCase();
 
+// PERF: lower-case each row's name + code once, not on every keystroke.
+// Also feeds the search suggestions.
+const searchIndex = useMemo(
+  () =>
+    rows.map((row) => {
+      const name = String(row?.equipmentInstrumentName ?? "");
+      const id = String(row?.equipmentInstrumentId ?? "");
+      return { name, id, nameLc: name.toLowerCase(), idLc: id.toLowerCase() };
+    }),
+  [rows]
+);
+
 const filteredRows = useMemo(() => {
-  return rows
-    .map((row, index) => ({
-      row,
-      index,
-    }))
-    .filter(({ row }) => {
-      if (!normalizedSearch) return true;
+  const result = [];
+  for (let index = 0; index < rows.length; index += 1) {
+    if (normalizedSearch) {
+      const entry = searchIndex[index];
+      if (
+        !entry ||
+        (!entry.nameLc.includes(normalizedSearch) && !entry.idLc.includes(normalizedSearch))
+      ) {
+        continue;
+      }
+    }
+    result.push({ row: rows[index], index });
+  }
+  return result;
+}, [rows, normalizedSearch, searchIndex]);
 
-      const equipmentName = String(
-        row?.equipmentInstrumentName ?? ""
-      ).toLowerCase();
-
-      const equipmentCode = String(
-        row?.equipmentInstrumentId ?? ""
-      ).toLowerCase();
-
-      return (
-        equipmentName.includes(normalizedSearch) ||
-        equipmentCode.includes(normalizedSearch)
-      );
-    });
-}, [rows, normalizedSearch]);
+// Suggestions for the search box: unique equipment name + code pairs.
+const searchSuggestions = useMemo(() => {
+  const seen = new Set();
+  const list = [];
+  searchIndex.forEach((entry, i) => {
+    if (!entry.name && !entry.id) return;
+    const key = `${entry.nameLc}::${entry.idLc}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    list.push({ key: `${key}-${i}`, primary: entry.name, secondary: entry.id });
+  });
+  return list;
+}, [searchIndex]);
 
 /* ── Pagination based on filtered rows ── */
 const totalRows = filteredRows.length;
@@ -410,14 +431,18 @@ const isIndeterminate =
   selectedFilteredCount > 0 && selectedFilteredCount < filteredRows.length;
 
 /* ── Search handler ── */
-const handleSearchChange = useCallback((e) => {
-  setSearchTerm(e.target.value);
+// Called by <GridSearch> after typing pauses (or on Enter / pick / clear).
+// Runs as a low-priority transition so the input never waits on the grid.
+const handleSearch = useCallback((term) => {
   // Cancel any pending pagination animation
   changeIdRef.current += 1;
-  setIsPageChanging(false);
-  setCurrentPage(1);
-  // Prevent accidental deletion of rows hidden by the new filter
-  setSelectedRows([]);
+  startTransition(() => {
+    setSearchTerm(term);
+    setIsPageChanging(false);
+    setCurrentPage(1);
+    // Prevent accidental deletion of rows hidden by the new filter
+    setSelectedRows([]);
+  });
 }, []);
 
 
@@ -581,15 +606,24 @@ const handleSearchChange = useCallback((e) => {
   };
 
   /* ── Cell updates ── */
+  // Perf: the parent passes a new inline `onChange` (and sometimes a new
+  // `equipmentMap`) on every render. Reading them through refs keeps
+  // `updateRow` / `updateRemark` stable, so the memoised cells only
+  // re-render when their own value changes — editing one cell no longer
+  // re-renders every cell on the page.
+  const onChangeRef = useLatestRef(onChange);
+  const equipmentMapRef = useLatestRef(equipmentMap);
+  const disabledRef = useLatestRef(disabled);
+
   const updateRow = useCallback(
     (rowIndex, key, newValue) => {
-      if (disabled) return;
+      if (disabledRef.current) return;
       const currentRows = rowsRef.current;
       const updated = [...currentRows];
       const row = { ...updated[rowIndex] };
 
       if (key === "equipmentInstrumentName") {
-        const equipment = equipmentMap[String(newValue)];
+        const equipment = equipmentMapRef.current[String(newValue)];
         if (equipment) {
           row.equipmentDbId = String(equipment.id);
           row.equipmentInstrumentName = equipment.equipment_name || equipment.instrument_name || "";
@@ -610,20 +644,22 @@ const handleSearchChange = useCallback((e) => {
       }
 
       updated[rowIndex] = row;
-      onChange(updated);
+      rowsRef.current = updated; // keep rapid successive edits consistent
+      onChangeRef.current?.(updated);
     },
-    [disabled, equipmentMap, onChange]
+    [disabledRef, equipmentMapRef, onChangeRef]
   );
 
   const updateRemark = useCallback(
     (rowIndex, newValue) => {
-      if (disabled) return;
+      if (disabledRef.current) return;
       const currentRows = rowsRef.current;
       const updated = [...currentRows];
       updated[rowIndex] = { ...updated[rowIndex], remark: newValue };
-      onChange(updated);
+      rowsRef.current = updated;
+      onChangeRef.current?.(updated);
     },
-    [disabled, onChange]
+    [disabledRef, onChangeRef]
   );
 
   const renderField = (column, row, rowIndex) => {
@@ -702,42 +738,14 @@ const handleSearchChange = useCallback((e) => {
             ) : null}
           </div>
         </div>
-{/* Equipment search filter */}
-<div className="ml-auto w-full max-w-[300px]">
-  <Input
-    value={searchTerm}
-    onChange={handleSearchChange}
-    placeholder="Search Equipment Name or Code..."
-    aria-label="Search Equipment Name or Code"
-    allowClear
-    disabled={equipmentLoading}
-    prefix={
-      <Search
-        size={15}
-        strokeWidth={1.8}
-        className="mr-1 text-[#899690]"
-      />
-    }
-    className="
-      !h-9
-      !w-full
-      !rounded-lg
-      !border-[#D5DEDA]
-      !bg-white
-      !px-3
-      !text-[11px]
-      !font-medium
-      !text-[#263B35]
-      !shadow-none
-      hover:!border-[#A8B9B2]
-      focus-within:!border-[#4E7585]
-      [&_.ant-input]:!text-[11px]
-      [&_.ant-input]:!bg-transparent
-      [&_.ant-input]:placeholder:!text-[#9AA6A1]
-      [&_.ant-input-clear-icon]:!text-[#899690]
-    "
-  />
-</div>
+{/* Equipment search filter (smooth, with suggestions) */}
+<GridSearch
+  onSearch={handleSearch}
+  suggestions={searchSuggestions}
+  placeholder="Search Equipment Name or Code..."
+  ariaLabel="Search Equipment Name or Code"
+  disabled={equipmentLoading}
+/>
         {!disabled && selectedRows.length > 0 && (
           <div className="flex shrink-0 items-center gap-2">
             <span className="rounded-md bg-[#EAF0F4] px-2.5 py-1.5 text-[11px] font-semibold text-[#2B5577]">

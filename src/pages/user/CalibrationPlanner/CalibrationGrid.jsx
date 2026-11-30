@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import GridSearch from "../../../components/common/GridSearch/GridSearch";
 import { Input, Select, DatePicker, Checkbox } from "antd";
 import dayjs from "dayjs";
 import UserModal from "../../../components/common/UserModal/UserModal";
@@ -8,6 +9,7 @@ import { updateCalibration } from "../../../services/usersApi/calibrationApi";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { toast } from "sonner";
+import { useLatestRef } from "../../../hooks/useLatestRef";
 
 const { TextArea } = Input;
 
@@ -32,6 +34,295 @@ const PageLoader = ({ visible }) => {
     </div>
   );
 };
+
+/* ─────────────────────────────────────────────────────────
+   PERF: column definitions are static, so they live at module
+   level (one array for the app's lifetime instead of one per
+   render). Content is unchanged.
+   ───────────────────────────────────────────────────────── */
+const CALIBRATION_COLUMNS = [
+  { key: "equipmentInstrumentName", title: "Instrument Name.", type: "select", placeholder: "Select instrument", required: true, minWidth: 180 },
+  { key: "equipmentInstrumentId", title: "Instrument ID No.", type: "text", placeholder: "", required: true, minWidth: 150, disabled: true },
+  { key: "make", title: "Make", type: "text", placeholder: "", minWidth: 120, disabled: true },
+  { key: "model", title: "Sr. No / Model No", type: "text", placeholder: "", minWidth: 140, disabled: true },
+  { key: "location", title: "Location", type: "text", placeholder: "", minWidth: 140, disabled: true },
+  { key: "leastCount", title: "Least Count", type: "text", placeholder: "", minWidth: 120, disabled: true },
+  { key: "accuracy", title: "Accuracy", type: "text", placeholder: "", minWidth: 120, disabled: true },
+  { key: "instrumentrange", title: "Instrument Range", type: "text", placeholder: "", minWidth: 160, disabled: true },
+  { key: "operatingrange", title: "Operating Range", type: "text", placeholder: "", minWidth: 160, disabled: true },
+  { key: "calibrationTestPoints", title: "Calibration test points", type: "text", placeholder: "", minWidth: 160, disabled: true },
+  { key: "category", title: "Category", type: "select", placeholder: "Select", minWidth: 110, options: [{ value: "critical", label: "Critical" }, { value: "non-critical", label: "Non-Critical" }, { value: "indicative", label: "Indicative" }] },
+
+  // ✅ EXISTING — UNTOUCHED
+  { key: "plannedDate", title: "Planned date / Calibration Done on", type: "dualDate", minWidth: 320 },
+
+  // ✅ EXISTING — UNTOUCHED
+  { key: "nextPlannedDate", title: "Next Planned date / Next Calibration Done on", type: "dualDateNext", minWidth: 340 },
+
+  { key: "remark", title: "Remarks", type: "textarea", placeholder: "Enter remarks", minWidth: 200 },
+];
+
+const SELECT_CLASS =
+  "!w-full [&_.ant-select-selector]:!h-8 [&_.ant-select-selector]:!rounded-none [&_.ant-select-selector]:!border-transparent [&_.ant-select-selector]:!bg-transparent [&_.ant-select-selector]:!px-2 [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-item]:!flex [&_.ant-select-selection-item]:!items-center [&_.ant-select-selection-item]:!text-[11px] [&_.ant-select-selection-item]:!font-medium [&_.ant-select-selection-item]:!text-[#263B35] [&_.ant-select-selection-placeholder]:!flex [&_.ant-select-selection-placeholder]:!items-center [&_.ant-select-selection-placeholder]:!text-[11px] [&_.ant-select-selection-placeholder]:!text-[#9AA6A1]";
+
+const COMMON_FIELD_CLASS =
+  "!w-full !rounded-none !border-transparent !bg-transparent !shadow-none hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-none disabled:!cursor-not-allowed disabled:!bg-transparent disabled:!text-[#65746E]";
+
+const filterSelectOption = (input, option) =>
+  (option?.label ?? "").toLowerCase().includes(input.toLowerCase());
+
+/* Renders one cell. Same markup/behaviour as before; moved out of the
+   component so a memoised row can call it. */
+const renderCalibrationField = (column, row, rowIndex, ctx) => {
+  const {
+    disabled, isDeleting, lockApiFields, disableDoneDates, disableNextPlannedDate,
+    equipmentLoading, equipmentOptions, updateRow,
+  } = ctx;
+  const { key, type, placeholder, options: colOptions, disabled: columnDisabled } = column;
+  const fieldValue = row[key] ?? "";
+  const handleChange = (newValue) => updateRow(rowIndex, key, newValue);
+  // Instrument Name always comes from the API; Category is locked only
+  // when the API supplied a value, so a blank one can still be filled in.
+  const isApiLocked =
+    lockApiFields &&
+    (key === "equipmentInstrumentName" || (key === "category" && fieldValue !== ""));
+  const isDisabled = disabled || isDeleting || columnDisabled || isApiLocked;
+  const isDoneDateDisabled = disabled || isDeleting || disableDoneDates;
+
+  const commonProps = { disabled: isDisabled, className: COMMON_FIELD_CLASS };
+
+  if (type === "select") {
+    return (
+      <Select
+        {...commonProps}
+        value={fieldValue || undefined}
+        placeholder={equipmentLoading ? "Loading..." : placeholder}
+        onChange={handleChange}
+        options={key === "equipmentInstrumentName" ? equipmentOptions : colOptions}
+        disabled={isDisabled || (key === "equipmentInstrumentName" && equipmentLoading)}
+        showSearch={key === "equipmentInstrumentName"}
+        filterOption={filterSelectOption}
+        className={SELECT_CLASS}
+      />
+    );
+  }
+
+  // ✅ EXISTING — UNTOUCHED
+  if (type === "dualDate") {
+    const plannedDayjs = row.plannedDate ? dayjs(row.plannedDate) : null;
+
+    return (
+      <div className="flex flex-row gap-1.5 p-1">
+        <DatePicker
+          value={plannedDayjs}
+          placeholder="Plan date"
+          onChange={(date) => updateRow(rowIndex, "plannedDate", date ? date.format("YYYY-MM-DD") : "")}
+          format="DD-MM-YYYY"
+          className="!h-8 !w-[140px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
+          disabled={isDisabled}
+        />
+        <DatePicker
+          value={row.calibrationDoneDate ? dayjs(row.calibrationDoneDate) : null}
+          placeholder="Done on"
+          onChange={(date) => updateRow(rowIndex, "calibrationDoneDate", date ? date.format("YYYY-MM-DD") : "")}
+          format="DD-MM-YYYY"
+          className="!h-8 !w-[140px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
+          disabled={isDoneDateDisabled}
+          disabledDate={(current) => {
+            if (!plannedDayjs) return false;
+            return current && current.isBefore(plannedDayjs, "day");
+          }}
+          defaultPickerValue={plannedDayjs || undefined}
+        />
+      </div>
+    );
+  }
+
+  // ✅ EXISTING — UNTOUCHED
+  if (type === "dualDateNext") {
+    const nextPlannedDayjs = row.nextPlannedDate ? dayjs(row.nextPlannedDate) : null;
+
+    return (
+      <div className="flex flex-row gap-1.5 p-1">
+        <DatePicker
+          value={nextPlannedDayjs}
+          placeholder="Next plan date"
+          onChange={(date) => updateRow(rowIndex, "nextPlannedDate", date ? date.format("YYYY-MM-DD") : "")}
+          format="DD-MM-YYYY"
+          className="!h-8 !w-[150px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
+          disabled={isDisabled || disableNextPlannedDate}
+        />
+        <DatePicker
+          value={row.nextCalibrationDoneDate ? dayjs(row.nextCalibrationDoneDate) : null}
+          placeholder="Next done on"
+          onChange={(date) => updateRow(rowIndex, "nextCalibrationDoneDate", date ? date.format("YYYY-MM-DD") : "")}
+          format="DD-MM-YYYY"
+          className="!h-8 !w-[150px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
+          disabled={isDoneDateDisabled}
+          disabledDate={(current) => {
+            if (!nextPlannedDayjs) return false;
+            return current && current.isBefore(nextPlannedDayjs, "day");
+          }}
+          defaultPickerValue={nextPlannedDayjs || undefined}
+        />
+      </div>
+    );
+  }
+
+  if (type === "date") {
+    return (
+      <DatePicker
+        {...commonProps}
+        value={fieldValue ? dayjs(fieldValue) : null}
+        placeholder={placeholder}
+        onChange={(date) => handleChange(date ? date.format("YYYY-MM-DD") : "")}
+        format="DD-MM-YYYY"
+        className="!h-8 !w-full !rounded-none !border-transparent !bg-transparent !px-2 !text-[11px] !font-medium !text-[#263B35] !shadow-none"
+      />
+    );
+  }
+
+  if (type === "textarea") {
+    return (
+      <TextArea
+        {...commonProps}
+        value={fieldValue}
+        placeholder={placeholder}
+        onChange={(e) => handleChange(e.target.value)}
+        rows={1}
+        className="!min-h-[32px] !w-full !resize-none !rounded-none !border-transparent !bg-transparent !px-2 !py-1.5 !text-[11px] !font-medium !leading-5 !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1]"
+      />
+    );
+  }
+
+  return (
+    <Input
+      {...commonProps}
+      value={fieldValue}
+      placeholder={placeholder}
+      onChange={(e) => handleChange(e.target.value)}
+      className="!h-8 !w-full !rounded-none !border-transparent !bg-transparent !px-2 !text-[11px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1]"
+    />
+  );
+};
+
+/* ─────────────────────────────────────────────────────────
+   PERF: one memoised component per row. With stable callbacks
+   from the grid, editing a cell re-renders ONLY that row
+   instead of every row on the page. Markup/logic unchanged.
+   ───────────────────────────────────────────────────────── */
+const CalibrationRow = React.memo(function CalibrationRow({
+  row,
+  rowIndex,
+  isSelected,
+  showSelect,
+  canSelectRows,
+  canDelete,
+  showChildColumn,
+  canCreateChild,
+  isDeleting,
+  disabled,
+  lockApiFields,
+  disableDoneDates,
+  disableNextPlannedDate,
+  equipmentLoading,
+  equipmentOptions,
+  updateRow,
+  onSelectRow,
+  onDeleteRow,
+  onViewChild,
+}) {
+  // Backend-driven child creation validation
+  const isFirstChildCreated = row.is_first_child_created === true;
+  const isSecondChildCreated = row.is_second_child_created === true;
+  const childCount = Number(row.child_count ?? 0);
+  const hasReachedChildLimit =
+    childCount >= 2 || (isFirstChildCreated && isSecondChildCreated);
+
+  // First child permission
+  const canCreateFirstChild =
+    row.can_create_first_child === true && !isFirstChildCreated && !hasReachedChildLimit;
+
+  // Second child permission
+  const canCreateSecondChild =
+    row.can_create_second_child === true && !isSecondChildCreated && !hasReachedChildLimit;
+
+  // Existing Close Done and Executor validation preserved
+  const childButtonEnabled =
+    canCreateChild && !isDeleting && (canCreateFirstChild || canCreateSecondChild);
+
+  // Dynamic tooltip
+  let childButtonTitle;
+  if (!canCreateChild) {
+    childButtonTitle = "Child creation is available only to Executor at Close Done stage.";
+  } else if (hasReachedChildLimit) {
+    childButtonTitle = "Maximum limit reached. Both child records have already been created.";
+  } else if (canCreateFirstChild) {
+    childButtonTitle = "Create first child calibration";
+  } else if (canCreateSecondChild) {
+    childButtonTitle = "Create second child calibration";
+  } else {
+    childButtonTitle = "Child creation is currently not available for this row.";
+  }
+
+  const ctx = {
+    disabled, isDeleting, lockApiFields, disableDoneDates, disableNextPlannedDate,
+    equipmentLoading, equipmentOptions, updateRow,
+  };
+
+  return (
+    <tr className={`group transition-colors duration-150 ${isSelected ? "bg-[#EDF5FA] hover:bg-[#E4EFF7]" : "bg-white hover:bg-[#FAFCFB]"}`}>
+      {showSelect && (
+        <td className="border border-[#D5DFDB] px-2 py-1 text-center align-middle">
+          <Checkbox checked={isSelected} disabled={!canSelectRows}
+            onChange={(e) => onSelectRow(rowIndex, e.target.checked)}
+            aria-label={`Select row ${rowIndex + 1}`} />
+        </td>
+      )}
+      <td className="border border-[#D5DFDB] px-2 py-1 text-center align-top">
+        <span className="inline-flex h-6 min-w-6 items-center justify-center text-[11px] font-medium text-[#263B35]">{rowIndex + 1}.</span>
+      </td>
+      {CALIBRATION_COLUMNS.map((column) => (
+        <td key={column.key} className="border border-[#D5DFDB] p-0 align-top">
+          {renderCalibrationField(column, row, rowIndex, ctx)}
+        </td>
+      ))}
+      {showChildColumn && (
+        <td className="border border-[#D5DFDB] px-2 py-1 text-center align-top">
+          <span className="inline-flex" title={childButtonTitle}>
+            <button
+              type="button"
+              onClick={() => {
+                if (!childButtonEnabled) return;
+                onViewChild(rowIndex, row);
+              }}
+              disabled={!childButtonEnabled}
+              className={`inline-flex h-7 items-center justify-center rounded px-3 text-[11px] font-medium text-white shadow-sm transition-all duration-200 focus:outline-none ${
+                childButtonEnabled
+                  ? "bg-[#3d606d] hover:bg-[#2B5577] active:scale-95"
+                  : "cursor-not-allowed bg-[#B8C2BE] opacity-50"
+              }`}
+              aria-label={childButtonTitle}
+            >
+              Child
+            </button>
+          </span>
+        </td>
+      )}
+      <td className="border border-[#D5DFDB] px-2 py-1 text-center align-top">
+        <button
+          type="button"
+          onClick={() => onDeleteRow(rowIndex)}
+          disabled={!canSelectRows || !canDelete}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9AA6A1] transition-all duration-200 hover:bg-[#FFF1F1] hover:text-[#DF5B5B] active:scale-90 disabled:cursor-not-allowed disabled:opacity-25"
+          aria-label="Delete row"
+        >
+          <Trash2 size={14} strokeWidth={1.8} />
+        </button>
+      </td>
+    </tr>
+  );
+});
 
 const CalibrationGrid = ({
   value = [],
@@ -59,29 +350,17 @@ const CalibrationGrid = ({
   // Lock the "Next Planned date" picker.
   disableNextPlannedDate = false,
 }) => {
-  const columns = [
-    { key: "equipmentInstrumentName", title: "Instrument Name.", type: "select", placeholder: "Select instrument", required: true, minWidth: 180 },
-    { key: "equipmentInstrumentId", title: "Instrument ID No.", type: "text", placeholder: "", required: true, minWidth: 150, disabled: true },
-    { key: "make", title: "Make", type: "text", placeholder: "", minWidth: 120, disabled: true },
-    { key: "model", title: "Sr. No / Model No", type: "text", placeholder: "", minWidth: 140, disabled: true },
-    { key: "location", title: "Location", type: "text", placeholder: "", minWidth: 140, disabled: true },
-    { key: "leastCount", title: "Least Count", type: "text", placeholder: "", minWidth: 120, disabled: true },
-    { key: "accuracy", title: "Accuracy", type: "text", placeholder: "", minWidth: 120, disabled: true },
-    { key: "instrumentrange", title: "Instrument Range", type: "text", placeholder: "", minWidth: 160, disabled: true },
-    { key: "operatingrange", title: "Operating Range", type: "text", placeholder: "", minWidth: 160, disabled: true },
-    { key: "calibrationTestPoints", title: "Calibration test points", type: "text", placeholder: "", minWidth: 160, disabled: true },
-    { key: "category", title: "Category", type: "select", placeholder: "Select", minWidth: 110, options: [{ value: "critical", label: "Critical" }, { value: "non-critical", label: "Non-Critical" }, { value: "indicative", label: "Indicative" }] },
-
-    // ✅ EXISTING — UNTOUCHED
-    { key: "plannedDate", title: "Planned date / Calibration Done on", type: "dualDate", minWidth: 320 },
-
-    // ✅ EXISTING — UNTOUCHED
-    { key: "nextPlannedDate", title: "Next Planned date / Next Calibration Done on", type: "dualDateNext", minWidth: 340 },
-
-    { key: "remark", title: "Remarks", type: "textarea", placeholder: "Enter remarks", minWidth: 200 },
-  ];
+  const columns = CALIBRATION_COLUMNS;
 
   const rows = Array.isArray(value) ? value : [];
+
+  // PERF: latest props via refs so row callbacks can stay stable.
+  const rowsRef = useLatestRef(rows);
+  const onChangeRef = useLatestRef(onChange);
+  const equipmentMapRef = useLatestRef(equipmentMap);
+  const onViewChildRef = useLatestRef(onViewChild);
+  const disabledRef = useLatestRef(disabled);
+  const minRowsRef = useLatestRef(minRows);
   const [searchTerm, setSearchTerm] = useState("");
 
   // const [deleteRowIndex, setDeleteRowIndex] = useState(null);
@@ -138,44 +417,56 @@ const instrumentLabelMap = useMemo(() => {
   );
 }, [equipmentOptions]);
 
-const filteredRows = useMemo(() => {
-  return rows
-    .map((row, index) => ({
-      row,
-      index,
-    }))
-    .filter(({ row }) => {
-      if (!normalizedSearch) return true;
-
-      const rawInstrumentName =
-        row?.equipmentInstrumentName ?? "";
-
-      const equipment =
-        equipmentMap[String(rawInstrumentName)];
-
+// PERF: resolve each row's display name + ID once (not on every keystroke).
+// Same name resolution as before; also feeds the search suggestions.
+const searchIndex = useMemo(
+  () =>
+    rows.map((row) => {
+      const rawInstrumentName = row?.equipmentInstrumentName ?? "";
+      const equipment = equipmentMap[String(rawInstrumentName)];
       // Resolve actual instrument name from master data
-      const instrumentName = String(
+      const name = String(
         instrumentLabelMap.get(String(rawInstrumentName)) ||
           equipment?.instrument_name ||
           equipment?.equipment_name ||
           rawInstrumentName
-      ).toLowerCase();
-
-      const instrumentId = String(
-        row?.equipmentInstrumentId ?? ""
-      ).toLowerCase();
-
-      return (
-        instrumentName.includes(normalizedSearch) ||
-        instrumentId.includes(normalizedSearch)
       );
-    });
-}, [
-  rows,
-  normalizedSearch,
-  equipmentMap,
-  instrumentLabelMap,
-]);
+      const id = String(row?.equipmentInstrumentId ?? "");
+      return { name, id, nameLc: name.toLowerCase(), idLc: id.toLowerCase() };
+    }),
+  [rows, equipmentMap, instrumentLabelMap]
+);
+
+const filteredRows = useMemo(() => {
+  const result = [];
+  for (let index = 0; index < rows.length; index += 1) {
+    if (normalizedSearch) {
+      const entry = searchIndex[index];
+      if (
+        !entry ||
+        (!entry.nameLc.includes(normalizedSearch) && !entry.idLc.includes(normalizedSearch))
+      ) {
+        continue;
+      }
+    }
+    result.push({ row: rows[index], index });
+  }
+  return result;
+}, [rows, normalizedSearch, searchIndex]);
+
+// Suggestions for the search box: unique instrument name + ID pairs.
+const searchSuggestions = useMemo(() => {
+  const seen = new Set();
+  const list = [];
+  searchIndex.forEach((entry, i) => {
+    if (!entry.name && !entry.id) return;
+    const key = `${entry.nameLc}::${entry.idLc}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    list.push({ key: `${key}-${i}`, primary: entry.name, secondary: entry.id });
+  });
+  return list;
+}, [searchIndex]);
 
 /* ── Filtered Row Selection ── */
 
@@ -226,14 +517,18 @@ const visibleRows = useMemo(
 
 /* ── Search Change Handler ── */
 
-const handleSearchChange = useCallback((e) => {
-  setSearchTerm(e.target.value);
+// Called by <GridSearch> after typing pauses (or on Enter / pick / clear).
+// Runs as a low-priority transition so the input never waits on the grid.
+const handleSearch = useCallback((term) => {
   // Cancel pending pagination animation
   changeIdRef.current += 1;
-  setIsPageChanging(false);
-  setCurrentPage(1);
-  // Prevent accidental deletion of hidden selected rows
-  setSelectedRows([]);
+  startTransition(() => {
+    setSearchTerm(term);
+    setIsPageChanging(false);
+    setCurrentPage(1);
+    // Prevent accidental deletion of hidden selected rows
+    setSelectedRows([]);
+  });
 }, []);
 
   const pageOptions = useMemo(
@@ -285,15 +580,22 @@ const handleSearchChange = useCallback((e) => {
   );
 
 
-  const handleSelectRow = (rowIndex, checked) => {
-  if (!canSelectRows) return;
+  // Stable (ref-based) so memoised rows don't re-render on every grid render.
+  const canSelectRowsRef = useLatestRef(canSelectRows);
+
+  const handleSelectRow = useCallback((rowIndex, checked) => {
+  if (!canSelectRowsRef.current) return;
 
   setSelectedRows((prev) =>
     checked
       ? [...new Set([...prev, rowIndex])]
       : prev.filter((index) => index !== rowIndex)
   );
-};
+}, [canSelectRowsRef]);
+
+  const handleViewChildRow = useCallback((rowIndex, row) => {
+    onViewChildRef.current?.(rowIndex, row);
+  }, [onViewChildRef]);
 
 const handleSelectAll = (checked) => {
   if (!canSelectRows) return;
@@ -307,12 +609,14 @@ const handleClearSelection = () => {
   setSelectedRows([]);
 };
 
-// Clear selection when the row collection changes.
+// Clear selection when the row collection changes (rows added/removed or
+// replaced, record switched, grid locked). Editing a cell no longer clears
+// it — that caused a second full re-render after every keystroke.
 useEffect(() => {
   setSelectedRows([]);
   setRowsToDelete([]);
   setIsDeleteModalOpen(false);
-}, [value, recordId, disabled]);
+}, [rows.length, recordId, disabled]);
 
   const addRow = () => {
     if (disabled) return;
@@ -332,13 +636,13 @@ useEffect(() => {
   };
 
 // Individual row deletion
-const handleDeleteRow = (rowIndex) => {
-  if (!canSelectRows) return;
-  if (rows.length <= minRows) return;
+const handleDeleteRow = useCallback((rowIndex) => {
+  if (!canSelectRowsRef.current) return;
+  if (rowsRef.current.length <= minRowsRef.current) return;
 
   setRowsToDelete([rowIndex]);
   setIsDeleteModalOpen(true);
-};
+}, [canSelectRowsRef, minRowsRef, rowsRef]);
 
 // Bulk row deletion
 const handleDeleteSelected = () => {
@@ -414,11 +718,14 @@ const handleCancelDelete = () => {
   setIsDeleteModalOpen(false);
 };
 
-  const updateRow = (rowIndex, key, newValue) => {
-    if (disabled || deletingRef.current) return;
-    const updated = [...rows];
+  // Stable: reads the latest rows / equipmentMap / onChange from refs, so the
+  // memoised rows keep the same callback and only the edited row re-renders.
+  const updateRow = useCallback((rowIndex, key, newValue) => {
+    if (disabledRef.current || deletingRef.current) return;
+    const updated = [...rowsRef.current];
     const row = { ...updated[rowIndex] };
     row[key] = newValue;
+    const equipmentMap = equipmentMapRef.current;
 
     if (key === "equipmentInstrumentName") {
       const equipmentId = newValue;
@@ -469,140 +776,9 @@ const handleCancelDelete = () => {
     }
 
     updated[rowIndex] = row;
-    onChange(updated);
-  };
-
-  const renderField = (column, row, rowIndex) => {
-    const { key, type, placeholder, options: colOptions, disabled: columnDisabled } = column;
-    const fieldValue = row[key] ?? "";
-    const handleChange = (newValue) => updateRow(rowIndex, key, newValue);
-    // Instrument Name always comes from the API; Category is locked only
-    // when the API supplied a value, so a blank one can still be filled in.
-    const isApiLocked =
-      lockApiFields &&
-      (key === "equipmentInstrumentName" || (key === "category" && fieldValue !== ""));
-    const isDisabled = disabled || isDeleting || columnDisabled || isApiLocked;
-    const isDoneDateDisabled = disabled || isDeleting || disableDoneDates;
-
-    const commonProps = {
-      disabled: isDisabled,
-      className: "!w-full !rounded-none !border-transparent !bg-transparent !shadow-none hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-none disabled:!cursor-not-allowed disabled:!bg-transparent disabled:!text-[#65746E]",
-    };
-
-    if (type === "select") {
-      return (
-        <Select
-          {...commonProps}
-          value={fieldValue || undefined}
-          placeholder={equipmentLoading ? "Loading..." : placeholder}
-          onChange={handleChange}
-          options={key === "equipmentInstrumentName" ? equipmentOptions : colOptions}
-          disabled={isDisabled || (key === "equipmentInstrumentName" && equipmentLoading)}
-          showSearch={key === "equipmentInstrumentName"}
-          filterOption={(input, option) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase())}
-          className="!w-full [&_.ant-select-selector]:!h-8 [&_.ant-select-selector]:!rounded-none [&_.ant-select-selector]:!border-transparent [&_.ant-select-selector]:!bg-transparent [&_.ant-select-selector]:!px-2 [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-item]:!flex [&_.ant-select-selection-item]:!items-center [&_.ant-select-selection-item]:!text-[11px] [&_.ant-select-selection-item]:!font-medium [&_.ant-select-selection-item]:!text-[#263B35] [&_.ant-select-selection-placeholder]:!flex [&_.ant-select-selection-placeholder]:!items-center [&_.ant-select-selection-placeholder]:!text-[11px] [&_.ant-select-selection-placeholder]:!text-[#9AA6A1]"
-        />
-      );
-    }
-
-    // ✅ EXISTING — UNTOUCHED
-    if (type === "dualDate") {
-      const plannedDayjs = row.plannedDate ? dayjs(row.plannedDate) : null;
-
-      return (
-        <div className="flex flex-row gap-1.5 p-1">
-          <DatePicker
-            value={plannedDayjs}
-            placeholder="Plan date"
-            onChange={(date) => updateRow(rowIndex, "plannedDate", date ? date.format("YYYY-MM-DD") : "")}
-            format="DD-MM-YYYY"
-            className="!h-8 !w-[140px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
-            disabled={isDisabled}
-          />
-          <DatePicker
-            value={row.calibrationDoneDate ? dayjs(row.calibrationDoneDate) : null}
-            placeholder="Done on"
-            onChange={(date) => updateRow(rowIndex, "calibrationDoneDate", date ? date.format("YYYY-MM-DD") : "")}
-            format="DD-MM-YYYY"
-            className="!h-8 !w-[140px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
-            disabled={isDoneDateDisabled}
-            disabledDate={(current) => {
-              if (!plannedDayjs) return false;
-              return current && current.isBefore(plannedDayjs, "day");
-            }}
-            defaultPickerValue={plannedDayjs || undefined}
-          />
-        </div>
-      );
-    }
-
-    // ✅ EXISTING — UNTOUCHED
-    if (type === "dualDateNext") {
-      const nextPlannedDayjs = row.nextPlannedDate ? dayjs(row.nextPlannedDate) : null;
-
-      return (
-        <div className="flex flex-row gap-1.5 p-1">
-          <DatePicker
-            value={nextPlannedDayjs}
-            placeholder="Next plan date"
-            onChange={(date) => updateRow(rowIndex, "nextPlannedDate", date ? date.format("YYYY-MM-DD") : "")}
-            format="DD-MM-YYYY"
-            className="!h-8 !w-[150px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
-            disabled={isDisabled || disableNextPlannedDate}
-          />
-          <DatePicker
-            value={row.nextCalibrationDoneDate ? dayjs(row.nextCalibrationDoneDate) : null}
-            placeholder="Next done on"
-            onChange={(date) => updateRow(rowIndex, "nextCalibrationDoneDate", date ? date.format("YYYY-MM-DD") : "")}
-            format="DD-MM-YYYY"
-            className="!h-8 !w-[150px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
-            disabled={isDoneDateDisabled}
-            disabledDate={(current) => {
-              if (!nextPlannedDayjs) return false;
-              return current && current.isBefore(nextPlannedDayjs, "day");
-            }}
-            defaultPickerValue={nextPlannedDayjs || undefined}
-          />
-        </div>
-      );
-    }
-
-    if (type === "date") {
-      return (
-        <DatePicker
-          {...commonProps}
-          value={fieldValue ? dayjs(fieldValue) : null}
-          placeholder={placeholder}
-          onChange={(date) => handleChange(date ? date.format("YYYY-MM-DD") : "")}
-          format="DD-MM-YYYY"
-          className="!h-8 !w-full !rounded-none !border-transparent !bg-transparent !px-2 !text-[11px] !font-medium !text-[#263B35] !shadow-none"
-        />
-      );
-    }
-
-    if (type === "textarea") {
-      return (
-        <TextArea
-          {...commonProps}
-          value={fieldValue}
-          placeholder={placeholder}
-          onChange={(e) => handleChange(e.target.value)}
-          rows={1}
-          className="!min-h-[32px] !w-full !resize-none !rounded-none !border-transparent !bg-transparent !px-2 !py-1.5 !text-[11px] !font-medium !leading-5 !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1]"
-        />
-      );
-    }
-
-    return (
-      <Input
-        {...commonProps}
-        value={fieldValue}
-        placeholder={placeholder}
-        onChange={(e) => handleChange(e.target.value)}
-        className="!h-8 !w-full !rounded-none !border-transparent !bg-transparent !px-2 !text-[11px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1]"
-      />
-    );
-  };
+    rowsRef.current = updated; // keep rapid successive edits consistent
+    onChangeRef.current?.(updated);
+  }, [disabledRef, equipmentMapRef, onChangeRef, rowsRef]);
 
   const showChildColumn = typeof onViewChild === "function";
   // const today = dayjs().startOf("day");
@@ -644,42 +820,14 @@ const handleCancelDelete = () => {
         )} */}
 
 
-{/* Instrument Search Filter */}
-<div className="ml-auto w-full max-w-[300px]">
-  <Input
-    value={searchTerm}
-    onChange={handleSearchChange}
-    placeholder="Search Instrument Name or ID No..."
-    aria-label="Search Instrument Name or ID No"
-    allowClear
-    disabled={equipmentLoading || isDeleting || isDeleteModalOpen}
-    prefix={
-      <Search
-        size={15}
-        strokeWidth={1.8}
-        className="mr-1 text-[#899690]"
-      />
-    }
-    className="
-      !h-9
-      !w-full
-      !rounded-lg
-      !border-[#D5DEDA]
-      !bg-white
-      !px-3
-      !text-[11px]
-      !font-medium
-      !text-[#263B35]
-      !shadow-none
-      hover:!border-[#A8B9B2]
-      focus-within:!border-[#4E7585]
-      [&_.ant-input]:!text-[11px]
-      [&_.ant-input]:!bg-transparent
-      [&_.ant-input]:placeholder:!text-[#9AA6A1]
-      [&_.ant-input-clear-icon]:!text-[#899690]
-    "
-  />
-</div>
+{/* Instrument Search Filter (smooth, with suggestions) */}
+<GridSearch
+  onSearch={handleSearch}
+  suggestions={searchSuggestions}
+  placeholder="Search Instrument Name or ID No..."
+  ariaLabel="Search Instrument Name or ID No"
+  disabled={equipmentLoading || isDeleting || isDeleteModalOpen}
+/>
 
         <div className="flex shrink-0 items-center gap-2">
   {!disabled && selectedRows.length > 0 && (
@@ -810,141 +958,30 @@ const handleCancelDelete = () => {
                 ))
               ) : visibleRows.length > 0 ? (
                 // NEW: iterate visibleRows — rowIndex stays the real index
-                visibleRows.map(({ row, index: rowIndex }) => {
-                  // const rowPlannedDate = row.plannedDate ? dayjs(row.plannedDate).startOf("day") : null;
-                  // let isWithinDateWindow = false;
-                  // let windowStart = null;
-                  // let windowEnd = null;
-
-                  // if (rowPlannedDate) {
-                  //   windowStart = rowPlannedDate.subtract(30, "day").startOf("day");
-                  //   windowEnd = rowPlannedDate.endOf("day");
-
-                  //   isWithinDateWindow =
-                  //     !today.isBefore(windowStart) && !today.isAfter(windowEnd);
-                  // }
-
-                  // const childButtonEnabled = canCreateChild && isWithinDateWindow;
-
-                  // let childButtonTitle = "Create child calibration";
-                  // if (!canCreateChild) {
-                  //   childButtonTitle =
-                  //     "Child creation is available only to Executor at Close Done stage.";
-                  // } else if (!rowPlannedDate) {
-                  //   childButtonTitle =
-                  //     "Please select a Planned date in this row to enable child creation.";
-                  // } else if (!isWithinDateWindow) {
-                  //   childButtonTitle = `Child can only be created between ${windowStart.format(
-                  //     "DD-MM-YYYY"
-                  //   )} and ${windowEnd.format("DD-MM-YYYY")} (30 days before the planned date up to the planned date).`;
-                  // }
-
-                  // Backend-driven child creation validation
-                  const isFirstChildCreated =
-                    row.is_first_child_created === true;
-
-                  const isSecondChildCreated =
-                    row.is_second_child_created === true;
-
-                  const childCount = Number(row.child_count ?? 0);
-
-                  const hasReachedChildLimit =
-                    childCount >= 2 ||
-                    (isFirstChildCreated && isSecondChildCreated);
-
-                  // First child permission
-                  const canCreateFirstChild =
-                    row.can_create_first_child === true &&
-                    !isFirstChildCreated &&
-                    !hasReachedChildLimit;
-
-                  // Second child permission
-                  const canCreateSecondChild =
-                    row.can_create_second_child === true &&
-                    !isSecondChildCreated &&
-                    !hasReachedChildLimit;
-
-                  // Existing Close Done and Executor validation preserved
-                  const childButtonEnabled =
-                    canCreateChild &&
-                    !isDeleting &&
-                    (canCreateFirstChild || canCreateSecondChild);
-
-                  // Dynamic tooltip
-                  let childButtonTitle = "Create child calibration";
-
-                  if (!canCreateChild) {
-                    childButtonTitle =
-                      "Child creation is available only to Executor at Close Done stage.";
-                  } else if (hasReachedChildLimit) {
-                    childButtonTitle =
-                      "Maximum limit reached. Both child records have already been created.";
-                  } else if (canCreateFirstChild) {
-                    childButtonTitle = "Create first child calibration";
-                  } else if (canCreateSecondChild) {
-                    childButtonTitle = "Create second child calibration";
-                  } else {
-                    childButtonTitle =
-                      "Child creation is currently not available for this row.";
-                  }
-
-                  return (
-                    <tr key={rowIndex} className={`group transition-colors duration-150 ${selectedRows.includes(rowIndex) ? "bg-[#EDF5FA] hover:bg-[#E4EFF7]" : "bg-white hover:bg-[#FAFCFB]"}`}>
-                      {!disabled && (
-                        <td className="border border-[#D5DFDB] px-2 py-1 text-center align-middle">
-                          <Checkbox checked={selectedRows.includes(rowIndex)} disabled={!canSelectRows}
-                            onChange={(e) => handleSelectRow(rowIndex, e.target.checked)}
-                            aria-label={`Select row ${rowIndex + 1}`} />
-                        </td>
-                      )}
-                      <td className="border border-[#D5DFDB] px-2 py-1 text-center align-top">
-                        <span className="inline-flex h-6 min-w-6 items-center justify-center text-[11px] font-medium text-[#263B35]">{rowIndex + 1}.</span>
-                      </td>
-                      {columns.map((column) => (
-                        <td key={column.key} className="border border-[#D5DFDB] p-0 align-top">
-                          {renderField(column, row, rowIndex)}
-                        </td>
-                      ))}
-                      {showChildColumn && (
-                      <td className="border border-[#D5DFDB] px-2 py-1 text-center align-top">
-                        <span
-                          className="inline-flex"
-                          title={childButtonTitle}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!childButtonEnabled) return;
-
-                              onViewChild(rowIndex, row);
-                            }}
-                            disabled={!childButtonEnabled}
-                            className={`inline-flex h-7 items-center justify-center rounded px-3 text-[11px] font-medium text-white shadow-sm transition-all duration-200 focus:outline-none ${
-                              childButtonEnabled
-                                ? "bg-[#3d606d] hover:bg-[#2B5577] active:scale-95"
-                                : "cursor-not-allowed bg-[#B8C2BE] opacity-50"
-                            }`}
-                            aria-label={childButtonTitle}
-                          >
-                            Child
-                          </button>
-                        </span>
-                      </td>
-                    )}
-                      <td className="border border-[#D5DFDB] px-2 py-1 text-center align-top">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteRow(rowIndex)}
-                          disabled={!canSelectRows || rows.length <= minRows}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9AA6A1] transition-all duration-200 hover:bg-[#FFF1F1] hover:text-[#DF5B5B] active:scale-90 disabled:cursor-not-allowed disabled:opacity-25"
-                          aria-label="Delete row"
-                        >
-                          <Trash2 size={14} strokeWidth={1.8} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
+                visibleRows.map(({ row, index: rowIndex }) => (
+                  <CalibrationRow
+                    key={rowIndex}
+                    row={row}
+                    rowIndex={rowIndex}
+                    isSelected={selectedRowSet.has(rowIndex)}
+                    showSelect={!disabled}
+                    canSelectRows={canSelectRows}
+                    canDelete={rows.length > minRows}
+                    showChildColumn={showChildColumn}
+                    canCreateChild={canCreateChild}
+                    isDeleting={isDeleting}
+                    disabled={disabled}
+                    lockApiFields={lockApiFields}
+                    disableDoneDates={disableDoneDates}
+                    disableNextPlannedDate={disableNextPlannedDate}
+                    equipmentLoading={equipmentLoading}
+                    equipmentOptions={equipmentOptions}
+                    updateRow={updateRow}
+                    onSelectRow={handleSelectRow}
+                    onDeleteRow={handleDeleteRow}
+                    onViewChild={handleViewChildRow}
+                  />
+                ))
               ) : (
                 <tr>
                   <td colSpan={totalColumns} className="h-[80px] border border-[#D5DFDB] px-5 text-center text-[11px] font-medium text-[#899690]">

@@ -100,6 +100,23 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
 };
 
 // ── CHANGED: also seed per-month `_frequency` fields ──
+// Lookup by equipment_name / instrument_name / name / id, built once (O(n))
+// instead of scanning the full list for every saved row (O(n²)).
+// Entries are added in list order and never overwritten, so the first
+// matching equipment wins — identical to the previous Array.find().
+const buildEquipmentLookup = (map = {}) => {
+  const lookup = new Map();
+  Object.values(map || {}).forEach((eq) => {
+    if (!eq) return;
+    [eq.equipment_name, eq.instrument_name, eq.name, eq.id].forEach((value) => {
+      if (value === undefined || value === null || value === "") return;
+      const key = String(value);
+      if (!lookup.has(key)) lookup.set(key, eq);
+    });
+  });
+  return lookup;
+};
+
 const buildRowFromEquipment = (item = {}) => {
   const newRow = {
     equipmentDbId:
@@ -509,6 +526,7 @@ const PreventivePlannerPanel = () => {
         });
 
         const currentEquipmentMap = equipmentMapRef.current;
+        const equipmentLookup = buildEquipmentLookup(currentEquipmentMap);
         const gridRows = gridRecords.flatMap((record) => record?.grid_data || []);
 
         const rawRows = gridRows.map((item) => {
@@ -542,13 +560,7 @@ const PreventivePlannerPanel = () => {
             typeof newRow.equipmentInstrumentName === "string" &&
             !currentEquipmentMap[newRow.equipmentInstrumentName]
           ) {
-            const found = Object.values(currentEquipmentMap).find(
-              (eq) =>
-                eq.equipment_name === newRow.equipmentInstrumentName ||
-                eq.instrument_name === newRow.equipmentInstrumentName ||
-                eq.name === newRow.equipmentInstrumentName ||
-                String(eq.id) === String(newRow.equipmentInstrumentName)
-            );
+            const found = equipmentLookup.get(String(newRow.equipmentInstrumentName));
             if (found) {
               newRow.equipmentInstrumentName =
                 found.equipment_name ?? found.instrument_name ?? found.name ?? newRow.equipmentInstrumentName;

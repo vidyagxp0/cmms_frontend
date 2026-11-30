@@ -122,6 +122,16 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
   });
 };
 
+// instrument_name -> instrument. First match wins, same as Array.find().
+const buildInstrumentNameIndex = (map = {}) => {
+  const index = new Map();
+  Object.values(map || {}).forEach((eq) => {
+    const key = eq?.instrument_name;
+    if (key && !index.has(key)) index.set(key, eq);
+  });
+  return index;
+};
+
 const buildRowFromInstrument = (item = {}) => ({
   equipmentInstrumentName: item.id ?? "",
   equipmentInstrumentId: item.instrument_id_no || "",
@@ -235,15 +245,16 @@ const CreateCalibrationPanel = () => {
   const REQUIRED_FIELDS = []
   useEffect(() => {
     if (!equipmentMap || Object.keys(equipmentMap).length === 0) return;
+    // Build the name -> instrument index once (O(n)) instead of scanning the
+    // whole list for every row (O(n²) — very slow with thousands of rows).
+    const byName = buildInstrumentNameIndex(equipmentMap);
     setCalibrationRows((prev) => {
       let changed = false;
       const next = prev.map((row) => {
         const current = row.equipmentInstrumentName;
         if (!current) return row;
         if (equipmentMap[current]) return row;
-        const match = Object.values(equipmentMap).find(
-          (eq) => eq.instrument_name === current
-        );
+        const match = byName.get(current);
         if (!match) return row;
         changed = true;
         return { ...row, equipmentInstrumentName: match.id };
@@ -489,6 +500,7 @@ const CreateCalibrationPanel = () => {
         cancellationAttachment: cancellationAttachment || [],
       });
       const currentEquipmentMap = equipmentMapRef.current;
+      const instrumentsByName = buildInstrumentNameIndex(currentEquipmentMap);
       const gridRows = (responseData?.grid_records || []).flatMap((record) => record?.grid_data || []);
       const rawRows = gridRows.map((item) => {
         const row = {};
@@ -506,7 +518,7 @@ const CreateCalibrationPanel = () => {
         newRow.monthlyCalibration = row.monthlyCalibration && typeof row.monthlyCalibration === "object" ? row.monthlyCalibration : {};
         newRow.calibrationFrequencyStartDate = row.calibrationFrequencyStartDate || "";
         if (newRow.equipmentInstrumentName && typeof newRow.equipmentInstrumentName === "string") {
-          const found = Object.values(currentEquipmentMap).find((eq) => eq.instrument_name === newRow.equipmentInstrumentName);
+          const found = instrumentsByName.get(newRow.equipmentInstrumentName);
           if (found) newRow.equipmentInstrumentName = found.id;
         }
         if (newRow.previousCalibrationDate) newRow.previousCalibrationDate = dayjs(newRow.previousCalibrationDate, "DD/MM/YYYY");
@@ -936,7 +948,12 @@ const handleSaveAndExit = async () => {
                   optionFilterProp="label"
                   allowClear={false}
                   disabled={!isGeneralEditable}
-                  onChange={() => { setCalibrationRows([]); }}
+                  onChange={(deptId) => {
+                    // Re-fill the grid for the newly selected department
+                    // (previously only the first department choice auto-filled).
+                    autoPopulateRowsRef.current = Boolean(deptId);
+                    setCalibrationRows([]);
+                  }}
                 />
               </Form.Item>
             )}

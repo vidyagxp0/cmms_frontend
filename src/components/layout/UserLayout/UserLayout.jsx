@@ -4,6 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import UserHeader from "./UserHeader";
 import UserNav from "./UserNav";
 import PageLoader from "../../common/PageLoader/PageLoader";
+import ErrorBoundary from "../../common/ErrorBoundary/ErrorBoundary";
 import { prefetchAllPages } from "../../../routes/lazyPage";
 
 function UserLayout() {
@@ -63,9 +64,13 @@ function UserLayout() {
                             : "bg-[var(--color-background)] p-6"
                     }
                 >
-                    <Suspense fallback={<PageLoader />}>
-                        <Outlet />
-                    </Suspense>
+                    {/* A crash inside a page shows a recovery screen here instead
+                        of blanking the app; navigating to another page resets it. */}
+                    <ErrorBoundary variant="page" resetKey={location.pathname}>
+                        <Suspense fallback={<PageLoader />}>
+                            <Outlet />
+                        </Suspense>
+                    </ErrorBoundary>
                 </div>
             </main>
         </div>

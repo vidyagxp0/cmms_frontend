@@ -1,6 +1,7 @@
 import axios from "axios";
 import { appConfig } from "../config/appConfig";
 import { useAuthStore } from "../store/authStore";
+import { invalidateRequest } from "./requestCache";
 
 const api = axios.create({
     baseURL: appConfig.apiUrl,
@@ -54,7 +55,13 @@ const isTransientGetFailure = (error) => {
 };
 
 api.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        // Any successful write may have changed master data, so drop the
+        // short-lived master-list cache used by the planner grids.
+        const method = (response.config?.method || "get").toLowerCase();
+        if (method !== "get") invalidateRequest("master-data:");
+        return response;
+    },
     async (error) => {
         if (isTransientGetFailure(error)) {
             error.config.__retried = true;

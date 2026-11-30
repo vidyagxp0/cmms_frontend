@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { Input, Select, DatePicker } from "antd";
+import { Input, Select, DatePicker, Checkbox } from "antd";
+import { toast } from "sonner";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import UserModal from "../../../components/common/UserModal/UserModal";
@@ -314,9 +315,14 @@ const PreventiveGrid = ({
   const rowsRef = useRef(rows);
   useEffect(() => { rowsRef.current = rows; }, [rows]);
 
-  const [deleteRowIndex, setDeleteRowIndex] = useState(null);
+  /* ── Row selection + delete (single and bulk) ── */
+  const [selectedRows, setSelectedRows] = useState([]);
+  const [rowsToDelete, setRowsToDelete] = useState([]);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const deletingRef = useRef(false);
+
+  const canSelectRows = !disabled && !equipmentLoading && !isDeleting;
 
   /* ── Pagination state ── */
   const [currentPage, setCurrentPage] = useState(1);
@@ -385,6 +391,24 @@ const visibleRows = useMemo(
   [filteredRows, startIndex, endIndex]
 );
 
+/* ── Selection state derived from the filtered rows ── */
+const filteredRowIndexes = useMemo(
+  () => filteredRows.map(({ index }) => index),
+  [filteredRows]
+);
+
+const selectedRowSet = useMemo(() => new Set(selectedRows), [selectedRows]);
+
+const selectedFilteredCount = filteredRowIndexes.filter((index) =>
+  selectedRowSet.has(index)
+).length;
+
+const isAllSelected =
+  filteredRows.length > 0 && selectedFilteredCount === filteredRows.length;
+
+const isIndeterminate =
+  selectedFilteredCount > 0 && selectedFilteredCount < filteredRows.length;
+
 /* ── Search handler ── */
 const handleSearchChange = useCallback((e) => {
   setSearchTerm(e.target.value);
@@ -392,6 +416,8 @@ const handleSearchChange = useCallback((e) => {
   changeIdRef.current += 1;
   setIsPageChanging(false);
   setCurrentPage(1);
+  // Prevent accidental deletion of rows hidden by the new filter
+  setSelectedRows([]);
 }, []);
 
 
@@ -461,30 +487,96 @@ const handleSearchChange = useCallback((e) => {
     if (newPage !== safePage) goToPage(newPage);
   };
 
+  /* ── Selection handlers ── */
+  const handleSelectRow = (rowIndex, checked) => {
+    if (!canSelectRows) return;
+    setSelectedRows((prev) =>
+      checked
+        ? [...new Set([...prev, rowIndex])]
+        : prev.filter((index) => index !== rowIndex)
+    );
+  };
+
+  // Selects every row matching the current search, across all pages
+  const handleSelectAll = (checked) => {
+    if (!canSelectRows) return;
+    setSelectedRows(checked ? [...filteredRowIndexes] : []);
+  };
+
+  const handleClearSelection = () => setSelectedRows([]);
+
+  // Row indexes are positional, so drop the selection whenever the row set
+  // is replaced or shrinks, the record changes, or the grid becomes read-only.
+  useEffect(() => {
+    setSelectedRows([]);
+    setRowsToDelete([]);
+    setIsDeleteModalOpen(false);
+  }, [rows.length, recordId, disabled]);
+
+  /* ── Delete: single row ── */
   const handleDeleteRow = (rowIndex) => {
-    if (disabled) return;
+    if (!canSelectRows) return;
     if (rows.length <= minRows) return;
-    setSelectedId(recordId);
-    setDeleteRowIndex(rowIndex);
+    setRowsToDelete([rowIndex]);
     setIsDeleteModalOpen(true);
   };
 
+  /* ── Delete: selected rows ── */
+  const handleDeleteSelected = () => {
+    if (!canSelectRows || selectedRows.length === 0) return;
+    if (rows.length - selectedRows.length < minRows) {
+      toast.error(`At least ${minRows} rows must remain.`);
+      return;
+    }
+    setRowsToDelete([...selectedRows]);
+    setIsDeleteModalOpen(true);
+  };
+
+  /* ── Delete: common confirmation (one API call for all rows) ── */
   const handleConfirmDelete = async () => {
-    if (deleteRowIndex === null || rows.length <= minRows) return;
+    if (disabled || equipmentLoading || deletingRef.current || rowsToDelete.length === 0) {
+      return;
+    }
+
+    const deleteIndexes = new Set(rowsToDelete);
+    const updatedRows = rows.filter((_, index) => !deleteIndexes.has(index));
+
+    if (updatedRows.length < minRows) {
+      toast.error(`At least ${minRows} rows must remain.`);
+      return;
+    }
+
+    const deletedCount = rows.length - updatedRows.length;
+    if (!deletedCount) return;
+
     try {
-      const updatedRows = rows.filter((_, index) => index !== deleteRowIndex);
-      const payload = { gridData: updatedRows };
-      if (selectedId) await updatePreventive(selectedId, payload);
+      deletingRef.current = true;
+      setIsDeleting(true);
+
+      if (recordId) {
+        await updatePreventive(recordId, { gridData: updatedRows });
+      }
+
       onChange(updatedRows);
-      setDeleteRowIndex(null);
+      setSelectedRows([]);
+      setRowsToDelete([]);
       setIsDeleteModalOpen(false);
+
+      toast.success(
+        `${deletedCount} ${deletedCount === 1 ? "row" : "rows"} deleted successfully.`
+      );
     } catch (error) {
-      console.error("Failed to delete preventive row:", error);
+      console.error("Failed to delete preventive rows:", error);
+      toast.error(error?.response?.data?.message || "Failed to delete selected rows.");
+    } finally {
+      deletingRef.current = false;
+      setIsDeleting(false);
     }
   };
 
   const handleCancelDelete = () => {
-    setDeleteRowIndex(null);
+    if (deletingRef.current) return;
+    setRowsToDelete([]);
     setIsDeleteModalOpen(false);
   };
 
@@ -582,7 +674,9 @@ const handleSearchChange = useCallback((e) => {
 
   const visibleColumns = mainColumns.filter((column) => column.hidden !== true);
   const showChildColumn = typeof onViewChild === "function";
-  const emptyColSpan = 1 + visibleColumns.length + 1 + MONTHS.length + 1 + (showChildColumn ? 1 : 0) + 1;
+  const showSelectColumn = !disabled;
+  const emptyColSpan =
+    (showSelectColumn ? 1 : 0) + 1 + visibleColumns.length + 1 + MONTHS.length + 1 + (showChildColumn ? 1 : 0) + 1;
 
   return (
     <div className="w-full overflow-hidden rounded-xl border border-[#CCD8D3] bg-white shadow-[0_5px_20px_rgba(38,53,46,0.055)]">
@@ -644,11 +738,35 @@ const handleSearchChange = useCallback((e) => {
     "
   />
 </div>
+        {!disabled && selectedRows.length > 0 && (
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="rounded-md bg-[#EAF0F4] px-2.5 py-1.5 text-[11px] font-semibold text-[#2B5577]">
+              {selectedRows.length} selected
+            </span>
+            <button
+              type="button"
+              onClick={handleClearSelection}
+              disabled={isDeleting}
+              className="px-2 text-[11px] font-medium text-[#65746E] hover:text-[#263B35] disabled:opacity-40"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteSelected}
+              disabled={isDeleting || equipmentLoading}
+              className="flex h-9 items-center gap-1.5 rounded-lg bg-[#F52F3E] px-3.5 text-[11px] font-semibold text-white shadow-sm transition-all hover:bg-[#E52635] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+              Delete Selected ({selectedRows.length})
+            </button>
+          </div>
+        )}
         {showAddButton && (
           <button
             type="button"
             onClick={addRow}
-            disabled={disabled || equipmentLoading || (maxRows !== undefined && rows.length >= maxRows)}
+            disabled={disabled || isDeleting || equipmentLoading || (maxRows !== undefined && rows.length >= maxRows)}
             className="group flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#2B5577] px-3.5 text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(43,85,119,0.20)] transition-all duration-200 hover:-translate-y-[1px] hover:bg-[#234766] hover:shadow-[0_7px_16px_rgba(43,85,119,0.25)] active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Plus size={14} strokeWidth={2} className="transition-transform duration-200 group-hover:rotate-90" />
@@ -663,6 +781,21 @@ const handleSearchChange = useCallback((e) => {
           <table className="w-full min-w-[max-content] border-collapse border border-[#D5DFDB]">
             <thead className="sticky top-0 z-[5]">
               <tr className="bg-[#EEF3F1]">
+                {showSelectColumn && (
+                  <th className="w-[44px] min-w-[44px] border border-[#D5DFDB] px-2 py-2 text-center">
+                    <Checkbox
+                      checked={isAllSelected}
+                      indeterminate={isIndeterminate}
+                      disabled={!canSelectRows || filteredRows.length === 0}
+                      onChange={(e) => handleSelectAll(e.target.checked)}
+                      aria-label={
+                        normalizedSearch
+                          ? "Select all matching equipment rows"
+                          : "Select all rows across all pages"
+                      }
+                    />
+                  </th>
+                )}
                 <th className="w-[50px] border border-[#D5DFDB] px-2 py-2 text-center text-[10px] font-bold uppercase text-[#43564F]">SR. No.</th>
                 {visibleColumns.map((column) => (
                   <th key={column.key} style={{ minWidth: column.minWidth || 180 }} className="border border-[#D5DFDB] px-2 py-2 text-left align-middle text-[10px] font-bold text-[#43564F]">
@@ -691,6 +824,11 @@ const handleSearchChange = useCallback((e) => {
                 Array.from({ length: 3 }).map((_, idx) => (
                   <React.Fragment key={`skeleton-${idx}`}>
                     <tr className="bg-white">
+                      {showSelectColumn && (
+                        <td rowSpan={3} className="border border-[#D5DFDB] px-2 py-2 text-center align-middle">
+                          <div className="mx-auto h-4 w-4 animate-pulse rounded bg-[#E5EBE8]" />
+                        </td>
+                      )}
                       <td className="border border-[#D5DFDB] px-2 py-2 text-center align-middle">
                         <div className="mx-auto h-4 w-5 animate-pulse rounded bg-[#E5EBE8]" />
                       </td>
@@ -748,6 +886,11 @@ const handleSearchChange = useCallback((e) => {
                   const withinPlannedWindow = isWithinCurrentMonthPlannedWindow(row);
                   const childEnabled = canCreateChild && withinPlannedWindow;
 
+                  const isSelected = selectedRowSet.has(rowIndex);
+                  const rowTone = isSelected
+                    ? "bg-[#EDF5FA] hover:bg-[#E4EFF7]"
+                    : "bg-white hover:bg-[#FAFCFB]";
+
                   return (
                     <React.Fragment key={rowIndex}>
                       {visibleIdx > 0 && (
@@ -756,7 +899,17 @@ const handleSearchChange = useCallback((e) => {
                         </tr>
                       )}
 
-                      <tr className="bg-white transition-colors duration-150 hover:bg-[#FAFCFB]">
+                      <tr className={`transition-colors duration-150 ${rowTone}`}>
+                        {showSelectColumn && (
+                          <td rowSpan={3} className="border border-[#D5DFDB] px-2 py-1 text-center align-middle">
+                            <Checkbox
+                              checked={isSelected}
+                              disabled={!canSelectRows}
+                              onChange={(e) => handleSelectRow(rowIndex, e.target.checked)}
+                              aria-label={`Select row ${rowIndex + 1}`}
+                            />
+                          </td>
+                        )}
                         <td rowSpan={3} className="border border-[#D5DFDB] px-2 py-1 text-center align-middle">
                           <span className="inline-flex h-6 min-w-6 items-center justify-center text-[11px] font-medium text-[#263B35]">{rowIndex + 1}.</span>
                         </td>
@@ -824,7 +977,7 @@ const handleSearchChange = useCallback((e) => {
                           <button
                             type="button"
                             onClick={() => handleDeleteRow(rowIndex)}
-                            disabled={disabled || rows.length <= minRows}
+                            disabled={!canSelectRows || rows.length <= minRows}
                             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9AA6A1] transition-all duration-200 hover:bg-[#FFF1F1] hover:text-[#DF5B5B] active:scale-90 disabled:cursor-not-allowed disabled:opacity-25"
                             aria-label="Delete row"
                           >
@@ -833,7 +986,7 @@ const handleSearchChange = useCallback((e) => {
                         </td>
                       </tr>
 
-                      <tr className="bg-white transition-colors duration-150 hover:bg-[#FAFCFB]">
+                      <tr className={`transition-colors duration-150 ${rowTone}`}>
                         <td className="border border-[#D5DFDB] px-2 py-1 text-center align-middle text-[11px] font-bold text-[#596760]">Executed</td>
                         {MONTHS.map((month) => (
                           <td key={`${month.key}_executed`} className="border border-[#D5DFDB] p-0 align-middle">
@@ -842,7 +995,7 @@ const handleSearchChange = useCallback((e) => {
                         ))}
                       </tr>
 
-                      <tr className="bg-white transition-colors duration-150 hover:bg-[#FAFCFB]">
+                      <tr className={`transition-colors duration-150 ${rowTone}`}>
                         <td className="border border-[#D5DFDB] px-2 py-1 text-center align-middle text-[11px] font-bold text-[#596760]">Frequency</td>
                         {MONTHS.map((month) => (
                           <td key={`${month.key}_frequency`} className="border border-[#D5DFDB] p-0 align-middle">
@@ -936,28 +1089,37 @@ const handleSearchChange = useCallback((e) => {
       <UserModal
         isOpen={isDeleteModalOpen}
         onClose={handleCancelDelete}
-        title="Delete Row"
+        title={rowsToDelete.length > 1 ? "Delete Selected Rows" : "Delete Row"}
         description="Please confirm this action before continuing."
         width="max-w-[420px]"
       >
         <div className="space-y-5">
           <p className="text-[13px] leading-6 text-[#596760]">
-            Are you sure you want to delete this row? This action cannot be undone.
+            Are you sure you want to delete{" "}
+            {rowsToDelete.length === 1 ? "this row" : `these ${rowsToDelete.length} selected rows`}? This action cannot be undone.
           </p>
           <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
             <button
               type="button"
               onClick={handleCancelDelete}
-              className="h-9 rounded-lg border border-[#D5DEDA] bg-white px-4 text-[12px] font-semibold text-[#596760] transition-all duration-200 hover:bg-[#F6F8F7] hover:text-[#263B35] active:scale-[0.98]"
+              disabled={isDeleting}
+              className="h-9 rounded-lg border border-[#D5DEDA] bg-white px-4 text-[12px] font-semibold text-[#596760] transition-all duration-200 hover:bg-[#F6F8F7] hover:text-[#263B35] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirmDelete}
-              className="h-9 rounded-lg bg-[#F52F3E] px-4 text-[12px] font-semibold text-white shadow-[0_4px_12px_rgba(245,47,62,0.20)] transition-all duration-200 hover:bg-[#E52635] hover:shadow-[0_6px_15px_rgba(245,47,62,0.28)] active:scale-[0.98]"
+              disabled={isDeleting}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#F52F3E] px-4 text-[12px] font-semibold text-white shadow-[0_4px_12px_rgba(245,47,62,0.20)] transition-all duration-200 hover:bg-[#E52635] hover:shadow-[0_6px_15px_rgba(245,47,62,0.28)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
             >
-              Delete Row
+              {isDeleting ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" /> Deleting...
+                </>
+              ) : (
+                `Delete ${rowsToDelete.length} ${rowsToDelete.length === 1 ? "Row" : "Rows"}`
+              )}
             </button>
           </div>
         </div>

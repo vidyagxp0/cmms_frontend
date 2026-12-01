@@ -133,6 +133,7 @@ const ProcessPage = () => {
                             navigate(
                                 `/user/unplanned-calibration-create/${targetProcess.id}`
                             );
+                            break;
                         case "unplanned-preventive":
                             navigate(
                                 `/user/unplanned-preventive-planner-create/${targetProcess.id}`

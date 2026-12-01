@@ -772,6 +772,8 @@ const PreventiveMaintenancePanel = () => {
           userDeptSelectedDeptId: userDeptSelectedDeptId
             ? Number(userDeptSelectedDeptId)
             : null,
+          userDeptReviewComments: userDeptReviewComments || "",
+          userDeptReviewAttachment: userDeptReviewAttachment || [],
           engineerReviewComments: engineerReviewComments || "",
           engineerReviewAttachment: engineerReviewAttachment || [],
           qaRemark: qaApprovalRemark || null,

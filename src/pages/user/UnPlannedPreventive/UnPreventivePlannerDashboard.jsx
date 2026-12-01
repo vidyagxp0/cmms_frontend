@@ -8,8 +8,8 @@ import { useNavigate } from "react-router-dom";
 import DashboardActionBar from "../../../components/common/DashboardActionBar/DashboardActionBar";
 import DataTable from "../../../components/common/DataTable/DataTable";
 
-import { getAllPreventivePlanner } from "../../../services/usersApi/dashboardAllApi";
-import { getPreventivePlannerSingleReport } from "../../../services/usersApi/preventive";
+import { getAllUnPlannedPreventiveRecords } from "../../../services/usersApi/dashboardAllApi";
+import { getUnPreventivePlannerSingleReport } from "../../../services/usersApi/preventive";
 import { useAuthStore } from "../../../store/authStore";
 
 const { RangePicker } = DatePicker;
@@ -75,7 +75,7 @@ const UnPreventivePlannerDashboard = () => {
             if (filters.start_date) params.start_date = filters.start_date;
             if (filters.end_date)   params.end_date   = filters.end_date;
 
-            const response = await getAllPreventivePlanner(params);
+            const response = await getAllUnPlannedPreventiveRecords(params);
             if (requestId !== latestRequestRef.current) return; // a newer request superseded this one
 
             const paginationData = response?.data?.data;
@@ -166,7 +166,7 @@ const UnPreventivePlannerDashboard = () => {
 
             reportWindow.document.close();
 
-            const response = await getPreventivePlannerSingleReport(recordId);
+            const response = await getUnPreventivePlannerSingleReport(recordId);
 
             const blob = new Blob([response.data], { type: "application/pdf" });
             const pdfUrl = window.URL.createObjectURL(blob);
@@ -246,7 +246,7 @@ const UnPreventivePlannerDashboard = () => {
                     const record = row.original;
                     const handleClick = () => {
                         if (!record?.id) return;
-                        navigate(`/user/preventive-maintenance-planner-panel/${record.id}`);
+                        navigate(`/user/unplanned-preventive-planner-panel/${record.id}`);
                     };
 
                     return (

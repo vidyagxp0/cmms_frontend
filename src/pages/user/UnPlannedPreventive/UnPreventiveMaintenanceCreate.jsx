@@ -19,7 +19,7 @@ import "../../../components/common/ProcesStageTabs/Scrollerbar.css";
 
 import { getProfile } from "../../../services/authApi";
 import { getAllEquipmentData } from "../../../services/usersApi/calibrationApi";
-import { addPreventiveMaintence } from "../../../services/usersApi/preventive";
+import { addUnPreventiveMaintence } from "../../../services/usersApi/preventive";
 import { getRecordNumber, getAllDepartments } from "../../../services/usersApi/workflowCommonApi";
 import { formatDateTime } from "../../../utils/date";
 import { addMultipleAttachments } from "../../../components/common/Attachment/attachmentApi";
@@ -436,7 +436,7 @@ const UnPreventiveMaintenanceCreate = () => {
 
       const payload = {
         process_id: Number(routeProcessId),
-        stage_id: 13,
+        stage_id: 89,
         childType,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),
@@ -452,7 +452,7 @@ const UnPreventiveMaintenanceCreate = () => {
         frequency: passedFrequency || "",
       };
 
-      const response = await addPreventiveMaintence(payload);
+      const response = await addUnPreventiveMaintence(payload);
 
       if (response?.data?.success || response?.data?.status === true) {
         setIsDirty(false);

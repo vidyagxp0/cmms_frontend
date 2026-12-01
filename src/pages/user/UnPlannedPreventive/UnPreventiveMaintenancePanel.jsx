@@ -22,10 +22,10 @@ import "../../../components/ui/disabledFields.css";
 import { getProfile } from "../../../services/authApi";
 import { getAllEquipmentData } from "../../../services/usersApi/calibrationApi";
 import {
-  executePreventiveMaintenceActivity,
-  getEquipmentMasterChecklist,
-  getPreventiveMaintenceDetail,
-  updatePreventiveMaintence,
+  executeUnPreventiveMaintenceActivity,
+  getUnEquipmentMasterChecklist,
+  getUnPreventiveMaintenceDetail,
+  updateUnPreventiveMaintence,
 } from "../../../services/usersApi/preventive";
 import {
   addMultipleAttachments,
@@ -46,15 +46,15 @@ import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChange
 dayjs.extend(customParseFormat);
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 13 },
-  { id: "user-dept-review", label: "Reviewed By (User Department)", stageId: 14 },
-  { id: "checklist", label: "Checklist", stageId: 84  },
-  { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 15 },
-  { id: "qa-approval", label: "QA Approval", stageId: 16 },
-  { id: "activity", label: "Activity Log", stageId: 17 },
+  { id: "general", label: "General Information", stageId: 89 },
+  { id: "user-dept-review", label: "Reviewed By (User Department)", stageId: 90 },
+  { id: "checklist", label: "Checklist", stageId: 91},
+  { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 92 },
+  { id: "qa-approval", label: "QA Approval", stageId: 93 },
+  { id: "activity", label: "Activity Log", stageId: 94 },
 ];
 
-const PM_STAGE_ORDER = [13, 14, 84, 15, 16, 17];
+const PM_STAGE_ORDER = [89, 90, 91, 92, 93, 94];
 
 const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
@@ -467,11 +467,12 @@ const UnPreventiveMaintenancePanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(13);
-  const isUserDeptReviewEditable = isStageEditable(14);
-  const isEngineerReviewEditable = isStageEditable(15);
-  const isQaApprovalEditable = isStageEditable(16);
-  const isChecklistEditable = isStageEditable(84);
+  const isGeneralEditable = isStageEditable(89);
+  console.log(isGeneralEditable,"isGeneralEditable>>")
+  const isUserDeptReviewEditable = isStageEditable(90);
+  const isChecklistEditable = isStageEditable(91);
+  const isEngineerReviewEditable = isStageEditable(92);
+  const isQaApprovalEditable = isStageEditable(93);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -548,7 +549,7 @@ const UnPreventiveMaintenancePanel = () => {
       try {
         setChecklistLoading(true);
         // Send the exact strings normalized from the backend (e.g., "half-yearly")
-        const response = await getEquipmentMasterChecklist(
+        const response = await getUnEquipmentMasterChecklist(
           apiEquipmentId,
           apiFrequency
         );
@@ -597,7 +598,7 @@ const UnPreventiveMaintenancePanel = () => {
       try {
         allowDirtyTrackingRef.current = false;
         if (isInitial) setIsLoading(true);
-        const response = await getPreventiveMaintenceDetail(recordId);
+        const response = await getUnPreventiveMaintenceDetail(recordId);
         const responseData = response?.data?.data;
         if (!responseData) {
           toast.error("Preventive Maintenance record not found.");
@@ -1044,7 +1045,7 @@ useEffect(() => {
         checklistData: checklistPayload,
       };
 
-      const response = await updatePreventiveMaintence(recordId, payload);
+      const response = await updateUnPreventiveMaintence(recordId, payload);
 
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Preventive Maintenance updated successfully.");
@@ -1207,7 +1208,7 @@ const handleSaveAndExit = async () => {
           stages={orderedWorkflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={18}
+          cancelledStageId={95}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
@@ -1227,12 +1228,12 @@ const handleSaveAndExit = async () => {
               loading={activitiesLoading}
               recordId={recordId}
               userId={loginUserId}
-              activityApi={executePreventiveMaintenceActivity}
+              activityApi={executeUnPreventiveMaintenceActivity}
               onActivitySuccess={handleActivitySuccess}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
               onBeforeActivity={handleSaveBeforeActivity}
-              auditRoute={"/user/preventive-maintenance-audit"}
+              auditRoute={"/user/unplanned-preventive-maintenance-audit"}
               // onExit={() => navigate(-1)}
               onExit={handleCancel}
             />

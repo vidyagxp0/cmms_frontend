@@ -17,7 +17,7 @@ import { getAllEquipmentData } from "../../../services/usersApi/calibrationApi";
 import { formatDate, formatDateTime } from "../../../utils/date";
 
 import FormAttachment from "../../../components/common/Attachment/FormAttachment";
-import { addPreventive } from "../../../services/usersApi/preventive";
+import { addUnPreventive } from "../../../services/usersApi/preventive";
 import {
   getRecordNumber,
   getAllDepartments,
@@ -368,7 +368,7 @@ const UnPreventivePlannerCreate = () => {
 
       const payload = {
         process_id: Number(processId),
-        stage_id: 7,
+        stage_id: 83,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),
         initiator_name: initiator,
@@ -380,7 +380,7 @@ const UnPreventivePlannerCreate = () => {
         checklistData: [],
       };
 
-      const response = await addPreventive(payload);
+      const response = await addUnPreventive(payload);
 
       if (response?.data?.success || response?.data?.status === true) {
         setIsDirty(false);
@@ -388,7 +388,7 @@ const UnPreventivePlannerCreate = () => {
         form.resetFields();
         setPreventivePlannerRows([]);
         setHeaderWeekDates({});
-        navigate("/user/preventive-planner-dashboard");
+        navigate("/user/unplanned-preventive-planner-dashboard");
         return true;
       }
 
@@ -417,7 +417,7 @@ const UnPreventivePlannerCreate = () => {
     form.resetFields();
     setPreventivePlannerRows([]);
     setHeaderWeekDates({});
-    navigate("/user/preventive-planner-dashboard");
+    navigate("/user/unplanned-preventive-planner-dashboard");
   };
 
   const handleLeaveWithoutSaving = () => {
@@ -426,7 +426,7 @@ const UnPreventivePlannerCreate = () => {
     form.resetFields();
     setPreventivePlannerRows([]);
     setHeaderWeekDates({});
-    navigate("/user/preventive-planner-dashboard", { replace: true });
+    navigate("/user/unplanned-preventive-planner-dashboard", { replace: true });
   };
 
   const handleSaveAndExit = async () => {

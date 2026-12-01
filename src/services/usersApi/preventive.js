@@ -108,3 +108,57 @@ export const getAddendumPreventiveAuditListingChild = (id, params = {}) => {
 
 // export const eSignChecklist = (payload) =>
 //     api.post("/user/check-user-crendentials", payload);
+
+
+
+// Unplanned Preventive  Apis
+export const getUnPreventiveDetail = (id) =>
+    api.get(`/user/show-unplanned-preventive-planner-record/${id}`);
+
+export const addUnPreventive = (payload) =>
+    api.post("/user/store-unplanned-preventive-planner-record", payload);
+
+export const updateUnPreventive = (id, payload) =>
+    api.put(`/user/update-unplanned-preventive-planner-record/${id}`, payload);
+
+export const executeUnPreventiveActivity = (id, payload) =>
+    api.post(`/user/unplanned-preventive-planner-record-stage/${id}`, payload);
+
+export const getUnPreventivePlannerSingleReport = (id) => {
+    return api.get(`/user/unplanned-preventive-planner-report/${id}`, {
+        responseType: "blob",
+    });
+};
+
+export const getUnPreventiveAuditListing = (id, params = {}) => {
+    return api.get(`/user/unplanned-preventive-planner-audit/${id}`, {params});
+};
+
+//Unplanned Preventive Child Apis
+export const getUnPreventiveMaintenceDetail = (id) =>
+    api.get(`/user/show-unplanned-preventive-maintenance-record/${id}`);
+
+export const addUnPreventiveMaintence = (payload) =>
+    api.post("/user/store-unplanned-preventive-maintenance-record", payload);
+
+export const updateUnPreventiveMaintence = (id, payload) =>
+    api.put(`/user/update-unplanned-preventive-maintenance-record/${id}`, payload);
+
+export const executeUnPreventiveMaintenceActivity = (id, payload) =>
+    api.post(`/user/unplanned-preventive-maintenance-record-stage/${id}`, payload);
+
+export const getUnEquipmentMasterChecklist = (equipmentId, frequency) => {
+  return api.get(
+    `/user/equipment-master-checklist/${equipmentId}/${(frequency)}`
+  );
+};
+
+export const getUnPrevemtiveMaintenanceAuditListing = (id, params = {}) => {
+    return api.get(`/user/unplanned-preventive-maintenance-audit/${id}`, {params});
+};
+
+export const getUnPreventiveMaintenanceSingleReport = (id) => {
+    return api.get(`/user/unplanned-preventive-maintenance-report/${id}`, {
+        responseType: "blob",
+    });
+};

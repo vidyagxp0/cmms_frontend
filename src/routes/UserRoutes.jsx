@@ -7,6 +7,8 @@ import UnPreventivePlannerDashboard from "../pages/user/UnPlannedPreventive/UnPr
 import UnPreventivePlannerPanel from "../pages/user/UnPlannedPreventive/UnPreventivePlannerPanel";
 import UnPreventiveMaintenanceCreate from "../pages/user/UnPlannedPreventive/UnPreventiveMaintenanceCreate";
 import UnPreventiveMaintenancePanel from "../pages/user/UnPlannedPreventive/UnPreventiveMaintenancePanel";
+import UnPreventivePlannerAudit from "../pages/user/UnPlannedPreventive/UnPreventivePlannerAudit";
+import UnPreventiveMaintenanceAudit from "../pages/user/UnPlannedPreventive/UnPreventiveMaintenanceAudit";
 const UserDashboard = lazyPage(() => import("../pages/user/UserDashboard/UserDashboard"));
 const ProcessPage = lazyPage(() => import("../pages/user/ProcessPage/ProcessPage"));
 const EquipDashboard = lazyPage(() => import("../pages/user/Equipment/EquipDashboard"));
@@ -124,6 +126,9 @@ function UserRoutes() {
         <Route path="unplanned-preventive-planner-panel/:recordId" element={<UnPreventivePlannerPanel />} />
         <Route path="unplanned-preventive-maintenance-create/:processId/:recordId" element={<UnPreventiveMaintenanceCreate  />} />
         <Route path="unplanned-preventive-maintenance-panel/:recordId" element={<UnPreventiveMaintenancePanel  />} />
+        <Route path="unplanned-preventive-planner-audit/:recordId" element={<UnPreventivePlannerAudit />} />
+        <Route path="unplanned-preventive-maintenance-audit/:recordId" element={<UnPreventiveMaintenanceAudit />} />
+
 
 
                 {/* Field Instrument Planner Routes*/}

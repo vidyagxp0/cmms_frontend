@@ -77,6 +77,12 @@ export const getAllUnPlannedCalibrationRecords = (params = {}) => {
     });
 };
 
+export const getAllUnPlannedPreventiveRecords = (params = {}) => {
+    return api.get("/user/unplanned-preventive-planner-records", {
+        params,
+    });
+};
+
 
 export const getMasterCertificateReport = (id, fileName = null) => {
     return api.get(

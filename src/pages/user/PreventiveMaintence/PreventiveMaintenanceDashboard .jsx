@@ -289,8 +289,13 @@ const PreventiveMaintenanceDashboard = () => {
                 return;
             }
 
+            if (record.child_type === "unplanned-preventive-child") {
+                navigate(`/user/unplanned-preventive-maintenance-panel/${record.id}`);
+                return;
+            }
+
             /* Fallback for anything unexpected */
-            navigate(`/user/preventive-maintenance-panel/${record.id}`);
+            navigate(`/user/unplanned-preventive-maintenance-panel/${record.id}`);
         };
 
         return (

@@ -20,9 +20,9 @@ import "../../../components/ui/disabledFields.css";
 
 import { getProfile } from "../../../services/authApi";
 import {
-  executePreventiveActivity,
-  getPreventiveDetail,
-  updatePreventive,
+  executeUnPreventiveActivity,
+  getUnPreventiveDetail,
+  updateUnPreventive,
 } from "../../../services/usersApi/preventive";
 import {
   addMultipleAttachments,
@@ -53,11 +53,11 @@ const MONTHS = [
 ];
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 7 },
-  { id: "hod", label: "HOD / Designee Review", stageId: 8 },
-  { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 9 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 10 },
-  { id: "activity", label: "Activity Log", stageId: 11 },
+  { id: "general", label: "General Information", stageId: 83 },
+  { id: "hod", label: "HOD / Designee Review", stageId: 84 },
+  { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 85 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 86 },
+  { id: "activity", label: "Activity Log", stageId: 87 },
 ];
 
 const REQUIRED_FIELDS = [
@@ -283,7 +283,7 @@ const UnPreventivePlannerPanel = () => {
   const autoPopulateDoneRef = useRef(false);
 
   const canCreateChild =
-    Number(activeStageId) === 11 &&
+    Number(activeStageId) === 87 &&
     userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
@@ -295,10 +295,10 @@ const UnPreventivePlannerPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(7);
-  const isHodEditable = isStageEditable(8);
-  const isUserDeptEditable = isStageEditable(9);
-  const isQaReviewEditable = isStageEditable(10);
+  const isGeneralEditable = isStageEditable(83);
+  const isHodEditable = isStageEditable(84);
+  const isUserDeptEditable = isStageEditable(85);
+  const isQaReviewEditable = isStageEditable(86);
 
   const tryAutoPopulateOnInitial = useCallback(() => {
     if (autoPopulateDoneRef.current) return;
@@ -429,7 +429,7 @@ const UnPreventivePlannerPanel = () => {
       try {
         allowDirtyTrackingRef.current = false;
         if (isInitial) setIsLoading(true);
-        const response = await getPreventiveDetail(recordId);
+        const response = await getUnPreventiveDetail(recordId);
 
         let responseData = response?.data?.data;
         let gridRecords = [];
@@ -750,15 +750,15 @@ const UnPreventivePlannerPanel = () => {
     selectedDeptObj?.dept_name ||
     "";
 
-    navigate(`/user/preventive-maintenance-create/${4}/${recordId}`, {
+    navigate(`/user/unplanned-preventive-maintenance-create/${17}/${recordId}`, {
       state: {
         rowData,
         shortDescription: shortDesc,
-        processId: 4,
+        processId: 17,
         parentId: recordId,
         preventiveFrequency: label,
         preventiveFrequencyCode: code,
-        childType: "preventive-child",
+        childType: "unplanned-preventive-child",
         parentDepartmentName
       },
     });
@@ -842,7 +842,7 @@ const UnPreventivePlannerPanel = () => {
         checklistData: [],
       };
 
-      const response = await updatePreventive(recordId, payload);
+      const response = await updateUnPreventive(recordId, payload);
 
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Unplanned Preventive Planner updated successfully.");
@@ -951,7 +951,7 @@ const handleSaveAndExit = async () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={12}
+          cancelledStageId={88}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
@@ -971,10 +971,10 @@ const handleSaveAndExit = async () => {
               loading={activitiesLoading}
               recordId={recordId}
               userId={loginUserId}
-              activityApi={executePreventiveActivity}
+              activityApi={executeUnPreventiveActivity}
               onBeforeActivity={handleSaveBeforeActivity}
               onActivitySuccess={handleActivitySuccess}
-              auditRoute={"/user/preventive-planner-audit"}
+              auditRoute={"/user/unplanned-preventive-planner-audit"}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
               // onExit={() => navigate("/user/preventive-planner-dashboard")}

@@ -92,8 +92,8 @@ const FREQUENCY_VALUE_TO_CODE = {
   quarterly: "Q",
   "half-yearly": "H",
   yearly: "Y",
-  "two-yearly": "Y",
-  "five-yearly": "Y",
+  "two-yearly": "T",
+  "five-yearly": "F",
 };
 
 const WORD_PATTERNS = [

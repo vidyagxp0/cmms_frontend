@@ -11,7 +11,7 @@ import DataTable from "../../../components/common/DataTable/DataTable";
 import {
     getAllPreventiveManagementRecords,
 } from "../../../services/usersApi/dashboardAllApi";
-import { getPreventiveMaintenanceSingleReport, getAddendumPreventivePlannerSingleReport } from "../../../services/usersApi/preventive";
+import { getPreventiveMaintenanceSingleReport, getAddendumPreventivePlannerSingleReport, getUnPreventiveMaintenanceSingleReport } from "../../../services/usersApi/preventive";
 
 const { RangePicker } = DatePicker;
 
@@ -134,6 +134,8 @@ const PreventiveMaintenanceDashboard = () => {
         switch (childType) {
             case "addendum-preventive-management":
                 return getAddendumPreventivePlannerSingleReport;
+            case "unplanned-preventive-child":
+                return getUnPreventiveMaintenanceSingleReport;
             case "preventive-child":
             default:
                 return getPreventiveMaintenanceSingleReport; // original behaviour as fallback

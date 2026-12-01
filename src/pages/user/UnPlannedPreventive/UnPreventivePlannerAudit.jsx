@@ -10,7 +10,7 @@ import Skeleton from "../../../components/common/Skeleton/Skeleton";
 
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
 
-import { getPreventiveAuditListing } from "../../../services/usersApi/preventive";
+import { getUnPreventiveAuditListing } from "../../../services/usersApi/preventive";
 
 const UnPreventivePlannerAudit = () => {
   const navigate = useNavigate();
@@ -89,7 +89,7 @@ const UnPreventivePlannerAudit = () => {
         params.to_date = toDateValue;
       }
 
-      const response = await getPreventiveAuditListing(recordId, params);
+      const response = await getUnPreventiveAuditListing(recordId, params);
 
       const apiData = response?.data?.data;
 

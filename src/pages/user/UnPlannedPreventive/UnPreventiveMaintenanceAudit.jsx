@@ -6,7 +6,7 @@ import { getCalibrationAuditRecord } from "../../../services/usersApi/calibratio
 
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
-import { getPrevemtiveMaintenanceAuditListing } from "../../../services/usersApi/preventive";
+import { getUnPrevemtiveMaintenanceAuditListing } from "../../../services/usersApi/preventive";
 
 const UnPreventiveMaintenanceAudit = () => {
   const navigate = useNavigate();
@@ -68,7 +68,7 @@ const UnPreventiveMaintenanceAudit = () => {
         params.to_date = toDateValue;
       }
 
-      const response = await getPrevemtiveMaintenanceAuditListing(recordId, params);
+      const response = await getUnPrevemtiveMaintenanceAuditListing(recordId, params);
 
       const apiData = response?.data?.data;
 

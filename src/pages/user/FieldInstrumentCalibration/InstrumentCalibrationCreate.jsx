@@ -305,7 +305,7 @@ const InstrumentCalibrationCreate = () => {
 
             const payload = {
                 process_id: Number(processId),
-                stage_id: 40,
+                stage_id: 41,
                 department_id: departmentId,
                 initiator_id: initiatorId,
                 initiator_name: initiator,

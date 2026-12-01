@@ -322,7 +322,7 @@ const EquipmentMasterCreate = () => {
                 capacity: values.capacity.trim(),
 
                 checklist_config: cleanedChecklistConfig,
-                stage_id: 51 || null,
+                stage_id: 52 || null,
                 process_id: 10 || null,
                 initiator_id: loginUserId || null,
 

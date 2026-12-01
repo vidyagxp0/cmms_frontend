@@ -39,11 +39,11 @@ dayjs.extend(customParseFormat);
 
 // 👇 UPDATED STAGE IDS FOR PROCESS 14
 const TABS = [
-  { id: "general", label: "General Information", stageId: 71 },
-  { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 72 },
-  { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 73 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 74 },
-  { id: "activity", label: "Activity Log", stageId: 75 },
+  { id: "general", label: "General Information", stageId: 72 },
+  { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 73 },
+  { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 74 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 75 },
+  { id: "activity", label: "Activity Log", stageId: 76 },
 ];
 
 const getProcessValue = (processData = [], key) => {
@@ -209,11 +209,11 @@ const UnCreateCalibrationPanel = () => {
 
   // 👇 UPDATED EDITABILITY CHECKS FOR STAGES 71 - 76
   const isStageEditable = (stageId) => Number(activeStageId) === Number(stageId) && canPerformActivity === true && permissionsLoading === false;
-  const isGeneralEditable = isStageEditable(71);
-  const isHodEditable = isStageEditable(72);
-  const isUserDeptEditable = isStageEditable(73);
-  const isQaReviewEditable = isStageEditable(74);
-  const canCreateChild = Number(activeStageId) === 75 && userRoles.some((role) => String(role).toLowerCase() === "executor");
+  const isGeneralEditable = isStageEditable(72);
+  const isHodEditable = isStageEditable(73);
+  const isUserDeptEditable = isStageEditable(74);
+  const isQaReviewEditable = isStageEditable(75);
+  const canCreateChild = Number(activeStageId) === 76 && userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -610,8 +610,8 @@ const UnCreateCalibrationPanel = () => {
   const handleViewChild = (rowIndex, rowData) => {
     const shortDesc = form.getFieldValue("shortDescription") || "";
     const rowId = rowIndex + 1;
-    navigate(`/user/unplanned-calibration-management-create/${14}/${recordId}`, {
-      state: { rowData, shortDescription: shortDesc, processId: 14, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
+    navigate(`/user/unplanned-calibration-management-create/${15}/${recordId}`, {
+      state: { rowData, shortDescription: shortDesc, processId: 15, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
     });
   };
 
@@ -770,7 +770,7 @@ const handleSaveAndExit = async () => {
   return (
     <div className="w-full">
       <div className="mb-2 space-y-2">
-        <ProcessStage stages={workflowStages} activeStageId={activeStageId} loading={workflowLoading} cancelledStageId={76} />
+        <ProcessStage stages={workflowStages} activeStageId={activeStageId} loading={workflowLoading} cancelledStageId={77} />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
             <div className="h-7 w-px shrink-0 bg-[#DCE8E2]" />

@@ -38,10 +38,10 @@ import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
 
 const TABS = [
-  { id: "management", label: "General Information", stageId: 77 },
-  { id: "implementor", label: "Reviewed By HOD/Designee", stageId: 78 },
-  { id: "qa-review", label: "Verified By QA", stageId: 79 },
-  { id: "activity", label: "Activity Log", stageId: 80 }, // UI-only, no workflow stage
+  { id: "management", label: "General Information", stageId: 78 },
+  { id: "implementor", label: "Reviewed By HOD/Designee", stageId: 79 },
+  { id: "qa-review", label: "Verified By QA", stageId: 80 },
+  { id: "activity", label: "Activity Log", stageId: 81 }, // UI-only, no workflow stage
 ];
 
 const REQUIRED_FIELDS = [];
@@ -235,7 +235,7 @@ const UnCalibrationChildPanel = () => {
   // 👇 UPDATED STAGE IDS FOR EDITABILITY
   // Only 77, 78, 79 are editable workflow stages.
   // 80 = Closed – Done and 81 = Closed – Cancelled are terminal (read-only).
-  const STAGE_IDS = { management: 77, implementor: 78, qaReview: 79 };
+  const STAGE_IDS = { management: 78, implementor: 79, qaReview: 80 };
 
   const isStageEditable = (stageId) =>
     Number(activeStageId) === Number(stageId) &&
@@ -738,7 +738,7 @@ const UnCalibrationChildPanel = () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={81}
+          cancelledStageId={82}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">

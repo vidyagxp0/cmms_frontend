@@ -50,10 +50,10 @@ const MONTHS = [
 ];
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 56 },
-  { id: "hod", label: "HOD / Designee Review", stageId: 57 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 58 },
-  { id: "activity", label: "Activity Log", stageId: 59 },
+  { id: "general", label: "General Information", stageId: 57 },
+  { id: "hod", label: "HOD / Designee Review", stageId: 58 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 59 },
+  { id: "activity", label: "Activity Log", stageId: 60 },
 ];
 
 const REQUIRED_FIELDS = [
@@ -216,14 +216,14 @@ const AddendumPreventivePlannerPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(56);
-  const isHodEditable = isStageEditable(57);
-  const isQaReviewEditable = isStageEditable(58);
+  const isGeneralEditable = isStageEditable(57);
+  const isHodEditable = isStageEditable(58);
+  const isQaReviewEditable = isStageEditable(59);
 
   // 👇 NEW — Child creation gate (Close Done = stage 58, initiator only)
   const canCreateChild =
-    Number(activeStageId) === 59 &&
-    userRoles.some((role) => String(role).toLowerCase() === "initiator");
+    Number(activeStageId) === 60 &&
+    userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -791,7 +791,7 @@ const AddendumPreventivePlannerPanel = () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={60}
+          cancelledStageId={61}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">

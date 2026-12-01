@@ -43,11 +43,11 @@ import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChange
 dayjs.extend(customParseFormat);
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 40 },
-  { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 41 },
-  { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 42 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 43 },
-  { id: "activity", label: "Activity Log", stageId: 44 },
+  { id: "general", label: "General Information", stageId: 41 },
+  { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 42 },
+  { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 43 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 44 },
+  { id: "activity", label: "Activity Log", stageId: 45 },
 ];
 
 const REQUIRED_FIELDS = [
@@ -210,10 +210,10 @@ const InstrumentCalibrationPanel = () => {
   }, [equipmentMap]);
 
   const isStageEditable = (stageId) => Number(activeStageId) === Number(stageId) && canPerformActivity === true && permissionsLoading === false;
-  const isGeneralEditable = isStageEditable(40);
-  const isHodEditable = isStageEditable(41);
-  const isUserDeptEditable = isStageEditable(42);
-  const isQaReviewEditable = isStageEditable(43);
+  const isGeneralEditable = isStageEditable(41);
+  const isHodEditable = isStageEditable(42);
+  const isUserDeptEditable = isStageEditable(43);
+  const isQaReviewEditable = isStageEditable(44);
 
   const canCreateChild =
     Number(activeStageId) === 44 &&
@@ -721,7 +721,7 @@ const handleSaveAndExit = async () => {
   return (
     <div className="w-full">
       <div className="mb-2 space-y-2">
-        <ProcessStage stages={workflowStages} activeStageId={activeStageId} loading={workflowLoading} cancelledStageId={45} />
+        <ProcessStage stages={workflowStages} activeStageId={activeStageId} loading={workflowLoading} cancelledStageId={46} />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
             <div className="h-7 w-px shrink-0 bg-[#DCE8E2]" />

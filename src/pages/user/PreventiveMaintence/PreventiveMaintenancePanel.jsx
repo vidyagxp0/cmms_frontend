@@ -48,13 +48,13 @@ dayjs.extend(customParseFormat);
 const TABS = [
   { id: "general", label: "General Information", stageId: 13 },
   { id: "user-dept-review", label: "Reviewed By (User Department)", stageId: 14 },
-  { id: "checklist", label: "Checklist", stageId: 84  },
-  { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 15 },
-  { id: "qa-approval", label: "QA Approval", stageId: 16 },
-  { id: "activity", label: "Activity Log", stageId: 17 },
+  { id: "checklist", label: "Checklist", stageId: 15  },
+  { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 16 },
+  { id: "qa-approval", label: "QA Approval", stageId: 17 },
+  { id: "activity", label: "Activity Log", stageId: 18 },
 ];
 
-const PM_STAGE_ORDER = [13, 14, 84, 15, 16, 17];
+const PM_STAGE_ORDER = [13, 14, 15, 16, 17, 18];
 
 const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
@@ -469,9 +469,9 @@ const PreventiveMaintenancePanel = () => {
 
   const isGeneralEditable = isStageEditable(13);
   const isUserDeptReviewEditable = isStageEditable(14);
-  const isEngineerReviewEditable = isStageEditable(15);
-  const isQaApprovalEditable = isStageEditable(16);
-  const isChecklistEditable = isStageEditable(84);
+  const isChecklistEditable = isStageEditable(15);
+  const isEngineerReviewEditable = isStageEditable(16);
+  const isQaApprovalEditable = isStageEditable(17);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -1207,7 +1207,7 @@ const handleSaveAndExit = async () => {
           stages={orderedWorkflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={18}
+          cancelledStageId={19}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">

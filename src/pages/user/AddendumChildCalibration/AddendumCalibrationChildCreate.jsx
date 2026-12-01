@@ -428,7 +428,7 @@ const AddendumCalibrationChildCreate = () => {
 
       const payload = {
         process_id: Number(processId) || 12,
-        stage_id: 61,
+        stage_id: 62,
         is_child: true,
         parent_id: Number(parentId),
         ...(parentRowId != null ? { row_id: Number(parentRowId) } : {}),

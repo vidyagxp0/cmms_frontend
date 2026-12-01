@@ -53,11 +53,11 @@ import {
 /* ───────────────────────── Tabs config ───────────────────────── */
 
 const TABS = [
-  { id: "instrument", label: "Instrument Information", stageId: 24 },
+  { id: "instrument", label: "Instrument Information", stageId: 25 },
   // { id: "checklist", label: "Checklist Configuration" },
-  { id: "hod", label: "HOD / Designee Review", stageId: 25 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 26 },
-  { id: "activity", label: "Activity Log", stageId: 27 },
+  { id: "hod", label: "HOD / Designee Review", stageId: 26 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 27 },
+  { id: "activity", label: "Activity Log", stageId: 28 },
 ];
 
 const MASTER_INSTRUMENT_PROCESS_ID = 3;
@@ -256,9 +256,9 @@ const EquipmentPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isInstrumentEditable = isImported || isStageEditable(24);
-  const isHodEditable = isImported || isStageEditable(25);
-  const isQaReviewEditable = isImported || isStageEditable(26);
+  const isInstrumentEditable = isImported || isStageEditable(25);
+  const isHodEditable = isImported || isStageEditable(26);
+  const isQaReviewEditable = isImported || isStageEditable(27);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -730,7 +730,7 @@ const EquipmentPanel = () => {
             stages={workflowStages}
             activeStageId={activeStageId}
             loading={workflowLoading}
-            cancelledStageId={28}
+            cancelledStageId={29}
           />
 
           <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">

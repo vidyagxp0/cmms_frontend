@@ -349,7 +349,7 @@ const UnCreateCalibration = () => {
 
             const payload = {
                 process_id: Number(processId),
-                stage_id: 71,
+                stage_id: 72,
                 department_id: departmentId,
                 initiator_id: initiatorId,
                 initiator_name: initiator,

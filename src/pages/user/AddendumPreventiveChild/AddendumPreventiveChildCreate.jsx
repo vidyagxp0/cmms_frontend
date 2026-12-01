@@ -383,7 +383,7 @@ const AddendumPreventiveChildCreate = () => {
 
       const payload = {
         process_id: Number(routeProcessId) || 13,
-        stage_id: 66,
+        stage_id: 67,
         childType,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),

@@ -21,6 +21,8 @@ const PROCESS_ROUTES = {
     13: { path: "/user/addendum-preventive-management-panel", label: "Addendum Preventive Management" },
     14: { path: "/user/unplanned-calibration-panel", label: "Unplanned Calibration" },
     15: { path: "/user/unplanned-calibration-management-panel", label: "Unplanned Calibration Management" },
+    16: { path: "/user/unplanned-preventive-planner-panel", label: "Unplanned Preventive Planner" },
+    17: { path: "/user/unplanned-preventive-maintenance-panel", label: "Unplanned Preventive Maintenance" },
 };
 
 /* process.name (lower-case) → process_id — used when the id is missing/unknown */

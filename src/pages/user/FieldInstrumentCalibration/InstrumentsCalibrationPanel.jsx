@@ -217,7 +217,7 @@ const InstrumentCalibrationPanel = () => {
 
   const canCreateChild =
     Number(activeStageId) === 44 &&
-    userRoles.some((role) => String(role).toLowerCase() === "initiator");
+    userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
     const fetchProfile = async () => {

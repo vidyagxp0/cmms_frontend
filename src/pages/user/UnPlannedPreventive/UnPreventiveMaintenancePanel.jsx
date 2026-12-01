@@ -83,8 +83,8 @@ const getNormalizedFrequency = (value) => {
   if (v === "q" || v === "quarterly") return "quarterly";
   if (v === "h" || v === "half-yearly" || v === "half yearly") return "half-yearly";
   if (v === "y" || v === "yearly") return "yearly";
-  if (v === "t" || v === "two yearly") return "t";
-  if (v === "f" || v === "five yearly") return "f";
+  if (v === "two-yearly" || v === "two yearly") return "two-yearly";
+  if (v === "five-yearly" || v === "five yearly") return "five-yearly";
   return v;
 };
 

@@ -888,7 +888,7 @@ const UnPreventivePlannerPanel = () => {
       setShowModal(true);
       return;
     }
-    navigate("/user/preventive-planner-dashboard");
+    navigate("/user/unplanned-preventive-planner-dashboard");
   };
 
 
@@ -898,7 +898,7 @@ const handleLeaveWithoutSaving = () => {
   form.resetFields();
   setPreventiveRows([]);        // ← was setPreventivePlannerRows
   setHeaderWeekDates({});
-  navigate("/user/preventive-planner-dashboard", { replace: true });
+  navigate("/user/unplanned-preventive-planner-dashboard", { replace: true });
 };
 
 const handleSaveAndExit = async () => {
@@ -927,7 +927,7 @@ const handleSaveAndExit = async () => {
     const ok = await handleSubmit(values);
     if (ok === true) {                   // ← this file's handleSubmit does NOT navigate
       confirmLeave();
-      navigate("/user/preventive-planner-dashboard", { replace: true });
+      navigate("/user/unplanned-preventive-planner-dashboard", { replace: true });
     }
   } catch (err) {
     const firstError = err?.errorFields?.[0]?.errors?.[0];

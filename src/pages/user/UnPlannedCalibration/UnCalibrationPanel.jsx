@@ -610,8 +610,20 @@ const UnCreateCalibrationPanel = () => {
   const handleViewChild = (rowIndex, rowData) => {
     const shortDesc = form.getFieldValue("shortDescription") || "";
     const rowId = rowIndex + 1;
+
+    // The grid stores the instrument's id in `equipmentInstrumentName`.
+    // Resolve it to the actual name here (this panel holds the matching
+    // instrument master) so the child shows and saves the name, not the id.
+    const selected = rowData?.equipmentInstrumentName;
+    const eq = equipmentMapRef.current?.[selected] ?? equipmentMapRef.current?.[String(selected)];
+    const childRowData = {
+      ...rowData,
+      equipmentDbId: eq?.id ?? rowData?.equipmentDbId ?? "",
+      equipmentInstrumentName: eq?.instrument_name || selected || "",
+    };
+
     navigate(`/user/unplanned-calibration-management-create/${15}/${recordId}`, {
-      state: { rowData, shortDescription: shortDesc, processId: 15, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
+      state: { rowData: childRowData, shortDescription: shortDesc, processId: 15, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
     });
   };
 

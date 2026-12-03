@@ -9,7 +9,6 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import ProcessTabs from "../../../components/common/ProcesStageTabs/ProcessTabs";
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";
 import FormInput from "../../../components/common/Form/FormInput";
-import FormSelect from "../../../components/common/Form/FormSelect";
 import FormTextArea from "../../../components/common/Form/FormTextArea";
 import FormDisabledInput from "../../../components/common/Form/FormDisabledInput";
 import FloatingActionButtons from "../../../components/ui/FloatingActionButtons";
@@ -20,7 +19,6 @@ import { CALIBRATED_BY_COLUMNS, CALIBRATION_RESULT_GRID } from "./UncalibrationC
 import { getProfile } from "../../../services/authApi";
 import {
   getCalibrationUser,
-  getAllEquipmentData,
   addUnPlannedCalibrationChild,
 } from "../../../services/usersApi/calibrationApi";
 import FormAttachment from "../../../components/common/Attachment/FormAttachment";
@@ -70,19 +68,6 @@ const FIELD_LABELS = {
 /** Safe array helper. */
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
-/** Extract an array from typical API wrapper shapes. */
-const extractArray = (raw) => {
-  if (Array.isArray(raw)) return raw;
-  if (Array.isArray(raw?.data)) return raw.data;
-  if (Array.isArray(raw?.results)) return raw.results;
-  if (Array.isArray(raw?.items)) return raw.items;
-  if (raw && typeof raw === "object") {
-    // eslint-disable-next-line no-console
-    console.warn("Unexpected array response shape:", raw);
-  }
-  return [];
-};
-
 // ✅ Robust dayjs parser (handles serialized dayjs, real dayjs, strings, Date)
 const toDayjs = (val) => {
   if (!val) return null;
@@ -124,7 +109,7 @@ const normalizeGridRows = (rows = []) => {
   });
 };
 
-const buildChildProcessData = (values, systemValues, equipmentMap ) => {
+const buildChildProcessData = (values, systemValues) => {
   const processData = SYSTEM_FIELDS.map((field) => ({
     key: field.key,
     label: field.label,
@@ -154,13 +139,8 @@ const buildChildProcessData = (values, systemValues, equipmentMap ) => {
   fieldsToInclude.forEach((key) => {
     let value = values[key] !== undefined && values[key] !== null ? values[key] : "";
     if (dayjs.isDayjs(value)) value = value.format("DD/MM/YYYY");
-    
-    // 👇 resolve the Select's option-value (id) back to its label (name)
-    if (key === "instrumentName" && value) {
-      const eq = equipmentMap?.[value];
-      if (eq) value = eq.instrument_name || eq.name || value;
-    }
 
+    // `instrumentName` already holds the name (resolved by the parent panel).
     processData.push({ key, label: FIELD_LABELS[key] || key, value });
   });
 
@@ -190,9 +170,6 @@ const UnCalibrationChild = () => {
   const [qaReviewers, setQaReviewers] = useState([]);
   const [qaApprovers, setQaApprovers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
-  const [equipmentOptions, setEquipmentOptions] = useState([]);
-  const [equipmentMap, setEquipmentMap] = useState({});
-  const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [calibrationResultRows, setCalibrationResultRows] = useState([]);
   const [calibrationResultTest, setCalibrationResultTest] = useState([]);
   const [initiator, setInitiator] = useState("");
@@ -225,7 +202,6 @@ const UnCalibrationChild = () => {
       toast.error("No data provided for this unplanned calibration item.");
       // ✅ Reset loading flags so we don't get stuck on Skeleton
       setIsLoading(false);
-      setEquipmentLoading(false);
       setUsersLoading(false);
       navigate(-1);
       return;
@@ -233,7 +209,6 @@ const UnCalibrationChild = () => {
 
     const loadInitialData = async () => {
       setIsLoading(true);
-      setEquipmentLoading(true);
       setUsersLoading(true);
 
       let profileName = "";
@@ -244,11 +219,10 @@ const UnCalibrationChild = () => {
       let recNum = "";
 
       try {
-        const [profileRes, recordNumRes, equipmentRes, usersRes] =
+        const [profileRes, recordNumRes, usersRes] =
           await Promise.allSettled([
             getProfile(),
             processId ? getRecordNumber(processId) : Promise.resolve(null),
-            getAllEquipmentData(),
             getCalibrationUser(),
           ]);
 
@@ -281,25 +255,6 @@ const UnCalibrationChild = () => {
           console.error("Failed to fetch record number:", recordNumRes.reason);
         }
 
-        // ✅ Equipment — guarded
-        if (
-          equipmentRes.status === "fulfilled" &&
-          equipmentRes.value?.data?.data !== undefined
-        ) {
-          const data = extractArray(equipmentRes.value.data.data);
-          const options = data.map((item) => ({
-            value: item.id,
-            label: item.instrument_name || item.name || "",
-          }));
-          const map = {};
-          data.forEach((item) => {
-            if (item?.id !== undefined && item?.id !== null) map[item.id] = item;
-          });
-          setEquipmentOptions(options);
-          setEquipmentMap(map);
-        } else if (equipmentRes.status === "rejected") {
-          console.error("Failed to fetch equipment:", equipmentRes.reason);
-        }
 
         // ✅ Users — guarded
         if (usersRes.status === "fulfilled" && usersRes.value?.data?.data) {
@@ -357,7 +312,6 @@ const UnCalibrationChild = () => {
         setFormReady(true);
 
         setIsLoading(false);
-        setEquipmentLoading(false);
         setUsersLoading(false);
       }
     };
@@ -407,7 +361,7 @@ const UnCalibrationChild = () => {
       dateOfInitiation: values.dateOfInitiation || dateOfInitiation,
       initiationDepartment: values.initiationDepartment || initiationDepartment,
     };
-    return buildChildProcessData(values, systemValues, equipmentMap);
+    return buildChildProcessData(values, systemValues);
   };
 
   const handleSubmit = async (values) => {
@@ -586,11 +540,7 @@ const UnCalibrationChild = () => {
               </Form.Item>
 
               <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
-                <FormSelect
-                  placeholder="Select Instrument"
-                  options={equipmentOptions}
-                  disabled
-                />
+                <FormInput placeholder="Equipment / Instrument Name" disabled />
               </Form.Item>
               <Form.Item name="instrumentId" label="Equipment / Instrument ID No." className="!mb-4">
                 <FormInput placeholder="e.g. EQ-001"  disabled/>

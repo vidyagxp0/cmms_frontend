@@ -12,7 +12,6 @@ import ProcessStage from "../../../components/common/ProcesStageTabs/ProcessStag
 import ProcessActivities from "../../../components/common/ProcesStageTabs/ProcessActivities";
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";
 import FormInput from "../../../components/common/Form/FormInput";
-import FormSelect from "../../../components/common/Form/FormSelect";
 import FormTextArea from "../../../components/common/Form/FormTextArea";
 import FormDisabledInput from "../../../components/common/Form/FormDisabledInput";
 import FormAttachment from "../../../components/common/Attachment/FormAttachment";
@@ -26,7 +25,6 @@ import { addSingleAttachment, addMultipleAttachments } from "../../../components
 import { getProfile } from "../../../services/authApi";
 import {
   getCalibrationUser,
-  getAllEquipmentData,
   getCalibrationChildDetail,
   updateCalibrationChild,
   executeCalibrationActivityChild,
@@ -198,11 +196,6 @@ const UnCalibrationChildPanel = () => {
   const [activityLogsLoading, setActivityLogsLoading] = useState(false);
   const [canPerformActivity, setCanPerformActivity] = useState(false);
 
-  const [equipmentOptions, setEquipmentOptions] = useState([]);
-  const [equipmentMap, setEquipmentMap] = useState({});
-  const equipmentMapRef = useRef(equipmentMap);
-  const [equipmentLoading, setEquipmentLoading] = useState(false);
-
   const [hodUsers, setHodUsers] = useState([]);
   const [qaReviewers, setQaReviewers] = useState([]);
   const [qaApprovers, setQaApprovers] = useState([]);
@@ -229,8 +222,6 @@ const UnCalibrationChildPanel = () => {
   const [formReady, setFormReady] = useState(false);
 
   const isFetchingRef = useRef(false);
-
-  useEffect(() => { equipmentMapRef.current = equipmentMap; }, [equipmentMap]);
 
   // 👇 UPDATED STAGE IDS FOR EDITABILITY
   // Only 77, 78, 79 are editable workflow stages.
@@ -267,28 +258,6 @@ const UnCalibrationChildPanel = () => {
   }, []);
 
   useEffect(() => {
-    const fetchEquipment = async () => {
-      try {
-        setEquipmentLoading(true);
-        const response = await getAllEquipmentData();
-        const data = response?.data?.data || [];
-        const options = data.map((item) => ({
-          value: item.id,
-          label: item.instrument_name || item.name || `Instrument ${item.id}`,
-        }));
-        const map = {};
-        data.forEach((item) => { map[item.id] = item; });
-        setEquipmentOptions(options);
-        setEquipmentMap(map);
-      } catch (error) {
-        console.error("Failed to fetch equipment:", error);
-        toast.error("Could not load equipment list.");
-      } finally { setEquipmentLoading(false); }
-    };
-    fetchEquipment();
-  }, []);
-
-  useEffect(() => {
     const fetchCalibrationUsers = async () => {
       try {
         setUsersLoading(true);
@@ -311,19 +280,6 @@ const UnCalibrationChildPanel = () => {
   const hodOptions = hodUsers.map((user) => ({ value: user?.id, label: user?.name }));
   const qaReviewerOptions = qaReviewers.map((user) => ({ value: user?.id, label: user?.name }));
   const qaApproverOptions = qaApprovers.map((user) => ({ value: user?.id, label: user?.name }));
-
-  const resolveInstrumentId = (val) => {
-    if (val === undefined || val === null || val === "") return "";
-    if (typeof val === "number") return val;
-    if (typeof val === "string") {
-      if (!isNaN(Number(val))) return Number(val);
-      const found = Object.values(equipmentMapRef.current).find(
-        (eq) => eq.instrument_name === val || eq.name === val
-      );
-      if (found) return found.id;
-    }
-    return val;
-  };
 
   const fetchChildDetail = useCallback(async (isInitial = false) => {
     if (!recordId) { toast.error("Child record ID is missing."); return; }
@@ -386,7 +342,8 @@ const UnCalibrationChildPanel = () => {
         dateOfInitiation: initDate || data?.initiation_date || "",
         initiationDepartment: dept || data?.department?.name || "",
         shortDescription: shortDesc || "",
-        instrumentName: resolveInstrumentId(instrumentName),
+        // Show (and later save) the instrument name exactly as stored.
+        instrumentName: instrumentName || "",
         instrumentId: instrumentId || "",
         location: location || "",
         make: make || "",
@@ -818,12 +775,7 @@ const UnCalibrationChildPanel = () => {
               <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Select date" disabled />
             </Form.Item>
             <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
-              <FormSelect
-                placeholder={equipmentLoading ? "Loading..." : "Select Instrument"}
-                options={equipmentOptions}
-                // disabled={equipmentLoading || !isManagementEditable}
-                disabled
-              />
+              <FormInput placeholder="Equipment / Instrument Name" disabled />
             </Form.Item>
             <Form.Item name="instrumentId" label="Equipment / Instrument ID No." className="!mb-4">
               <FormInput placeholder="e.g. EQ-001" 

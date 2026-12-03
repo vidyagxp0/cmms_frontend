@@ -117,45 +117,6 @@ const buildEquipmentLookup = (map = {}) => {
   return lookup;
 };
 
-const buildRowFromEquipment = (item = {}) => {
-  const newRow = {
-    equipmentDbId:
-      item.id !== undefined && item.id !== null ? String(item.id) : "",
-
-    equipmentInstrumentName:
-      item.equipment_name || item.instrument_name || item.name || "",
-
-    equipmentInstrumentId:
-      item.equipment_id_no ||
-      item.instrument_id_no ||
-      item.equipment_id ||
-      "",
-
-    location:
-      item.equipment_location || item.location || "",
-
-    make:
-      item.equipment_make || item.make || "",
-
-    model:
-      item.equipment_model ||
-      item.sr_no_model_no ||
-      item.model ||
-      "",
-
-    remark: "",
-    isFromApi: true,
-  };
-
-  MONTHS.forEach((m) => {
-    newRow[`${m.key}_planned`] = "";
-    newRow[`${m.key}_executed`] = "";
-    newRow[`${m.key}_frequency`] = ""; // NEW — replaces the removed Frequency column
-  });
-
-  return newRow;
-};
-
 const buildProcessData = (values, systemFields) => [
   ...systemFields.map((field) => ({
     key: field.name,
@@ -272,15 +233,7 @@ const UnPreventivePlannerPanel = () => {
   useUnsavedChanges(isDirty);
 
 
-  const userChangedDropdownRef = useRef(false);
-
   const selectedDeptIdWatch = Form.useWatch("selectedDeptId", form);
-
-  const equipmentDataRef = useRef([]);
-  const hasInitialDetailLoadedRef = useRef(false);
-  const hasInitialEquipmentLoadedRef = useRef(false);
-  const savedRowsCountRef = useRef(0);
-  const autoPopulateDoneRef = useRef(false);
 
   const canCreateChild =
     Number(activeStageId) === 87 &&
@@ -299,23 +252,6 @@ const UnPreventivePlannerPanel = () => {
   const isHodEditable = isStageEditable(84);
   const isUserDeptEditable = isStageEditable(85);
   const isQaReviewEditable = isStageEditable(86);
-
-  const tryAutoPopulateOnInitial = useCallback(() => {
-    if (autoPopulateDoneRef.current) return;
-    if (!hasInitialDetailLoadedRef.current) return;
-    if (!hasInitialEquipmentLoadedRef.current) return;
-
-    if (savedRowsCountRef.current > 0) {
-      autoPopulateDoneRef.current = true;
-      return;
-    }
-
-    const equipment = equipmentDataRef.current;
-    if (!Array.isArray(equipment) || equipment.length === 0) return;
-
-    autoPopulateDoneRef.current = true;
-    setPreventiveRows(equipment.map(buildRowFromEquipment));
-  }, []);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -357,10 +293,9 @@ const UnPreventivePlannerPanel = () => {
       setEquipmentMap({});
       equipmentMapRef.current = {};
 
+      // Department only drives the equipment dropdown options.
+      // Rows are added manually via "Add Row" (same as Unplanned Calibration).
       if (!selectedDeptIdWatch) {
-        equipmentDataRef.current = [];
-        hasInitialEquipmentLoadedRef.current = true;
-        setPreventiveRows([]);
         setEquipmentLoading(false);
         return;
       }
@@ -388,22 +323,10 @@ const UnPreventivePlannerPanel = () => {
         setEquipmentOptions(options);
         setEquipmentMap(map);
         equipmentMapRef.current = map;
-
-        equipmentDataRef.current = data;
-        hasInitialEquipmentLoadedRef.current = true;
-
-        if (userChangedDropdownRef.current) {
-          setPreventiveRows(data.map(buildRowFromEquipment));
-          userChangedDropdownRef.current = false;
-        } else {
-          tryAutoPopulateOnInitial();
-        }
       } catch (error) {
         if (!isCurrent) return;
         console.error("Failed to fetch equipment:", error);
         toast.error("Could not load equipment list.");
-        hasInitialEquipmentLoadedRef.current = true;
-        tryAutoPopulateOnInitial();
       } finally {
         if (isCurrent) {
           setEquipmentLoading(false);
@@ -416,7 +339,7 @@ const UnPreventivePlannerPanel = () => {
     return () => {
       isCurrent = false;
     };
-  }, [selectedDeptIdWatch, tryAutoPopulateOnInitial]);
+  }, [selectedDeptIdWatch]);
 
   const fetchPreventiveDetail = useCallback(
     async (isInitial = false) => {
@@ -546,7 +469,7 @@ const UnPreventivePlannerPanel = () => {
         });
 
         const normalizedRows = rawRows.map((row) => {
-          const newRow = { ...row, isFromApi: true };
+          const newRow = { ...row };
 
           // ── CHANGED: also normalise per-month `_frequency` fields ──
           MONTHS.forEach(({ key }) => {
@@ -581,21 +504,13 @@ const UnPreventivePlannerPanel = () => {
           return newRow;
         });
 
-        if (isInitial && !hasInitialDetailLoadedRef.current) {
-          hasInitialDetailLoadedRef.current = true;
-          savedRowsCountRef.current = normalizedRows.length;
-        }
-
         setPreventiveRows(normalizedRows);
-        tryAutoPopulateOnInitial();
       } catch (error) {
         console.error("Failed to fetch unplanned preventive planner detail:", error);
         toast.error(
           error?.response?.data?.message ||
             "Failed to load Unplanned Preventive Planner record."
         );
-        if (isInitial) hasInitialDetailLoadedRef.current = true;
-        tryAutoPopulateOnInitial();
       } finally {
         setIsLoading(false);
         isFetchingRef.current = false;
@@ -606,7 +521,7 @@ const UnPreventivePlannerPanel = () => {
         });
       }
     },
-    [recordId, form, tryAutoPopulateOnInitial]
+    [recordId, form]
   );
 
   useEffect(() => {
@@ -1068,9 +983,8 @@ const handleSaveAndExit = async () => {
                 allowClear={false}
                 disabled={!isGeneralEditable}
                 onChange={() => {
-                  userChangedDropdownRef.current = true;
-                  savedRowsCountRef.current = 0;
                   setPreventiveRows([]);
+                  if (allowDirtyTrackingRef.current) setIsDirty(true);
                 }}
               />
             </Form.Item>
@@ -1090,7 +1004,7 @@ const handleSaveAndExit = async () => {
               equipmentLoading={equipmentLoading}
               recordId={recordId}
               disabled={!isGeneralEditable}
-              showAddButton={false}
+              showAddButton={isGeneralEditable}
               canCreateChild={canCreateChild}
               onViewChild={handleViewChild}
               weekDates={headerWeekDates}

@@ -42,64 +42,110 @@ const buildPages = (current, last) => {
     return out;
 };
 
-const StatCard = ({ label, value, hint, icon: Icon, tone, delay }) => {
+
+const StatCard = ({ label, value, hint, icon: Icon, tone }) => {
     const tones = {
         green: {
-            wrap: "border-[#D5E0D9] from-white to-[#EAF2ED]",
-            glow: "bg-[#D7E8DC]/60",
-            label: "text-[#71847A]",
-            value: "text-[#254E40]",
-            icon: "border-[#D2E4D8] text-[#477866]",
-            bar: "from-[#5D9478]",
+            background: "#F0F6F2",
+            border: "#B9D2C3",
+            label: "#315B48",
+            value: "#204C3B",
+            iconBackground: "#DCECE2",
+            iconColor: "#285B43",
+            bar: "#478566",
         },
         amber: {
-            wrap: "border-[#E9DCC5] from-white to-[#F8F0E2]",
-            glow: "bg-[#F0DFC0]/70",
-            label: "text-[#947D5B]",
-            value: "text-[#98703D]",
-            icon: "border-[#EBDDC4] text-[#A47D45]",
-            bar: "from-[#C49A5B]",
+            background: "#FFF7E8",
+            border: "#E3C99B",
+            label: "#805019",
+            value: "#805019",
+            iconBackground: "#F5E5C6",
+            iconColor: "#94601F",
+            bar: "#C28B36",
         },
         teal: {
-            wrap: "border-[#CFE0D5] from-white to-[#E8F2EB]",
-            glow: "bg-[#D4E8D9]/70",
-            label: "text-[#668071]",
-            value: "text-[#47735E]",
-            icon: "border-[#CFE0D5] text-[#47735E]",
-            bar: "from-[#65977A]",
+            background: "#EDF7F1",
+            border: "#B6D8C4",
+            label: "#315E48",
+            value: "#236044",
+            iconBackground: "#D6EDE0",
+            iconColor: "#28734E",
+            bar: "#48956B",
         },
         indigo: {
-            wrap: "border-[#D6DDF0] from-white to-[#ECF0FA]",
-            glow: "bg-[#D6DFF4]/70",
-            label: "text-[#6B7896]",
-            value: "text-[#3C5A99]",
-            icon: "border-[#D3DCF0] text-[#3C5A99]",
-            bar: "from-[#6F88C4]",
+            background: "#EFF3FC",
+            border: "#BECDE8",
+            label: "#405780",
+            value: "#304D89",
+            iconBackground: "#DDE6F8",
+            iconColor: "#365895",
+            bar: "#5578B8",
         },
-    }[tone];
+    };
+
+    const colors = tones[tone] || tones.green;
 
     return (
         <div
-            style={{ animationDelay: `${delay}ms` }}
-            className={`notif-card-in group relative overflow-hidden rounded-2xl border bg-gradient-to-br p-5 shadow-[0_5px_18px_rgba(36,79,69,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_26px_rgba(36,79,69,0.12)] ${tones.wrap}`}
+            className="group relative overflow-hidden rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+            style={{
+                backgroundColor: colors.background,
+                borderColor: colors.border,
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.05)",
+            }}
         >
-            <div className={`absolute -right-7 -top-9 h-28 w-28 rounded-full blur-2xl transition-transform duration-500 group-hover:scale-125 ${tones.glow}`} />
-            <div className="relative flex items-center justify-between">
-                <div>
-                    <p className={`text-[11px] font-semibold ${tones.label}`}>{label}</p>
-                    <h2 className={`mt-2 text-[29px] font-bold leading-none tracking-tight ${tones.value}`}>
+            <div className="relative flex items-center justify-between gap-3">
+                <div className="min-w-0">
+
+                    {/* Card Label */}
+                    <p
+                        className="text-[12px] font-semibold leading-relaxed"
+                        style={{ color: colors.label }}
+                    >
+                        {label}
+                    </p>
+
+                    {/* Card Value */}
+                    <h2
+                        className="mt-2 text-[29px] font-bold leading-none tracking-tight"
+                        style={{ color: colors.value }}
+                    >
                         {value}
                     </h2>
-                    <p className="mt-2 text-[10px] text-[#91A097]">{hint}</p>
+
+                    {/* Card Description */}
+                    <p
+                        className="mt-2 text-[11px] font-medium leading-relaxed"
+                        style={{ color: "#46554D" }}
+                    >
+                        {hint}
+                    </p>
                 </div>
-                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border bg-white/85 shadow-sm transition-transform duration-300 group-hover:rotate-6 ${tones.icon}`}>
-                    <Icon size={21} />
+
+                {/* Card Icon */}
+                <div
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-transform duration-200 group-hover:scale-105"
+                    style={{
+                        backgroundColor: colors.iconBackground,
+                        borderColor: colors.border,
+                        color: colors.iconColor,
+                    }}
+                >
+                    <Icon size={21} strokeWidth={2} />
                 </div>
             </div>
-            <div className={`absolute bottom-0 left-0 h-[3px] w-full bg-gradient-to-r to-transparent ${tones.bar}`} />
+
+            {/* Bottom Accent */}
+            <div
+                className="absolute bottom-0 left-0 h-[3px] w-full"
+                style={{
+                    backgroundColor: colors.bar,
+                }}
+            />
         </div>
     );
 };
+
 
 const NotificationList = () => {
     const navigate = useNavigate();
@@ -220,64 +266,106 @@ const NotificationList = () => {
             <NotificationStyles />
 
             {/* HERO HEADER */}
-            <div className="notif-card-in relative mb-6 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#1F4B42] via-[#255A4F] to-[#2F6B5C] px-5 py-6 shadow-[0_18px_40px_-18px_rgba(20,60,50,0.55)] sm:px-7">
-                <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-[#7FC4A0]/20 blur-3xl" />
-                <div
-                    className="pointer-events-none absolute inset-0 opacity-[0.07]"
-                    style={{
-                        backgroundImage:
-                            "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)",
-                        backgroundSize: "18px 18px",
-                    }}
+         
+{/* HERO HEADER */}
+<div
+    className="relative mb-6 overflow-hidden rounded-[20px] border border-[#CCDCD4] px-5 py-6 shadow-[0_6px_20px_rgba(36,86,78,0.08)] sm:px-7"
+    style={{
+        backgroundColor: "#F0F6F2",
+        color: "#1F4B42",
+    }}
+>
+    <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-4">
+            
+            {/* Notification Icon */}
+            <div
+                className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#C5DCD0]"
+                style={{
+                    backgroundColor: "#DCEBE2",
+                    color: "#24564E",
+                }}
+            >
+                <BellRing
+                    size={25}
+                    strokeWidth={1.8}
+                    className="notif-bell"
                 />
 
-                <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4">
-                        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm">
-                            <BellRing size={25} strokeWidth={1.8} className="notif-bell" />
-                            {pagination.total > 0 && (
-                                <span className="absolute -right-2 -top-2 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-[#255A4F] bg-[#E2B25C] px-1 text-[10px] font-bold text-[#3A2A0A] shadow">
-                                    {pagination.total > 99 ? "99+" : pagination.total}
-                                </span>
-                            )}
-                        </div>
-                        <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-[23px] font-bold tracking-[-0.6px] text-white">
-                                    Notifications
-                                </h1>
-                                <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-white/85">
-                                    Activity Center
-                                </span>
-                            </div>
-                            <p className="mt-1 text-[12px] font-medium text-white/70">
-                                Every workflow update on your records — click any card to open it
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <button
-                            type="button"
-                            onClick={handleRefresh}
-                            disabled={loading}
-                            className="inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-4 text-[11.5px] font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-                            Refresh
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleExit}
-                            className="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-white px-4 text-[11.5px] font-bold text-[#24564E] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-                        >
-                            <LogOut size={14} />
-                            Exit
-                        </button>
-                    </div>
-                </div>
+                {pagination.total > 0 && (
+                    <span
+                        className="absolute -right-2 -top-2 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-[#F0F6F2] px-1 text-[10px] font-bold shadow-sm"
+                        style={{
+                            backgroundColor: "#E2B25C",
+                            color: "#3A2A0A",
+                        }}
+                    >
+                        {pagination.total > 99
+                            ? "99+"
+                            : pagination.total}
+                    </span>
+                )}
             </div>
+
+            {/* Header Content */}
+            <div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <h1
+                        className="text-[23px] font-bold tracking-[-0.6px]"
+                        style={{ color: "#1F4B42" }}
+                    >
+                        Notifications
+                    </h1>
+                </div>
+
+                <p
+                    className="mt-1 text-[12px] font-medium leading-relaxed"
+                    style={{ color: "#465D53" }}
+                >
+                    Every workflow update on your records — click any card
+                    to open it
+                </p>
+            </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            
+            {/* Refresh Button */}
+            <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={loading}
+                className="inline-flex h-[38px] items-center justify-center gap-2 rounded-[10px] border border-[#B8CEC2] px-4 text-[12px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+                style={{
+                    backgroundColor: "#FFFFFF",
+                    color: "#24564E",
+                }}
+            >
+                <RefreshCw
+                    size={14}
+                    className={loading ? "animate-spin" : ""}
+                />
+                Refresh
+            </button>
+
+            {/* Exit Button */}
+            <button
+                type="button"
+                onClick={handleExit}
+                className="inline-flex h-[38px] items-center justify-center gap-2 rounded-[10px] border border-[#24564E] px-4 text-[12px] font-bold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                style={{
+                    backgroundColor: "#24564E",
+                    color: "#FFFFFF",
+                }}
+            >
+                <LogOut size={14} />
+                Exit
+            </button>
+        </div>
+    </div>
+</div>
+
 
             {/* STATS */}
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

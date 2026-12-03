@@ -6,50 +6,68 @@ import { toast } from "sonner";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 dayjs.extend(customParseFormat);
-
 import ProcessTabs from "../../../components/common/ProcesStageTabs/ProcessTabs";
 import ProcessStage from "../../../components/common/ProcesStageTabs/ProcessStage";
 import ProcessActivities from "../../../components/common/ProcesStageTabs/ProcessActivities";
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";
 import FormInput from "../../../components/common/Form/FormInput";
+import FormSelect from "../../../components/common/Form/FormSelect";
 import FormTextArea from "../../../components/common/Form/FormTextArea";
 import FormDisabledInput from "../../../components/common/Form/FormDisabledInput";
 import FormAttachment from "../../../components/common/Attachment/FormAttachment";
 import FloatingActionButtons from "../../../components/ui/FloatingActionButtons";
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import UserDynamicGrid from "../../../components/common/DataTable/UserDynamicGrid";
-import { CALIBRATED_BY_COLUMNS, CALIBRATION_RESULT_GRID } from "./UncalibrationColumn";
 import "../../../components/ui/disabledFields.css";
-
 import { addSingleAttachment, addMultipleAttachments } from "../../../components/common/Attachment/attachmentApi";
 import { getProfile } from "../../../services/authApi";
 import {
   getCalibrationUser,
+  getAllEquipmentData,
   getCalibrationChildDetail,
   updateCalibrationChild,
   executeCalibrationActivityChild,
-  executeUnPlannedCalibrationChildActivity
 } from "../../../services/usersApi/calibrationApi";
 import SymbolicInput from "../../../components/common/SymbolicInput/SymbolicInput";
 import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
-
-
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
+import { CALIBRATED_BY_COLUMNS } from "../CalibrationPlanner/calibrationColumn";
+import MasterInstrumentsGrid from "../CalibrationPlanner/MasterInstrumentsGrid";
 const TABS = [
   { id: "management", label: "General Information", stageId: 78 },
-  { id: "implementor", label: "Reviewed By HOD/Designee", stageId: 79 },
-  { id: "qa-review", label: "Verified By QA", stageId: 80 },
-  { id: "activity", label: "Activity Log", stageId: 81 }, // UI-only, no workflow stage
+  { id: "implementor", label: "HOD / Designee Review", stageId: 79 },
+  { id: "qa-review", label: "QA Review & Approval", stageId: 80 },
+  { id: "activity", label: "Activity Log", stageId: 81 },
 ];
-
 const REQUIRED_FIELDS = [];
-
 const ATTACHMENT_KEYS = [
   "attachment",
   "implementorAttachment",
   "qaReviewAttachment",
 ];
 
+const CATEGORY_OPTIONS = [
+    { label: "NC", value: "NC" },
+    { label: "C", value: "C" },
+    { label: "Indicative", value: "Indicative" },
+];
+/** Safe array coercion: returns `value` if it's already an array, `[]` otherwise. */
+const asArray = (value) => (Array.isArray(value) ? value : []);
+/** Extract an array from a variety of common API wrapper shapes. */
+const extractArray = (raw) => {
+  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw?.data)) return raw.data;
+  if (Array.isArray(raw?.results)) return raw.results;
+  if (Array.isArray(raw?.items)) return raw.items;
+  if (raw && typeof raw === "object") {
+    // Log unexpected shapes once so they're easy to spot in DevTools.
+    // eslint-disable-next-line no-console
+    console.warn("Unexpected array response shape:", raw);
+  }
+  return [];
+};
 const getProcessValue = (processData = [], key) => {
   if (Array.isArray(processData)) {
     const field = processData.find((item) => item?.key === key);
@@ -62,7 +80,6 @@ const getProcessValue = (processData = [], key) => {
   }
   return "";
 };
-
 // Normalise a backend date value into DD/MM/YYYY for the grid
 const getQaVerifiedDate = (value) => {
   if (!value) return "";
@@ -73,7 +90,6 @@ const getQaVerifiedDate = (value) => {
   const parsed = dayjs(raw, "DD/MM/YYYY", true);
   return parsed.isValid() ? parsed.format("DD/MM/YYYY") : "";
 };
-
 // Robust dayjs parser
 const toDayjs = (val) => {
   if (!val) return null;
@@ -95,10 +111,9 @@ const toDayjs = (val) => {
   const d = dayjs(val);
   return d.isValid() ? d : null;
 };
-
 // Build row payload for a single grid (without wrapping in name)
 const buildGridRows = (rows = []) => {
-  return rows.map((row, index) => {
+  return asArray(rows).map((row, index) => {
     const rowData = { row_id: index + 1 };
     Object.keys(row).forEach((key) => {
       if (key.startsWith("_")) return;
@@ -109,20 +124,17 @@ const buildGridRows = (rows = []) => {
     return rowData;
   });
 };
-
 const buildGridPayload = (calibrationRows, testRows) => {
   return [
     { name: "calibrationResults", rows: buildGridRows(calibrationRows) },
     { name: "masterInstrumentsDetails", rows: buildGridRows(testRows) },
   ];
 };
-
 const getUserPair = (userId, users) => {
-  const user = users.find((u) => String(u.id) === String(userId));
+  const user = asArray(users).find((u) => String(u.id) === String(userId));
   return { id: user?.id || userId || "", name: user?.name || "" };
 };
-
-const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprovers) => {
+const buildProcessData = (values, systemValues) => {
   const systemFields = [
     { key: "documentNumber", label: "Document Number" },
     { key: "documentType", label: "Document Type" },
@@ -131,14 +143,18 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     { key: "dateOfInitiation", label: "Date of Initiation" },
     { key: "initiationDepartment", label: "Initiation Department" },
   ];
-  const baseData = systemFields.map((field) => ({ key: field.key, label: field.label, value: systemValues[field.key] || "" }));
+  const baseData = systemFields.map((field) => ({
+    key: field.key,
+    label: field.label,
+    value: systemValues[field.key] || "",
+  }));
   const otherFields = [
     "shortDescription", "instrumentName", "instrumentId", "location", "make", "model",
     "instrumentRange", "leastCount", "accuracy", "calibrationTestPoints", "operatingRange",
-    "envTemperature", "envHumidity", "previousCalibrationDate", "nextCalibrationDate",
+    "envTemperature", "envHumidity", "previousCalibrationDate", "nextCalibrationDate", "remarks",
     "comments", "attachment",
     "implementorComments", "implementorAttachment",
-    "qaReviewComments", "qaReviewAttachment"
+    "qaReviewComments", "qaReviewAttachment", "category"
   ];
   const labelMap = {
     shortDescription: "Short Description",
@@ -154,9 +170,11 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     operatingRange: "Operating Range",
     envTemperature: "Environmental Condition Temperature",
     envHumidity: "Environmental Condition Relative Humidity",
+    category: "Category",
     previousCalibrationDate: "Previous Calibration Date",
     nextCalibrationDate: "Next Calibration Date",
     comments: "Comments",
+    remarks: "Remarks",
     attachment: "Attachment",
     implementorComments: "HOD / Designee Review Comments",
     implementorAttachment: "HOD / Designee Review Attachment",
@@ -174,7 +192,6 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
   });
   return baseData;
 };
-
 const UnCalibrationChildPanel = () => {
   const [activeTab, setActiveTab] = useState("management");
   const [isSaving, setIsSaving] = useState(false);
@@ -185,21 +202,21 @@ const UnCalibrationChildPanel = () => {
   const [form] = Form.useForm();
   const navigate = useNavigate();
   const { recordId } = useParams();
-
   const [workflowStages, setWorkflowStages] = useState([]);
-  // 👇 UPDATED DEFAULT PROCESS ID
-  const [processId, setProcessId] = useState(15);
+  const [processId, setProcessId] = useState(5);
   const [activeStageId, setActiveStageId] = useState(null);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [activityLogs, setActivityLogs] = useState([]);
   const [activityLogsLoading, setActivityLogsLoading] = useState(false);
   const [canPerformActivity, setCanPerformActivity] = useState(false);
-
+  const [equipmentOptions, setEquipmentOptions] = useState([]);
+  const [equipmentMap, setEquipmentMap] = useState({});
+  const equipmentMapRef = useRef(equipmentMap);
+  const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [hodUsers, setHodUsers] = useState([]);
   const [qaReviewers, setQaReviewers] = useState([]);
   const [qaApprovers, setQaApprovers] = useState([]);
-
   const [initiator, setInitiator] = useState("");
   const [initiatorId, setInitiatorId] = useState("");
   const [loginUserId, setLoginUserId] = useState("");
@@ -208,41 +225,37 @@ const UnCalibrationChildPanel = () => {
   const [dateOfInitiation, setDateOfInitiation] = useState("");
   const [processName, setProcessName] = useState("");
   const [recordNumber, setRecordNumber] = useState("");
-
   const [shortDescription, setShortDescription] = useState("");
   const [calibrationResultRows, setCalibrationResultRows] = useState([]);
   const [calibrationResultTest, setCalibrationResultTest] = useState([]);
   const [parentId, setParentId] = useState(null);
-
   // Keep both string (for payload) and dayjs (for grid)
   const [calibrationDoneDate, setCalibrationDoneDate] = useState("");
   const [calibrationDoneDayjs, setCalibrationDoneDayjs] = useState(null);
-
   const [formInitialValues, setFormInitialValues] = useState({});
   const [formReady, setFormReady] = useState(false);
-
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false);
+  const { showModal, setShowModal, confirmLeave, cancelLeave } =
+    useUnsavedChanges(isDirty);
+  const remarksValue = Form.useWatch("remarks", form);
   const isFetchingRef = useRef(false);
-
-  // 👇 UPDATED STAGE IDS FOR EDITABILITY
-  // Only 77, 78, 79 are editable workflow stages.
-  // 80 = Closed – Done and 81 = Closed – Cancelled are terminal (read-only).
-  const STAGE_IDS = { management: 78, implementor: 79, qaReview: 80 };
-
+  useEffect(() => { equipmentMapRef.current = equipmentMap; }, [equipmentMap]);
+  const STAGE_IDS = { management: 78, implementor: 79, qaApproval: 80 };
   const isStageEditable = (stageId) =>
     Number(activeStageId) === Number(stageId) &&
     canPerformActivity === true &&
     permissionsLoading === false;
-
   const isManagementEditable = isStageEditable(STAGE_IDS.management);
   const isImplementorEditable = isStageEditable(STAGE_IDS.implementor);
-  const isQaReviewEditable = isStageEditable(STAGE_IDS.qaReview);
-
+  const isQaApprovalEditable = isStageEditable(STAGE_IDS.qaApproval);
+  // QA Review tab shares the same stage as QA Approval in this workflow.
+  const isQaReviewEditable = isQaApprovalEditable;
   useEffect(() => {
     if (!isLoading && formReady && formInitialValues && Object.keys(formInitialValues).length > 0) {
       form.setFieldsValue(formInitialValues);
     }
   }, [isLoading, formReady, formInitialValues, form]);
-
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -256,47 +269,88 @@ const UnCalibrationChildPanel = () => {
     };
     fetchProfile();
   }, []);
-
+  // ✅ FIXED: guard against non-array response shapes
+  useEffect(() => {
+    const fetchEquipment = async () => {
+      try {
+        setEquipmentLoading(true);
+        const response = await getAllEquipmentData();
+        const raw = response?.data?.data;
+        const data = extractArray(raw);
+        const options = data.map((item) => ({
+          value: item.id,
+          label: item.instrument_name || item.name || `Instrument ${item.id}`,
+        }));
+        const map = {};
+        data.forEach((item) => {
+          if (item?.id !== undefined && item?.id !== null) {
+            map[item.id] = item;
+          }
+        });
+        setEquipmentOptions(options);
+        setEquipmentMap(map);
+      } catch (error) {
+        console.error("Failed to fetch equipment:", error);
+        toast.error("Could not load equipment list.");
+        setEquipmentOptions([]);
+        setEquipmentMap({});
+      } finally {
+        setEquipmentLoading(false);
+      }
+    };
+    fetchEquipment();
+  }, []);
+  // ✅ FIXED: guard each list
   useEffect(() => {
     const fetchCalibrationUsers = async () => {
       try {
         setUsersLoading(true);
         const response = await getCalibrationUser();
         const data = response?.data?.data || {};
-        setHodUsers(data?.hod || []);
-        setQaReviewers(data?.qa_reviewer || []);
-        setQaApprovers(data?.qa_approver || []);
+        setHodUsers(asArray(data?.hod));
+        setQaReviewers(asArray(data?.qa_reviewer));
+        setQaApprovers(asArray(data?.qa_approver));
       } catch (error) {
         console.error("Failed to fetch calibration users:", error);
         toast.error(error?.response?.data?.message || "Failed to load workflow users.");
         setHodUsers([]);
         setQaReviewers([]);
         setQaApprovers([]);
-      } finally { setUsersLoading(false); }
+      } finally {
+        setUsersLoading(false);
+      }
     };
     fetchCalibrationUsers();
   }, []);
-
   const hodOptions = hodUsers.map((user) => ({ value: user?.id, label: user?.name }));
   const qaReviewerOptions = qaReviewers.map((user) => ({ value: user?.id, label: user?.name }));
   const qaApproverOptions = qaApprovers.map((user) => ({ value: user?.id, label: user?.name }));
-
+  const resolveInstrumentId = (val) => {
+    if (val === undefined || val === null || val === "") return "";
+    if (typeof val === "number") return val;
+    if (typeof val === "string") {
+      if (!isNaN(Number(val))) return Number(val);
+      const found = Object.values(equipmentMapRef.current).find(
+        (eq) => eq.instrument_name === val || eq.name === val
+      );
+      if (found) return found.id;
+    }
+    return val;
+  };
   const fetchChildDetail = useCallback(async (isInitial = false) => {
     if (!recordId) { toast.error("Child record ID is missing."); return; }
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     try {
+      allowDirtyTrackingRef.current = false;
       if (isInitial) setIsLoading(true);
       const response = await getCalibrationChildDetail(recordId);
       const data = response?.data?.data;
-      console.log(data,"this is an data ")
       if (!data) { toast.error("Unplanned Child calibration record not found."); return; }
-
-      setProcessId(data?.process_id || 15); // Default to 15
+      setProcessId(data?.process_id || null);
       setActiveStageId(data?.stage?.id || data?.stage_id || null);
       setProcessName(data?.process?.name || "");
       setParentId(data?.parent_id || null);
-
       const processData = data?.process_data || [];
       const recNum = getProcessValue(processData, "recordNumber");
       const initiatorName = getProcessValue(processData, "initiator");
@@ -313,6 +367,7 @@ const UnCalibrationChildPanel = () => {
       const instrumentRange = getProcessValue(processData, "instrumentRange");
       const leastCount = getProcessValue(processData, "leastCount");
       const accuracy = getProcessValue(processData, "accuracy");
+      const category = getProcessValue(processData, "category");
       const calibrationTestPoints = getProcessValue(processData, "calibrationTestPoints");
       const operatingRange = getProcessValue(processData, "operatingRange");
       const envTemperature = getProcessValue(processData, "envTemperature");
@@ -321,11 +376,19 @@ const UnCalibrationChildPanel = () => {
       const nextCalDate = getProcessValue(processData, "nextCalibrationDate");
       const comments = getProcessValue(processData, "comments");
       const attachment = getProcessValue(processData, "attachment");
-      const implementorComments = getProcessValue(processData, "implementorComments") || getProcessValue(processData, "implementor_review_comments");
-      const implementorAttachment = getProcessValue(processData, "implementorAttachment") || getProcessValue(processData, "implementor_review_attachment");
-      const qaReviewComments = getProcessValue(processData, "qaReviewComments") || getProcessValue(processData, "qa_review_comments");
-      const qaReviewAttachment = getProcessValue(processData, "qaReviewAttachment") || getProcessValue(processData, "qa_review_attachment");
-
+      const implementorComments =
+        getProcessValue(processData, "implementorComments") ||
+        getProcessValue(processData, "implementor_review_comments");
+      const implementorAttachment =
+        getProcessValue(processData, "implementorAttachment") ||
+        getProcessValue(processData, "implementor_review_attachment");
+      const qaReviewComments =
+        getProcessValue(processData, "qaReviewComments") ||
+        getProcessValue(processData, "qa_review_comments");
+      const qaReviewAttachment =
+        getProcessValue(processData, "qaReviewAttachment") ||
+        getProcessValue(processData, "qa_review_attachment");
+      const remarks = getProcessValue(processData, "remarks");
       setRecordNumber(recNum || "");
       setInitiator(backendInitiatorName);
       setInitiatorId(backendInitiatorId);
@@ -333,7 +396,6 @@ const UnCalibrationChildPanel = () => {
       setInitiationDepartment(dept || data?.department?.name || "");
       setDateOfInitiation(initDate || data?.initiation_date || "");
       setShortDescription(shortDesc || "");
-
       const formData = {
         documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
         documentType: "Formats",
@@ -342,8 +404,7 @@ const UnCalibrationChildPanel = () => {
         dateOfInitiation: initDate || data?.initiation_date || "",
         initiationDepartment: dept || data?.department?.name || "",
         shortDescription: shortDesc || "",
-        // Show (and later save) the instrument name exactly as stored.
-        instrumentName: instrumentName || "",
+        instrumentName: resolveInstrumentId(instrumentName),
         instrumentId: instrumentId || "",
         location: location || "",
         make: make || "",
@@ -355,43 +416,44 @@ const UnCalibrationChildPanel = () => {
         operatingRange: operatingRange || "",
         envTemperature: envTemperature || "",
         envHumidity: envHumidity || "",
+        category: category || "",
         previousCalibrationDate: toDayjs(prevCalDate),
         nextCalibrationDate: toDayjs(nextCalDate),
         hod: "",
         qaReviewer: "",
         qaApproval: "",
         comments: comments || "",
-        attachment: Array.isArray(attachment) ? attachment : [],
+        remarks: remarks || null,
+        attachment: asArray(attachment),
         implementorComments: implementorComments || "",
-        implementorAttachment: Array.isArray(implementorAttachment) ? implementorAttachment : [],
+        implementorAttachment: asArray(implementorAttachment),
         qaReviewComments: qaReviewComments || "",
-        qaReviewAttachment: Array.isArray(qaReviewAttachment) ? qaReviewAttachment : [],
+        qaReviewAttachment: asArray(qaReviewAttachment),
       };
-
       setFormInitialValues(formData);
       form.setFieldsValue(formData);
-
-      // ✅ Convert QA verified date to both string and dayjs
       const qaVerifiedDateStr = getQaVerifiedDate(data?.qaVerifiedAt);
       const qaVerifiedDayjs = qaVerifiedDateStr
         ? dayjs(qaVerifiedDateStr, "DD/MM/YYYY")
         : null;
       setCalibrationDoneDate(qaVerifiedDateStr);
       setCalibrationDoneDayjs(qaVerifiedDayjs);
-
-      const gridRecords = data?.grid_records || [];
-      const allGridData = gridRecords.flatMap((rec) => rec?.grid_data || []);
+      const gridRecords = asArray(data?.grid_records);
+      const allGridData = gridRecords.flatMap((rec) => asArray(rec?.grid_data));
       const calibrationRows = [];
       const testRows = [];
-
       allGridData.forEach((gridEntry) => {
-        if (!gridEntry || !gridEntry.rows) return;
+        if (!gridEntry) return;
         const { name, rows } = gridEntry;
-        const plainRows = rows.map((row) => {
+        const plainRows = asArray(rows).map((row) => {
           const plainRow = {};
           Object.keys(row).forEach((key) => {
             if (key === "row_id") plainRow.row_id = row.row_id;
-            else if (row[key] && typeof row[key] === "object" && Object.prototype.hasOwnProperty.call(row[key], "value")) {
+            else if (
+              row[key] &&
+              typeof row[key] === "object" &&
+              Object.prototype.hasOwnProperty.call(row[key], "value")
+            ) {
               plainRow[key] = row[key].value;
             } else {
               plainRow[key] = row[key];
@@ -399,17 +461,14 @@ const UnCalibrationChildPanel = () => {
           });
           return plainRow;
         });
-
         if (name === "calibrationResults") {
           calibrationRows.push(...plainRows);
         } else if (name === "masterInstrumentsDetails") {
           testRows.push(...plainRows);
         }
       });
-
       setCalibrationResultRows(calibrationRows);
-
-      // ✅ Pass dayjs objects for date cells so DatePicker can render them
+      // Pass dayjs objects for date cells so DatePicker can render them
       setCalibrationResultTest(
         testRows.map((row) => ({
           ...row,
@@ -417,53 +476,60 @@ const UnCalibrationChildPanel = () => {
             qaVerifiedDayjs || toDayjs(row.calibrationdoneDATE) || null,
         }))
       );
-
       setFormReady(true);
     } catch (error) {
       console.error("Failed to fetch child detail:", error);
-      toast.error(error?.response?.data?.message || "Failed to load unplanned child calibration record.");
+      toast.error(error?.response?.data?.message || "Failed to load Unplanned Calibration Management record.");
     } finally {
       setIsLoading(false);
       isFetchingRef.current = false;
+      setIsDirty(false);
+      // allow future user changes to mark dirty
+      allowDirtyTrackingRef.current = false;
+      requestAnimationFrame(() => {
+        allowDirtyTrackingRef.current = true;
+      });
     }
   }, [recordId, form]);
-
   useEffect(() => { fetchChildDetail(true); }, [fetchChildDetail]);
-
+  // ✅ FIXED: guard stages array
   useEffect(() => {
     if (!processId) return;
     const fetchStages = async () => {
       try {
         setWorkflowLoading(true);
         const response = await getAllStages(processId);
-        const stages = response?.data?.data || [];
+        const stages = asArray(response?.data?.data);
         setWorkflowStages(stages.filter((stage) => stage?.is_active !== false));
       } catch (error) {
         console.error("Failed to fetch workflow stages:", error);
         toast.error(error?.response?.data?.message || "Failed to load workflow stages.");
         setWorkflowStages([]);
-      } finally { setWorkflowLoading(false); }
+      } finally {
+        setWorkflowLoading(false);
+      }
     };
     fetchStages();
   }, [processId]);
-
+  // ✅ FIXED: guard activities array
   useEffect(() => {
     if (!activeStageId) { setActivities([]); setActivitiesLoading(false); return; }
     const fetchActivities = async () => {
       try {
         setActivitiesLoading(true);
         const response = await getAllActivites(activeStageId);
-        const activityList = response?.data?.data || [];
+        const activityList = asArray(response?.data?.data);
         setActivities(activityList.filter((activity) => activity?.is_active !== false));
       } catch (error) {
         console.error("Failed to fetch activities:", error);
         toast.error(error?.response?.data?.message || "Failed to load activities.");
         setActivities([]);
-      } finally { setActivitiesLoading(false); }
+      } finally {
+        setActivitiesLoading(false);
+      }
     };
     fetchActivities();
   }, [activeStageId]);
-
   const fetchPermissions = useCallback(async () => {
     if (!recordId) { setCanPerformActivity(false); setPermissionsLoading(false); return; }
     try {
@@ -475,49 +541,40 @@ const UnCalibrationChildPanel = () => {
       console.error("Failed to fetch permissions:", error);
       setCanPerformActivity(false);
       toast.error(error?.response?.data?.message || "Failed to check activity permissions.");
-    } finally { setPermissionsLoading(false); }
+    } finally {
+      setPermissionsLoading(false);
+    }
   }, [recordId]);
-
+  // ✅ FIXED: guard activity logs array
   const fetchActivityLogs = useCallback(async () => {
     if (!recordId) { setActivityLogs([]); return; }
     try {
       setActivityLogsLoading(true);
       const response = await getAllActivityLogs(recordId, processId);
-      setActivityLogs(response?.data?.data || []);
+      setActivityLogs(asArray(response?.data?.data));
     } catch (error) {
       console.error("Failed to fetch activity history:", error);
       toast.error(error?.response?.data?.message || "Failed to load activity history.");
       setActivityLogs([]);
-    } finally { setActivityLogsLoading(false); }
-  }, [recordId]);
-
+    } finally {
+      setActivityLogsLoading(false);
+    }
+  }, [recordId, processId]);
   useEffect(() => { fetchActivityLogs(); }, [fetchActivityLogs]);
   useEffect(() => { fetchPermissions(); }, [fetchPermissions]);
-
-  // 👇 Auto-select the correct tab based on active stage.
-  // 80 (Closed – Done) and 81 (Closed – Cancelled) are terminal — no editable tab,
-  // so fall back to the last substantive tab ("qa-review").
   useEffect(() => {
     if (!activeStageId) return;
-    const stageNum = Number(activeStageId);
-    const matchingTab = TABS.find((tab) => Number(tab.stageId) === stageNum);
-    if (matchingTab) {
-      setActiveTab(matchingTab.id);
-    } else if (stageNum === 80 || stageNum === 81) {
-      setActiveTab("qa-review");
-    }
+    const matchingTab = TABS.find((tab) => Number(tab.stageId) === Number(activeStageId));
+    if (matchingTab) setActiveTab(matchingTab.id);
   }, [activeStageId]);
-
   const handleTabChange = (tabId) => {
     if (tabId === "activity") { setActiveTab(tabId); return; }
     setActiveTab(tabId);
   };
-
-  // ✅ Use the dayjs version so grid renders the disabled DatePicker correctly
   const handleCalibrationTestChange = useCallback(
     (rows = []) => {
       setCalibrationResultTest(
-        rows.map((row) =>
+        asArray(rows).map((row) =>
           calibrationDoneDayjs
             ? { ...row, calibrationdoneDATE: calibrationDoneDayjs }
             : row
@@ -526,7 +583,18 @@ const UnCalibrationChildPanel = () => {
     },
     [calibrationDoneDayjs]
   );
-
+  // Mirror the Master Instruments grid's "Calibration Next Due Date" into the
+  // form's "Calibration Next Due Date" field (first row that has a date).
+  // setFieldsValue does not fire onValuesChange, so this won't mark the form dirty.
+  useEffect(() => {
+    const gridNextDue = asArray(calibrationResultTest)
+      .map((row) => toDayjs(row?.calibrationNextDueDate))
+      .find(Boolean);
+    if (!gridNextDue) return;
+    const current = toDayjs(form.getFieldValue("nextCalibrationDate"));
+    if (current && current.isSame(gridNextDue, "day")) return;
+    form.setFieldsValue({ nextCalibrationDate: gridNextDue });
+  }, [calibrationResultTest, form]);
   const systemValues = {
     documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
     documentType: "Formats",
@@ -535,7 +603,6 @@ const UnCalibrationChildPanel = () => {
     dateOfInitiation: dateOfInitiation,
     initiationDepartment: initiationDepartment,
   };
-
   const handleSave = async () => {
     if (isSaving || isLoading || usersLoading) return;
     const values = form.getFieldsValue(true);
@@ -553,34 +620,16 @@ const UnCalibrationChildPanel = () => {
     }
     form.submit();
   };
-
   const handleSaveBeforeActivity = async () => {
-    if (
-      isSaving ||
-      isLoading ||
-      usersLoading ||
-      !recordId
-    ) {
+    if (isSaving || isLoading || usersLoading || !recordId) {
       return false;
     }
-
-    // Preserve the existing required-field validation.
     const values = form.getFieldsValue(true);
-
     const missing = REQUIRED_FIELDS.filter((field) => {
       const value = values[field.name];
-
-      if (typeof value === "string") {
-        return !value.trim();
-      }
-
-      return (
-        value === undefined ||
-        value === null ||
-        value === ""
-      );
+      if (typeof value === "string") return !value.trim();
+      return value === undefined || value === null || value === "";
     });
-
     if (missing.length > 0) {
       const names = missing.map((field) => field.label).join(", ");
       toast.error(`Required fields missing: ${names}`);
@@ -593,14 +642,10 @@ const UnCalibrationChildPanel = () => {
       setActiveTab("management");
       return false;
     }
-
     try {
-      // Validate Ant Design form fields before saving.
       const validatedValues = await form.validateFields();
-      // The activity can proceed only when the update API succeeds.
       return await handleSubmit(validatedValues);
     } catch (error) {
-      // Validation failed; do not execute the activity.
       if (error?.errorFields) {
         const firstError = error.errorFields[0];
         if (firstError?.errors?.[0]) {
@@ -622,16 +667,14 @@ const UnCalibrationChildPanel = () => {
       return false;
     }
   };
-
   const handleSubmit = async (values) => {
     if (isSaving || !recordId) return;
     try {
       setIsSaving(true);
       const allFormValues = form.getFieldsValue(true);
       const mergedValues = { ...allFormValues, ...values };
-      const processData = buildProcessData(mergedValues, systemValues, hodUsers, qaReviewers, qaApprovers);
+      const processData = buildProcessData(mergedValues, systemValues);
       const gridData = buildGridPayload(calibrationResultRows, calibrationResultTest);
-
       const payload = {
         process_id: Number(processId),
         stage_id: Number(activeStageId),
@@ -639,31 +682,32 @@ const UnCalibrationChildPanel = () => {
         initiator_id: Number(initiatorId),
         initiator_name: initiator,
         short_description: mergedValues.shortDescription || "",
-        initiation_date: dayjs(mergedValues.dateOfInitiation || dateOfInitiation).format("DD/MM/YYYY HH:mm"),
+        initiation_date: dayjs(mergedValues.dateOfInitiation || dateOfInitiation).format(
+          "DD/MM/YYYY HH:mm"
+        ),
         process_data: processData,
         gridData: gridData,
         checklistData: [],
       };
-
       const response = await updateCalibrationChild(recordId, payload);
       if (response?.data?.success || response?.data?.status === true) {
-        toast.success("Unplanned child calibration updated successfully.");
+        toast.success("Unplanned Calibration Management updated successfully.");
         await fetchChildDetail();
         // Independent of each other — fetch together.
         await Promise.all([fetchPermissions(), fetchActivityLogs()]);
         return true;
-      } else {
-        toast.error(response?.data?.message || "Failed to update child unplanned calibration.");
-        return false;
       }
+      toast.error(response?.data?.message || "Failed to update child calibration.");
+      return false;
     } catch (error) {
       console.error("Update failed:", error);
-      toast.error(error?.response?.data?.message || "Failed to update child unplanned calibration.");
+      toast.error(error?.response?.data?.message || "Failed to update child calibration.");
       return false;
-    } finally { setIsSaving(false); }
+    } finally {
+      setIsSaving(false);
+    }
   };
-
-  const handleActivitySuccess = async (response, selectedActivity) => {
+  const handleActivitySuccess = async () => {
     try {
       await fetchChildDetail();
       // Independent of each other — fetch together.
@@ -672,12 +716,67 @@ const UnCalibrationChildPanel = () => {
       console.error("Failed to refresh after activity:", error);
     }
   };
-
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+    setShowModal(true);
+    return;
+    }
     navigate("/user/calibration-management-dashboard");
   };
-
+  const handleLeaveWithoutSaving = () => {
+  setIsDirty(false);
+  confirmLeave();
+  navigate("/user/calibration-management-dashboard", { replace: true });
+};
+const handleSaveAndExit = async () => {
+  if (isSaving) return;
+  setShowModal(false);
+  // Same required-field guard as handleSave (REQUIRED_FIELDS is
+  // currently [] so this is a no-op today, but keeps behaviour aligned)
+  const values = form.getFieldsValue(true);
+  const missing = REQUIRED_FIELDS.filter((field) => {
+    const val = values[field.name];
+    if (typeof val === "string") return !val.trim();
+    return val === undefined || val === null || val === "";
+  });
+  if (missing.length > 0) {
+    const names = missing.map((f) => f.label).join(", ");
+    toast.error(`Required fields missing: ${names}`);
+    form.setFields(
+      missing.map((f) => ({
+        name: f.name,
+        errors: [`${f.label} is required`],
+      }))
+    );
+    setActiveTab("management");
+    return;
+  }
+  try {
+    const validatedValues = await form.validateFields();
+    const ok = await handleSubmit(validatedValues);
+    if (ok === true) {
+      confirmLeave();
+      navigate("/user/calibration-management-dashboard", { replace: true });
+    }
+  } catch (err) {
+    const firstError = err?.errorFields?.[0];
+    if (firstError?.errors?.[0]) toast.error(firstError.errors[0]);
+    // Jump to the tab that owns the offending field
+    if (firstError?.name?.length) {
+      const fieldName = firstError.name[0];
+      if (["implementorComments", "implementorAttachment"].includes(fieldName)) {
+        setActiveTab("implementor");
+      } else if (
+        ["qaReviewComments", "qaReviewAttachment"].includes(fieldName)
+      ) {
+        setActiveTab("qa-review");
+      } else {
+        setActiveTab("management");
+      }
+    }
+  }
+};
   if (isLoading) {
     return (
       <div className="w-full space-y-6">
@@ -686,11 +785,9 @@ const UnCalibrationChildPanel = () => {
       </div>
     );
   }
-
   return (
     <div className="w-full">
       <div className="mb-2 space-y-2">
-        {/* 👇 81 = Closed – Cancelled */}
         <ProcessStage
           stages={workflowStages}
           activeStageId={activeStageId}
@@ -701,32 +798,35 @@ const UnCalibrationChildPanel = () => {
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
             <div className="h-7 w-px shrink-0 bg-[#DCE8E2]" />
             <div className="min-w-0 flex-1">
-              <p className="mb-0.5 text-[8px] font-bold uppercase tracking-[0.12em] text-[#8A9992]">Process</p>
-              <p className="truncate text-[11px] font-semibold text-[#344A43]">{processName || "—"}</p>
+              <p className="mb-0.5 text-[8px] font-bold uppercase tracking-[0.12em] text-[#8A9992]">
+                Process
+              </p>
+              <p className="truncate text-[11px] font-semibold text-[#344A43]">
+                {processName || "—"}
+              </p>
             </div>
           </div>
           <div className="min-w-0 flex-1">
             <ProcessActivities
               activities={activities}
               loading={activitiesLoading}
-              auditRoute={"/user/audit-unplanned-calibration"}
+              auditRoute={"/user/audit-calibration-management"}
               recordId={recordId}
               userId={loginUserId}
-              activityApi={executeUnPlannedCalibrationChildActivity}
+              activityApi={executeCalibrationActivityChild}
               onActivitySuccess={handleActivitySuccess}
               onBeforeActivity={handleSaveBeforeActivity}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
-              onExit={() => navigate("/user/calibration-management-dashboard")}
+              // onExit={() => navigate("/user/calibration-management-dashboard")}
+              onExit={handleCancel}
             />
           </div>
         </div>
       </div>
-
       <div className="mb-6">
         <ProcessTabs tabs={TABS} activeTab={activeTab} onTabChange={handleTabChange} />
       </div>
-
       <Form
         form={form}
         initialValues={formInitialValues}
@@ -740,18 +840,33 @@ const UnCalibrationChildPanel = () => {
             if (firstError) toast.error(firstError);
           }
         }}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
       >
-        {/* Management tab - always mounted */}
+        {/* Management tab */}
         <section style={{ display: activeTab === "management" ? "block" : "none" }}>
           <SectionHeader title="SYSTEM INFORMATION" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-            <Form.Item name="documentNumber" label="Document Number" className="!mb-4"><FormDisabledInput /></Form.Item>
-            <Form.Item name="documentType" label="Document Type" className="!mb-4"><FormDisabledInput /></Form.Item>
-            <Form.Item name="recordNumber" label="Record Number" className="!mb-4"><FormDisabledInput /></Form.Item>
-            <Form.Item name="initiator" label="Initiator" className="!mb-4"><FormDisabledInput /></Form.Item>
-            <Form.Item name="dateOfInitiation" label="Date of Initiation" className="!mb-4"><FormDisabledInput /></Form.Item>
-            <Form.Item name="initiationDepartment" label="Initiation Department" className="!mb-4"><FormDisabledInput /></Form.Item>
+            <Form.Item name="documentNumber" label="Document Number" className="!mb-4">
+              <FormDisabledInput />
+            </Form.Item>
+            <Form.Item name="documentType" label="Document Type" className="!mb-4">
+              <FormDisabledInput />
+            </Form.Item>
+            <Form.Item name="recordNumber" label="Record Number" className="!mb-4">
+              <FormDisabledInput />
+            </Form.Item>
+            <Form.Item name="initiator" label="Initiator" className="!mb-4">
+              <FormDisabledInput />
+            </Form.Item>
+            <Form.Item name="dateOfInitiation" label="Date of Initiation" className="!mb-4">
+              <FormDisabledInput />
+            </Form.Item>
+            <Form.Item name="initiationDepartment" label="Initiation Department" className="!mb-4">
+              <FormDisabledInput />
+            </Form.Item>
             <Form.Item
               name="shortDescription"
               label={
@@ -760,11 +875,11 @@ const UnCalibrationChildPanel = () => {
                   <RequiredAsterisk message="Short Description are required to proceed. Please enter your Short Description." />
                 </span>
               }
-              className="!mb-4 md:col-span-2">
+              className="!mb-4 md:col-span-2"
+            >
               <FormTextArea rows={3} placeholder="Enter short description" disabled={!isManagementEditable} />
             </Form.Item>
           </div>
-
           <div className="my-9 h-px w-full bg-slate-200" />
           <SectionHeader title="INSTRUMENT / EQUIPMENT DETAILS" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
@@ -775,13 +890,18 @@ const UnCalibrationChildPanel = () => {
               <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Select date" disabled />
             </Form.Item>
             <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
-              <FormInput placeholder="Equipment / Instrument Name" disabled />
+              <FormSelect
+                placeholder={equipmentLoading ? "Loading..." : "Select Instrument"}
+                options={equipmentOptions}
+                // disabled={equipmentLoading || !isManagementEditable}
+                disabled
+              />
             </Form.Item>
             <Form.Item name="instrumentId" label="Equipment / Instrument ID No." className="!mb-4">
               <FormInput placeholder="e.g. EQ-001" 
-              // disabled={!isManagementEditable} 
+              // disabled={!isManagementEditable}
               disabled
-              />
+               />
             </Form.Item>
             <Form.Item name="make" label="Make" className="!mb-4">
               <FormInput placeholder="e.g. Fluke" disabled={!isManagementEditable} />
@@ -808,22 +928,36 @@ const UnCalibrationChildPanel = () => {
               <FormInput placeholder="Lab A, Room 101" disabled={!isManagementEditable} />
             </Form.Item>
             <Form.Item name="envTemperature" label="Environmental Condition Temperature" className="!mb-4">
-              <SymbolicInput placeholder="e.g. 25" defaultDiscipline="Temperature" disabled={!isManagementEditable} />
+              <SymbolicInput placeholder="e.g. 25" defaultDiscipline="Temperature" fixedUnit="°C" disabled={!isManagementEditable} />
             </Form.Item>
             <Form.Item name="envHumidity" label="Environmental Condition Relative Humidity" className="!mb-4">
-              <SymbolicInput placeholder="e.g. 45% RH ± 5%" defaultDiscipline="Humidity" disabled={!isManagementEditable} />
+              <SymbolicInput placeholder="e.g. 45% RH ± 5%" defaultDiscipline="Relative Humidity" fixedUnit="%RH" disabled={!isManagementEditable} />
             </Form.Item>
+            <Form.Item
+              name="category"
+              label="Category"
+              className="!mb-4"
+          >
+              <FormSelect
+                  placeholder="Select Category"
+                  options={CATEGORY_OPTIONS}
+                  disabled={!isManagementEditable}
+              />
+          </Form.Item>
           </div>
-
           <div className="my-9 h-px w-full bg-slate-200" />
           <SectionHeader title="CALIBRATION RESULT" />
           <div className="mt-4">
             <UserDynamicGrid
               name="Calibration Results"
-              description="Parameter-wise unplanned calibration results"
+              description="Parameter-wise calibration results"
               columns={CALIBRATED_BY_COLUMNS}
               value={calibrationResultRows}
-              onChange={setCalibrationResultRows}
+              // onChange={setCalibrationResultRows}
+              onChange={(rows) => {
+              setCalibrationResultRows(rows);
+              if (allowDirtyTrackingRef.current) setIsDirty(true);
+            }}
               allowAdd={isManagementEditable}
               allowDelete={isManagementEditable}
               disabled={!isManagementEditable}
@@ -833,23 +967,51 @@ const UnCalibrationChildPanel = () => {
             />
           </div>
           <div className="mt-4">
-            <UserDynamicGrid
+            <MasterInstrumentsGrid
               name="Master Instruments Details"
-              columns={CALIBRATION_RESULT_GRID}
               value={calibrationResultTest}
-              onChange={handleCalibrationTestChange}
+              // onChange={handleCalibrationTestChange}
+              onChange={(rows) => {
+              handleCalibrationTestChange(rows);
+              if (allowDirtyTrackingRef.current) setIsDirty(true);
+            }}
               allowAdd={isManagementEditable}
               allowDelete={isManagementEditable}
               disabled={!isManagementEditable}
               addButtonLabel="Add Parameter"
               minRows={0}
-              maxRows={2}
-              rowKey="_rowId"
             />
           </div>
-
           <div className="my-9 h-px w-full bg-slate-200" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+            {/* REMARKS FIELD */}
+            <Form.Item
+              name="remarks"
+              label="Remarks"
+              className="!mb-4 md:col-span-2"
+              // rules={[{ required: true, message: "Please select Pass or Fail" }]}
+              extra={
+                remarksValue === "Pass" ? (
+                  <span className="text-[12px] font-medium text-slate-600 mt-1 block">
+                    Remarks: The Calibration Results found within of specified accuracy and calibration of instruments
+                  </span>
+                ) : remarksValue === "Fail" ? (
+                  <span className="text-[12px] font-medium text-slate-600 mt-1 block">
+                    Remarks: The Calibration Results found out of specified accuracy and calibration of instruments
+                  </span>
+                ) : null
+              }
+            >
+              <FormSelect
+                placeholder="PASS/FAIL"
+                options={[
+                  { value: "Pass", label: "PASS" },
+                  { value: "Fail", label: "FAIL" },
+                ]}
+                disabled={!isManagementEditable}
+              />
+            </Form.Item>
+            {/* COMMENTS FIELD */}
             <Form.Item
               name="comments"
               label={
@@ -858,7 +1020,8 @@ const UnCalibrationChildPanel = () => {
                   <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
                 </span>
               }
-              className="!mb-4 md:col-span-2">
+              className="!mb-4 md:col-span-2"
+            >
               <FormTextArea rows={4} placeholder="Additional comments..." disabled={!isManagementEditable} />
             </Form.Item>
             <Form.Item name="attachment" label="Attachment" valuePropName="value" className="!mb-4 md:col-span-2">
@@ -873,10 +1036,9 @@ const UnCalibrationChildPanel = () => {
             </Form.Item>
           </div>
         </section>
-
-        {/* Implementor tab — Reviewed By HOD/Designee */}
+        {/* Implementor tab */}
         <section style={{ display: activeTab === "implementor" ? "block" : "none" }}>
-          <SectionHeader title="REVIEWED BY HOD/DESIGNEE" />
+          <SectionHeader title="HOD / DESIGNEE REVIEW" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <Form.Item
               name="implementorComments"
@@ -886,8 +1048,13 @@ const UnCalibrationChildPanel = () => {
                   <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
                 </span>
               }
-              className="!mb-4 md:col-span-2">
-              <FormTextArea rows={5} placeholder="Enter HOD / Designee review comments..." disabled={!isImplementorEditable} />
+              className="!mb-4 md:col-span-2"
+            >
+              <FormTextArea
+                rows={5}
+                placeholder="Enter HOD / Designee review comments..."
+                disabled={!isImplementorEditable}
+              />
             </Form.Item>
             <Form.Item name="implementorAttachment" label="Attachment" valuePropName="value" className="!mb-4 md:col-span-2">
               <FormAttachment
@@ -901,10 +1068,9 @@ const UnCalibrationChildPanel = () => {
             </Form.Item>
           </div>
         </section>
-
-        {/* QA Review tab — Verified By QA */}
+        {/* QA Review tab */}
         <section style={{ display: activeTab === "qa-review" ? "block" : "none" }}>
-          <SectionHeader title="VERIFIED BY QA" />
+          <SectionHeader title="QA REVIEW & APPROVAL" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <Form.Item
               name="qaReviewComments"
@@ -914,8 +1080,13 @@ const UnCalibrationChildPanel = () => {
                   <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
                 </span>
               }
-              className="!mb-4 md:col-span-2">
-              <FormTextArea rows={5} placeholder="Enter QA verification comments..." disabled={!isQaReviewEditable} />
+              className="!mb-4 md:col-span-2"
+            >
+              <FormTextArea
+                rows={5}
+                placeholder="Enter QA review and approval comments..."
+                disabled={!isQaReviewEditable && !isQaApprovalEditable}
+              />
             </Form.Item>
             <Form.Item name="qaReviewAttachment" label="Attachment" valuePropName="value" className="!mb-4 md:col-span-2">
               <FormAttachment
@@ -924,12 +1095,11 @@ const UnCalibrationChildPanel = () => {
                 attachmentField="qaReviewAttachment"
                 label="QA Review Attachment"
                 uploadApi={addMultipleAttachments}
-                disabled={!isQaReviewEditable}
+                disabled={!isQaReviewEditable && !isQaApprovalEditable}
               />
             </Form.Item>
           </div>
         </section>
-
         {/* Activity Log tab */}
         <section style={{ display: activeTab === "activity" ? "block" : "none" }}>
           <SectionHeader title="ACTIVITY LOG" />
@@ -937,13 +1107,20 @@ const UnCalibrationChildPanel = () => {
             {activityLogsLoading ? (
               <Skeleton variant="activityLog" />
             ) : activityLogs.length === 0 ? (
-              <div className="rounded-lg border border-[#DCE3EA] bg-white p-5 text-center text-sm text-slate-500">No activity history found.</div>
+              <div className="rounded-lg border border-[#DCE3EA] bg-white p-5 text-center text-sm text-slate-500">
+                No activity history found.
+              </div>
             ) : (
               activityLogs.map((log) => (
-                <div key={log.id} className="rounded-lg border border-[#DCE3EA] bg-white p-5 shadow-[0_2px_6px_rgba(0,0,0,0.04)]">
+                <div
+                  key={log.id}
+                  className="rounded-lg border border-[#DCE3EA] bg-white p-5 shadow-[0_2px_6px_rgba(0,0,0,0.04)]"
+                >
                   <div className="mb-5">
                     <p className="text-[13px] font-semibold text-[#3E4A5C]">Activity Name</p>
-                    <p className="mt-1 text-[14px] font-semibold text-[#182234]">{log.activity_name || "—"}</p>
+                    <p className="mt-1 text-[14px] font-semibold text-[#182234]">
+                      {log.activity_name || "—"}
+                    </p>
                   </div>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div>
@@ -961,7 +1138,9 @@ const UnCalibrationChildPanel = () => {
                     <div>
                       <p className="mb-1 text-[13px] font-semibold text-[#3E4A5C]">Comments</p>
                       <div className="h-11 overflow-y-auto rounded-md border border-[#DCE3EA] bg-[#F3F4F6] px-3 py-2">
-                        <p className="break-words text-[14px] leading-5 text-[#526071]">{log.comment || "—"}</p>
+                        <p className="break-words text-[14px] leading-5 text-[#526071]">
+                          {log.comment || "—"}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -971,7 +1150,6 @@ const UnCalibrationChildPanel = () => {
           </div>
         </section>
       </Form>
-
       <FloatingActionButtons
         onSave={handleSave}
         onCancel={handleCancel}
@@ -979,8 +1157,14 @@ const UnCalibrationChildPanel = () => {
         saveLabel="Update"
         cancelLabel="Cancel"
       />
+        <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
+      />
     </div>
   );
 };
-
 export default UnCalibrationChildPanel;

@@ -62,20 +62,17 @@ const SELECTION_TYPES = [
   "multi_select_checkbox",
 ];
 
-/* ─────────── Frequency code helpers (labels in DB → codes for API) ─────────── */
-const FREQUENCY_CODE_BY_LABEL = {
-  monthly: "M",
-  quarterly: "Q",
-  "half-yearly": "H",
-  yearly: "Y",
-};
-const VALID_FREQ_CODES = new Set(["M", "Q", "H", "Y"]);
-
-const toFrequencyCode = (value) => {
+/* 👇 Normalization to send the full frequency name to the API (same as PreventiveMaintenancePanel) */
+const getNormalizedFrequency = (value) => {
   if (!value) return "";
-  const v = String(value).trim();
-  if (VALID_FREQ_CODES.has(v.toUpperCase())) return v.toUpperCase();
-  return FREQUENCY_CODE_BY_LABEL[v.toLowerCase()] || "";
+  const v = String(value).toLowerCase().trim();
+  if (v === "m" || v === "monthly") return "monthly";
+  if (v === "q" || v === "quarterly") return "quarterly";
+  if (v === "h" || v === "half-yearly" || v === "half yearly") return "half-yearly";
+  if (v === "y" || v === "yearly") return "yearly";
+  if (v === "two-yearly" || v === "two yearly") return "two-yearly";
+  if (v === "five-yearly" || v === "five yearly") return "five-yearly";
+  return v;
 };
 
 const getProcessValue = (processData = [], key) => {
@@ -423,8 +420,9 @@ const AddendumPreventiveChildPanel = () => {
     "";
 
   const frequencyLabel = preventiveFreqWatch || passedFrequency || "";
-  const frequencyCodeForApi =
-    passedFrequencyCode || toFrequencyCode(frequencyLabel);
+  const frequencyCodeForApi = getNormalizedFrequency(
+    frequencyLabel || passedFrequencyCode
+  );
 
   useEffect(() => {
     equipmentMapRef.current = equipmentMap;

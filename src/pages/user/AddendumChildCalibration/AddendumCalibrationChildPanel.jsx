@@ -34,7 +34,10 @@ import {
 import SymbolicInput from "../../../components/common/SymbolicInput/SymbolicInput";
 import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
-import { CALIBRATED_BY_COLUMNS, CALIBRATION_RESULT_GRID } from "../CalibrationPlanner/calibrationColumn";
+import { CALIBRATED_BY_COLUMNS } from "../CalibrationPlanner/calibrationColumn";
+import MasterInstrumentsGrid from "../CalibrationPlanner/MasterInstrumentsGrid";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 
 const TABS = [
   { id: "management", label: "General Information", stageId: 18 },
@@ -224,6 +227,10 @@ const AddendumCalibrationChildPanel = () => {
 
   const [formInitialValues, setFormInitialValues] = useState({});
   const [formReady, setFormReady] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false);
+  const { showModal, setShowModal, confirmLeave, cancelLeave } =
+    useUnsavedChanges(isDirty);
 
   const isFetchingRef = useRef(false);
 
@@ -326,6 +333,7 @@ const AddendumCalibrationChildPanel = () => {
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     try {
+      allowDirtyTrackingRef.current = false;
       if (isInitial) setIsLoading(true);
       const response = await getAddendumChildDetail(recordId);
       const data = response?.data?.data;
@@ -461,6 +469,12 @@ const AddendumCalibrationChildPanel = () => {
     } finally {
       setIsLoading(false);
       isFetchingRef.current = false;
+      setIsDirty(false);
+      // Allow future user changes to mark the form dirty (not the load itself).
+      allowDirtyTrackingRef.current = false;
+      window.requestAnimationFrame(() => {
+        allowDirtyTrackingRef.current = true;
+      });
     }
   }, [recordId, form]);
 
@@ -553,6 +567,19 @@ const AddendumCalibrationChildPanel = () => {
     },
     [calibrationDoneDayjs]
   );
+
+  // Mirror the Master Instruments grid's "Calibration Next Due Date" into the
+  // form's "Calibration Next Due Date" field (first row that has a date).
+  // setFieldsValue does not fire onValuesChange, so this won't mark the form dirty.
+  useEffect(() => {
+    const gridNextDue = (Array.isArray(calibrationResultTest) ? calibrationResultTest : [])
+      .map((row) => toDayjs(row?.calibrationNextDueDate))
+      .find(Boolean);
+    if (!gridNextDue) return;
+    const current = toDayjs(form.getFieldValue("nextCalibrationDate"));
+    if (current && current.isSame(gridNextDue, "day")) return;
+    form.setFieldsValue({ nextCalibrationDate: gridNextDue });
+  }, [calibrationResultTest, form]);
 
   const systemValues = {
     documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
@@ -687,7 +714,27 @@ const AddendumCalibrationChildPanel = () => {
 
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+      setShowModal(true);
+      return;
+    }
     navigate("/user/calibration-management-dashboard");
+  };
+
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    navigate("/user/calibration-management-dashboard", { replace: true });
+  };
+
+  const handleSaveAndExit = async () => {
+    if (isSaving) return;
+    setShowModal(false);
+    const ok = await handleSaveBeforeActivity();
+    if (ok === true) {
+      confirmLeave();
+      navigate("/user/calibration-management-dashboard", { replace: true });
+    }
   };
 
   if (isLoading) {
@@ -725,7 +772,7 @@ const AddendumCalibrationChildPanel = () => {
               onBeforeActivity={handleSaveBeforeActivity}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
-              onExit={() => navigate("/user/calibration-management-dashboard")}
+              onExit={handleCancel}
             />
           </div>
         </div>
@@ -747,6 +794,9 @@ const AddendumCalibrationChildPanel = () => {
             const firstError = errorFields[0]?.errors?.[0];
             if (firstError) toast.error(firstError);
           }
+        }}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
         }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
       >
@@ -819,10 +869,10 @@ const AddendumCalibrationChildPanel = () => {
               <FormInput placeholder="Lab A, Room 101" disabled={!isManagementEditable} />
             </Form.Item>
             <Form.Item name="envTemperature" label="Environmental Condition Temperature" className="!mb-4">
-              <SymbolicInput placeholder="e.g. 25" defaultDiscipline="Temperature" disabled={!isManagementEditable} />
+              <SymbolicInput placeholder="e.g. 25" defaultDiscipline="Temperature" fixedUnit="°C" disabled={!isManagementEditable} />
             </Form.Item>
             <Form.Item name="envHumidity" label="Environmental Condition Relative Humidity" className="!mb-4">
-              <SymbolicInput placeholder="e.g. 45% RH ± 5%" defaultDiscipline="Humidity" disabled={!isManagementEditable} />
+              <SymbolicInput placeholder="e.g. 45% RH ± 5%" defaultDiscipline="Relative Humidity" fixedUnit="%RH" disabled={!isManagementEditable} />
             </Form.Item>
           </div>
 
@@ -834,7 +884,10 @@ const AddendumCalibrationChildPanel = () => {
               description="Parameter-wise calibration results"
               columns={CALIBRATED_BY_COLUMNS}
               value={calibrationResultRows}
-              onChange={setCalibrationResultRows}
+              onChange={(rows) => {
+                setCalibrationResultRows(rows);
+                if (allowDirtyTrackingRef.current) setIsDirty(true);
+              }}
               allowAdd={isManagementEditable}
               allowDelete={isManagementEditable}
               disabled={!isManagementEditable}
@@ -844,17 +897,18 @@ const AddendumCalibrationChildPanel = () => {
             />
           </div>
           <div className="mt-4">
-            <UserDynamicGrid
+            <MasterInstrumentsGrid
               name="Master Instruments Details"
-              columns={CALIBRATION_RESULT_GRID}
               value={calibrationResultTest}
-              onChange={handleCalibrationTestChange}
+              onChange={(rows) => {
+                handleCalibrationTestChange(rows);
+                if (allowDirtyTrackingRef.current) setIsDirty(true);
+              }}
               allowAdd={isManagementEditable}
               allowDelete={isManagementEditable}
               disabled={!isManagementEditable}
               addButtonLabel="Add Parameter"
               minRows={0}
-              rowKey="_rowId"
             />
           </div>
 
@@ -994,6 +1048,13 @@ const AddendumCalibrationChildPanel = () => {
         isSaving={isSaving || isLoading || usersLoading}
         saveLabel="Update"
         cancelLabel="Cancel"
+      />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
       />
     </div>
   );

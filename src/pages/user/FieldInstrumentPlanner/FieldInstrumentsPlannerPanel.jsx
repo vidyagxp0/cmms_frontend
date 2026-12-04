@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef } from "react";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 import { Form, Input } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -130,6 +132,9 @@ const validateCalibrationForm = (form, storedRequired) => {
 const FieldInstrumentsPlannerPanel = () => {
   const [activeTab, setActiveTab] = useState("general");
   const [isSaving, setIsSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false); // suppress during load
+  const { showModal, setShowModal, confirmLeave, cancelLeave } = useUnsavedChanges(isDirty);
   const [isLoading, setIsLoading] = useState(true);
   const [usersLoading, setUsersLoading] = useState(true);
   const [workflowLoading, setWorkflowLoading] = useState(true);
@@ -340,7 +345,11 @@ const FieldInstrumentsPlannerPanel = () => {
     } catch (error) {
       console.error("Failed to fetch detail:", error);
       toast.error(error?.response?.data?.message || "Failed to load record.");
-    } finally { setIsLoading(false); isFetchingRef.current = false; }
+    } finally { setIsLoading(false); isFetchingRef.current = false;
+      setIsDirty(false);
+      allowDirtyTrackingRef.current = false;
+      window.requestAnimationFrame(() => { allowDirtyTrackingRef.current = true; });
+ }
   }, [recordId, form]);
 
   useEffect(() => { fetchCalibrationDetail(true); }, [fetchCalibrationDetail]);
@@ -468,16 +477,34 @@ const FieldInstrumentsPlannerPanel = () => {
       const response = await updateFieldInstrumentPlanner(recordId, payload);
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Field Instrument updated successfully.");
+        setIsDirty(false);
         await fetchCalibrationDetail();
         // Independent of each other — fetch together.
         await Promise.all([fetchPermissions(), fetchActivityLogs()]);
-        return;
+        return true;
       }
       toast.error(response?.data?.message || "Failed to update Field Instrument.");
+      return false;
     } catch (error) {
       console.error("Update failed:", error);
       toast.error(error?.response?.data?.message || "Failed to update Field Instrument. Please try again.");
+      return false;
     } finally { setIsSaving(false); }
+  };
+
+  // Used by "Save & Leave" in the unsaved-changes modal: same checks as handleSave,
+  // but reports whether the save succeeded so we only leave on success.
+  const handleSubmitForExit = async () => {
+    if (isSaving || isLoading || usersLoading) return false;
+    const missingFields = validateCalibrationForm(form, requiredValuesRef.current);
+    if (missingFields.length > 0) {
+      const missingFieldNames = missingFields.map((field) => field.label).join(", ");
+      toast.error(`Required fields missing: ${missingFieldNames}`);
+      form.setFields(missingFields.map((field) => ({ name: field.name, errors: [`${field.label} is required`] })));
+      setActiveTab("general");
+      return false;
+    }
+    return handleSubmit(form.getFieldsValue(true));
   };
 
   const handleActivitySuccess = async () => {
@@ -493,8 +520,27 @@ const FieldInstrumentsPlannerPanel = () => {
     } catch (error) { console.error("Failed to save after activity:", error); }
   };
 
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    navigate("/user/engineering-dashboard", { replace: true });
+  };
+
+  const handleSaveAndExit = async () => {
+    if (isSaving) return;
+    setShowModal(false);
+    const ok = await handleSubmitForExit();
+    if (ok === true) {
+      confirmLeave();
+      navigate("/user/engineering-dashboard", { replace: true });
+    }
+  };
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+      setShowModal(true);
+      return;
+    }
     navigate("/user/engineering-dashboard");
   };
 
@@ -532,7 +578,7 @@ const FieldInstrumentsPlannerPanel = () => {
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
               auditRoute={"/user/field-instruments-planner-audit"}
-              onExit={() => navigate("/user/engineering-dashboard")}
+              onExit={handleCancel}
             />
           </div>
         </div>
@@ -548,6 +594,9 @@ const FieldInstrumentsPlannerPanel = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
       >
         {/* General Information */}
@@ -587,7 +636,7 @@ const FieldInstrumentsPlannerPanel = () => {
             {/* ✅ Using the new FieldInstrumentGrid */}
             <FieldInstrumentGrid
               value={plannerRows}
-              onChange={setPlannerRows}
+              onChange={(rows) => { setPlannerRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
               equipmentOptions={equipmentOptions}
               equipmentMap={equipmentMap}
               equipmentLoading={equipmentLoading}
@@ -740,6 +789,13 @@ const FieldInstrumentsPlannerPanel = () => {
         isSaving={isSaving || isLoading || usersLoading}
         saveLabel="Update"
         cancelLabel="Cancel"
+      />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
       />
     </div>
   );

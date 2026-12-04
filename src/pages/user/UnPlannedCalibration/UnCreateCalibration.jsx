@@ -561,7 +561,7 @@ const UnCreateCalibration = () => {
                                 <div className="mt-1">
                                         <UnCalibrationGrid
                                         value={calibrationRows}
-                                        onChange={setCalibrationRows}
+                                        onChange={(rows) => { setCalibrationRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
                                         equipmentOptions={equipmentOptions}
                                         equipmentMap={equipmentMap}
                                         equipmentLoading={equipmentLoading}

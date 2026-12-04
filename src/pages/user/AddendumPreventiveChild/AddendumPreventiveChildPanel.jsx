@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef } from "react";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 import { Form, DatePicker, Select } from "antd";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "sonner";
@@ -386,6 +388,9 @@ const buildChecklistPayload = (structure, answers) => {
 const AddendumPreventiveChildPanel = () => {
   const [activeTab, setActiveTab] = useState("general");
   const [isSaving, setIsSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false); // suppress during load
+  const { showModal, setShowModal, confirmLeave, cancelLeave } = useUnsavedChanges(isDirty);
   const [isLoading, setIsLoading] = useState(true);
   const [workflowLoading, setWorkflowLoading] = useState(true);
   const [workflowStages, setWorkflowStages] = useState([]);
@@ -776,6 +781,10 @@ const AddendumPreventiveChildPanel = () => {
       } finally {
         setIsLoading(false);
         isFetchingRef.current = false;
+      setIsDirty(false);
+      allowDirtyTrackingRef.current = false;
+      window.requestAnimationFrame(() => { allowDirtyTrackingRef.current = true; });
+
       }
     },
     [recordId, form]
@@ -1057,6 +1066,7 @@ const AddendumPreventiveChildPanel = () => {
 
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Addendum Preventive Maintenance updated successfully.");
+        setIsDirty(false);
         await fetchPreventiveMaintenceDetail();
         // Independent of each other — fetch together.
         await Promise.all([fetchPermissions(), fetchActivityLogs()]);
@@ -1096,8 +1106,27 @@ const AddendumPreventiveChildPanel = () => {
     }
   };
 
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    navigate("/user/preventive-maintenance-dashboard", { replace: true });
+  };
+
+  const handleSaveAndExit = async () => {
+    if (isSaving) return;
+    setShowModal(false);
+    const ok = await handleSaveBeforeActivity();
+    if (ok === true) {
+      confirmLeave();
+      navigate("/user/preventive-maintenance-dashboard", { replace: true });
+    }
+  };
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+      setShowModal(true);
+      return;
+    }
     navigate(-1);
   };
 
@@ -1165,7 +1194,7 @@ const AddendumPreventiveChildPanel = () => {
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
               auditRoute={"/user/addendum-preventive-planner-audit"}
-              onExit={() => navigate(-1)}
+              onExit={handleCancel}
             />
           </div>
         </div>
@@ -1185,6 +1214,9 @@ const AddendumPreventiveChildPanel = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
         onFinishFailed={({ errorFields }) => {
           if (errorFields && errorFields.length > 0) {
             const firstError = errorFields[0]?.errors?.[0];
@@ -1445,7 +1477,10 @@ const AddendumPreventiveChildPanel = () => {
               <ChecklistInput
                 data={checklistData}
                 value={checklistAnswers}
-                onChange={setChecklistAnswers}
+                onChange={(answers) => {
+                  setChecklistAnswers(answers);
+                  if (allowDirtyTrackingRef.current) setIsDirty(true);
+                }}
                 disabled={!isChecklistEditable}
               />
             )}
@@ -1672,6 +1707,13 @@ const AddendumPreventiveChildPanel = () => {
         isSaving={isSaving || isLoading}
         saveLabel="Update"
         cancelLabel="Cancel"
+      />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
       />
     </div>
   );

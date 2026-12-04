@@ -492,7 +492,7 @@ useEffect(() => {
                 description="Add parameter-wise calibration results"
                 columns={CALIBRATED_BY_COLUMNS}
                 value={calibrationResultRows}
-                onChange={setCalibrationResultRows}
+                onChange={(rows) => { setCalibrationResultRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
                 allowAdd={false}
                 allowDelete={true}
                 addButtonLabel="Add Parameter"
@@ -504,7 +504,7 @@ useEffect(() => {
               <MasterInstrumentsGrid
                 name="Master Instruments Details"
                 value={calibrationResultTest}
-                onChange={setCalibrationResultTest}
+                onChange={(rows) => { setCalibrationResultTest(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
                 allowAdd={false}
                 allowDelete={true}
                 addButtonLabel="Add Parameter"

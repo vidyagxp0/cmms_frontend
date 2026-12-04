@@ -494,7 +494,7 @@ const InstrumentCalibrationCreate = () => {
                                     <InstrumentCalibrationGrid
                                         name="Addendum Planner Grid"
                                         value={calibrationRows}
-                                        onChange={setCalibrationRows}
+                                        onChange={(rows) => { setCalibrationRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
                                         equipmentOptions={equipmentOptions}
                                         equipmentMap={equipmentMap}
                                         equipmentLoading={equipmentLoading}

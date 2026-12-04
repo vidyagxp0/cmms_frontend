@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 import {
     Activity,
     MapPin,
@@ -142,6 +144,9 @@ const validateForm = (form) => {
 const FieldInstrumentPlannerCreate = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [isDirty, setIsDirty] = useState(false);
+    const allowDirtyTrackingRef = useRef(false); // suppress during load
+    const { showModal, setShowModal, confirmLeave, cancelLeave } = useUnsavedChanges(isDirty);
     const [equipmentLoading, setEquipmentLoading] = useState(false);
     const [usersLoading, setUsersLoading] = useState(false);
     const [activeTab, setActiveTab] = useState("general");
@@ -232,6 +237,7 @@ const FieldInstrumentPlannerCreate = () => {
             } finally {
                 if (isMounted) {
                     setIsLoading(false);
+                    window.requestAnimationFrame(() => { allowDirtyTrackingRef.current = true; });
                     setEquipmentLoading(false);
                     setUsersLoading(false);
                 }
@@ -301,6 +307,8 @@ const FieldInstrumentPlannerCreate = () => {
 
             if (response?.data?.success) {
                 toast.success("Field Instrument Planner record created successfully.");
+                setIsDirty(false);
+                confirmLeave();
                 form.resetFields();
                 setPlannerRows([]);
                 navigate("/user/field-instrument-planner-dashboard");
@@ -315,8 +323,23 @@ const FieldInstrumentPlannerCreate = () => {
         }
     };
 
+    const handleLeaveWithoutSaving = () => {
+        setIsDirty(false);
+        confirmLeave();
+        navigate("/user/field-instrument-planner-dashboard", { replace: true });
+    };
+
+    const handleSaveAndExit = () => {
+        if (isSaving) return;
+        setShowModal(false);
+        handleSave(); // navigates away on success
+    };
     const handleCancel = () => {
         if (isSaving) return;
+        if (isDirty) {
+          setShowModal(true);
+          return;
+        }
         form.resetFields();
         setPlannerRows([]);
         navigate("/user/field-instrument-planner-dashboard");
@@ -386,6 +409,9 @@ const FieldInstrumentPlannerCreate = () => {
                 layout="vertical"
                 requiredMark={false}
                 onFinish={handleSubmit}
+                onValuesChange={() => {
+                  if (allowDirtyTrackingRef.current) setIsDirty(true);
+                }}
                 className="w-full [&_.ant-form-item-label>label]:!text-[11px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1 [&_.ant-form-item-explain-error]:!text-[10px]"
             >
                 {/* GENERAL INFORMATION */}
@@ -436,7 +462,7 @@ const FieldInstrumentPlannerCreate = () => {
                                 <div className="mt-1">
                                     <FieldInstrumentGrid
                                         value={plannerRows}
-                                        onChange={setPlannerRows}
+                                        onChange={(rows) => { setPlannerRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
                                         equipmentOptions={equipmentOptions}
                                         equipmentMap={equipmentMap}
                                         equipmentLoading={equipmentLoading}
@@ -552,6 +578,13 @@ const FieldInstrumentPlannerCreate = () => {
                 saveLabel="Save"
                 cancelLabel="Cancel"
             />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
+      />
         </div>
     );
 };

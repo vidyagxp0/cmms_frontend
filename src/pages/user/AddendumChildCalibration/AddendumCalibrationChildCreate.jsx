@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Activity } from "lucide-react";
 import { Form, DatePicker } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -25,10 +25,10 @@ import FormAttachment from "../../../components/common/Attachment/FormAttachment
 import SymbolicInput from "../../../components/common/SymbolicInput/SymbolicInput";
 import { getRecordNumber } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
-import {
-  CALIBRATED_BY_COLUMNS,
-  CALIBRATION_RESULT_GRID,
-} from "../CalibrationPlanner/calibrationColumn";
+import { CALIBRATED_BY_COLUMNS } from "../CalibrationPlanner/calibrationColumn";
+import MasterInstrumentsGrid from "../CalibrationPlanner/MasterInstrumentsGrid";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 
 dayjs.extend(customParseFormat);
 
@@ -200,6 +200,10 @@ const AddendumCalibrationChildCreate = () => {
   // ✅ NEW
   const [formInitialValues, setFormInitialValues] = useState({});
   const [formReady, setFormReady] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false); // suppress during initial load
+  const { showModal, setShowModal, confirmLeave, cancelLeave } =
+    useUnsavedChanges(isDirty);
 
   // ✅ Safety net — re-apply values once the Form is mounted
   useEffect(() => {
@@ -355,6 +359,10 @@ const AddendumCalibrationChildCreate = () => {
         setIsLoading(false);
         setEquipmentLoading(false);
         setUsersLoading(false);
+        // Only changes made by the user after loading mark the form dirty.
+        window.requestAnimationFrame(() => {
+          allowDirtyTrackingRef.current = true;
+        });
       }
     };
 
@@ -444,6 +452,8 @@ const AddendumCalibrationChildCreate = () => {
 
       const response = await addAddendumChild(payload);
       if (response?.data?.success || response?.data?.status === true) {
+        setIsDirty(false);
+        confirmLeave();
         toast.success("Addendum Calibration created successfully.");
         navigate("/user/calibration-management-dashboard");
       } else {
@@ -465,7 +475,24 @@ const AddendumCalibrationChildCreate = () => {
 
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+      setShowModal(true);
+      return;
+    }
     navigate("/user/calibration-management-dashboard");
+  };
+
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    form.resetFields();
+    navigate("/user/calibration-management-dashboard", { replace: true });
+  };
+
+  const handleSaveAndExit = () => {
+    if (isSaving) return;
+    setShowModal(false);
+    handleSave(); // navigates to the dashboard on success
   };
 
   if (isLoading) {
@@ -524,6 +551,9 @@ const AddendumCalibrationChildCreate = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
       >
         {activeTab === "management" && (
@@ -654,7 +684,7 @@ const AddendumCalibrationChildCreate = () => {
                 label="Environmental Condition Temperature"
                 className="!mb-4"
               >
-                <SymbolicInput placeholder="e.g. 25" defaultDiscipline="Temperature" disabled />
+                <SymbolicInput placeholder="e.g. 25" defaultDiscipline="Temperature" fixedUnit="°C" disabled />
               </Form.Item>
               <Form.Item
                 name="envHumidity"
@@ -663,7 +693,8 @@ const AddendumCalibrationChildCreate = () => {
               >
                 <SymbolicInput
                   placeholder="e.g. 45% RH ± 5%"
-                  defaultDiscipline="Humidity"
+                  defaultDiscipline="Relative Humidity"
+                  fixedUnit="%RH"
                   disabled
                 />
               </Form.Item>
@@ -677,7 +708,10 @@ const AddendumCalibrationChildCreate = () => {
                 description="Add parameter-wise calibration results"
                 columns={CALIBRATED_BY_COLUMNS}
                 value={calibrationResultRows}
-                onChange={setCalibrationResultRows}
+                onChange={(rows) => {
+                  setCalibrationResultRows(rows);
+                  if (allowDirtyTrackingRef.current) setIsDirty(true);
+                }}
                 allowAdd={false}
                 allowDelete={true}
                 addButtonLabel="Add Parameter"
@@ -686,16 +720,17 @@ const AddendumCalibrationChildCreate = () => {
               />
             </div>
             <div className="mt-4">
-              <UserDynamicGrid
+              <MasterInstrumentsGrid
                 name="Master Instruments Details"
-                columns={CALIBRATION_RESULT_GRID}
                 value={calibrationResultTest}
-                onChange={setCalibrationResultTest}
+                onChange={(rows) => {
+                  setCalibrationResultTest(rows);
+                  if (allowDirtyTrackingRef.current) setIsDirty(true);
+                }}
                 allowAdd={false}
                 allowDelete={true}
                 addButtonLabel="Add Parameter"
                 minRows={0}
-                rowKey="_rowId"
               />
             </div>
 
@@ -775,6 +810,13 @@ const AddendumCalibrationChildCreate = () => {
         isSaving={isSaving}
         saveLabel="Create"
         cancelLabel="Cancel"
+      />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
       />
     </div>
   );

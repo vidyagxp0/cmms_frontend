@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useRef, useEffect, useMemo, useState } from "react";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 import { Activity } from "lucide-react";
 import { Form, DatePicker, Select } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -81,6 +83,9 @@ const AddendumPreventiveChildCreate = () => {
   const [activeTab, setActiveTab] = useState("general");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false); // suppress during load
+  const { showModal, setShowModal, confirmLeave, cancelLeave } = useUnsavedChanges(isDirty);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [equipmentMap, setEquipmentMap] = useState({});
   const [initiator, setInitiator] = useState("");
@@ -273,6 +278,7 @@ const AddendumPreventiveChildCreate = () => {
         setFormReady(true);
 
         setIsLoading(false);
+        window.requestAnimationFrame(() => { allowDirtyTrackingRef.current = true; });
         setEquipmentLoading(false);
         setDepartmentsLoading(false);
       }
@@ -451,6 +457,8 @@ const AddendumPreventiveChildCreate = () => {
 
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Addendum Preventive Maintenance created successfully.");
+        setIsDirty(false);
+        confirmLeave();
         form.resetFields();
         navigate("/user/preventive-maintenance-dashboard");
         return;
@@ -471,8 +479,23 @@ const AddendumPreventiveChildCreate = () => {
     }
   };
 
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    navigate("/user/preventive-maintenance-dashboard", { replace: true });
+  };
+
+  const handleSaveAndExit = () => {
+    if (isSaving) return;
+    setShowModal(false);
+    handleSave(); // navigates away on success
+  };
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+      setShowModal(true);
+      return;
+    }
     form.resetFields();
     navigate(-1);
   };
@@ -528,6 +551,9 @@ const AddendumPreventiveChildCreate = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
       >
         {activeTab === "general" && (
@@ -787,6 +813,13 @@ const AddendumPreventiveChildCreate = () => {
         isSaving={isSaving}
         saveLabel="Save"
         cancelLabel="Cancel"
+      />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
       />
     </div>
   );

@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 import { Activity } from "lucide-react";
 import { Form, Select } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -140,6 +142,9 @@ const validateAddendumPreventiveForm = (form) => {
 const AddendumPreventivePlannerCreate = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false); // suppress during load
+  const { showModal, setShowModal, confirmLeave, cancelLeave } = useUnsavedChanges(isDirty);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
   const [preventiveRows, setPreventiveRows] = useState([]);
@@ -256,6 +261,7 @@ const AddendumPreventivePlannerCreate = () => {
       } finally {
         if (isMounted) {
           setIsLoading(false);
+          window.requestAnimationFrame(() => { allowDirtyTrackingRef.current = true; });
           setEquipmentLoading(false);
           setDepartmentsLoading(false);
         }
@@ -359,6 +365,8 @@ const AddendumPreventivePlannerCreate = () => {
 
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Addendum Preventive created successfully.");
+        setIsDirty(false);
+        confirmLeave();
         form.resetFields();
         setPreventiveRows([]);
         setHeaderWeekDates({});
@@ -380,8 +388,23 @@ const AddendumPreventivePlannerCreate = () => {
     }
   };
 
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    navigate("/user/addendum-preventive-planner-dashboard", { replace: true });
+  };
+
+  const handleSaveAndExit = () => {
+    if (isSaving) return;
+    setShowModal(false);
+    handleSave(); // navigates away on success
+  };
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+      setShowModal(true);
+      return;
+    }
 
     form.resetFields();
     setPreventiveRows([]);
@@ -430,6 +453,9 @@ const AddendumPreventivePlannerCreate = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
         onFinishFailed={({ errorFields }) => {
           if (errorFields && errorFields.length > 0) {
             const firstError = errorFields[0]?.errors?.[0];
@@ -544,7 +570,7 @@ const AddendumPreventivePlannerCreate = () => {
 
               <AddendumPreventivePlannerGrid
                 value={preventiveRows}
-                onChange={setPreventiveRows}
+                onChange={(rows) => { setPreventiveRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
                 equipmentOptions={equipmentOptions}
                 equipmentMap={equipmentMap}
                 equipmentLoading={equipmentLoading}
@@ -681,6 +707,13 @@ const AddendumPreventivePlannerCreate = () => {
         isSaving={isSaving}
         saveLabel="Save"
         cancelLabel="Cancel"
+      />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
       />
     </div>
   );

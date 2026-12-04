@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef } from "react";
+import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
+import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 import { Form, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -181,6 +183,9 @@ const validateAddendumPreventiveForm = (form, storedRequired) => {
 const AddendumPreventivePlannerPanel = () => {
   const [activeTab, setActiveTab] = useState("general");
   const [isSaving, setIsSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const allowDirtyTrackingRef = useRef(false); // suppress during load
+  const { showModal, setShowModal, confirmLeave, cancelLeave } = useUnsavedChanges(isDirty);
   const [isLoading, setIsLoading] = useState(true);
   const [workflowLoading, setWorkflowLoading] = useState(true);
   const [workflowStages, setWorkflowStages] = useState([]);
@@ -525,6 +530,10 @@ const AddendumPreventivePlannerPanel = () => {
       } finally {
         setIsLoading(false);
         isFetchingRef.current = false;
+      setIsDirty(false);
+      allowDirtyTrackingRef.current = false;
+      window.requestAnimationFrame(() => { allowDirtyTrackingRef.current = true; });
+
       }
     },
     [recordId, form]
@@ -771,6 +780,7 @@ const AddendumPreventivePlannerPanel = () => {
 
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Addendum Preventive updated successfully.");
+        setIsDirty(false);
         await fetchPreventiveDetail();
         // Independent of each other — fetch together.
         await Promise.all([fetchPermissions(), fetchActivityLogs()]);
@@ -807,8 +817,27 @@ const AddendumPreventivePlannerPanel = () => {
     }
   };
 
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    navigate("/user/addendum-preventive-planner-dashboard", { replace: true });
+  };
+
+  const handleSaveAndExit = async () => {
+    if (isSaving) return;
+    setShowModal(false);
+    const ok = await handleSaveBeforeActivity();
+    if (ok === true) {
+      confirmLeave();
+      navigate("/user/addendum-preventive-planner-dashboard", { replace: true });
+    }
+  };
   const handleCancel = () => {
     if (isSaving) return;
+    if (isDirty) {
+      setShowModal(true);
+      return;
+    }
     navigate("/user/addendum-preventive-planner-dashboard");
   };
 
@@ -856,7 +885,7 @@ const AddendumPreventivePlannerPanel = () => {
               auditRoute={"/user/preventive-planner-audit"}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
-              onExit={() => navigate("/user/addendum-preventive-planner-dashboard")}
+              onExit={handleCancel}
             />
           </div>
         </div>
@@ -876,6 +905,9 @@ const AddendumPreventivePlannerPanel = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
+        onValuesChange={() => {
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
         onFinishFailed={({ errorFields }) => {
           if (errorFields && errorFields.length > 0) {
             const firstError = errorFields[0]?.errors?.[0];
@@ -967,7 +999,7 @@ const AddendumPreventivePlannerPanel = () => {
           <div className="mt-5">
             <AddendumPreventivePlannerGrid
               value={preventiveRows}
-              onChange={setPreventiveRows}
+              onChange={(rows) => { setPreventiveRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
               equipmentOptions={equipmentOptions}
               equipmentMap={equipmentMap}
               equipmentLoading={equipmentLoading}
@@ -1183,6 +1215,13 @@ const AddendumPreventivePlannerPanel = () => {
         isSaving={isSaving || isLoading}
         saveLabel="Update"
         cancelLabel="Cancel"
+      />
+      <UnsavedChangesModal
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
       />
     </div>
   );

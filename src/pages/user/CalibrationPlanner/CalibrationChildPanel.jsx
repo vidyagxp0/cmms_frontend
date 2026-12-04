@@ -1,3 +1,4 @@
+import { resolveEquipmentName } from "../../../utils/equipmentName";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Activity } from "lucide-react";
 import { Form, DatePicker } from "antd";
@@ -134,7 +135,7 @@ const getUserPair = (userId, users) => {
   const user = asArray(users).find((u) => String(u.id) === String(userId));
   return { id: user?.id || userId || "", name: user?.name || "" };
 };
-const buildProcessData = (values, systemValues) => {
+const buildProcessData = (values, systemValues, equipmentMap = {}) => {
   const systemFields = [
     { key: "documentNumber", label: "Document Number" },
     { key: "documentType", label: "Document Type" },
@@ -187,6 +188,9 @@ const buildProcessData = (values, systemValues) => {
       value = [];
     } else if (dayjs.isDayjs(value)) {
       value = value.format("DD/MM/YYYY");
+    } else if (key === "instrumentName") {
+      // Always send the Equipment / Instrument NAME, never the id.
+      value = resolveEquipmentName(value, equipmentMap);
     }
     baseData.push({ key, label: labelMap[key] || key, value });
   });
@@ -673,7 +677,7 @@ const CalibrationChildPanel = () => {
       setIsSaving(true);
       const allFormValues = form.getFieldsValue(true);
       const mergedValues = { ...allFormValues, ...values };
-      const processData = buildProcessData(mergedValues, systemValues);
+      const processData = buildProcessData(mergedValues, systemValues, equipmentMapRef.current);
       const gridData = buildGridPayload(calibrationResultRows, calibrationResultTest);
       const payload = {
         process_id: Number(processId),

@@ -30,6 +30,7 @@ const RECORD_TYPE_OPTIONS = [
     { label: "All", value: "all" },
     { label: "Preventive Planner", value: "preventive-child" },
     { label: "Addendum Planner", value: "addendum-preventive-management" },
+    { label: "Unplanned Preventive Planner", value: "unplanned-preventive-child" },
 ];
 
 const PreventiveMaintenanceDashboard = () => {

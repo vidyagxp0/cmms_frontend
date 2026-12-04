@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState, useRef } from "react";
-import { Form, DatePicker } from "antd";
+import { Form, DatePicker, Select } from "antd";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import dayjs from "dayjs";
@@ -36,19 +36,24 @@ import {
   getAllActivityLogs,
   getAllPermissions,
   getAllStages,
+  getAllDepartments,
 } from "../../../services/usersApi/workflowCommonApi";
 import ChecklistInput from "../../../components/common/ChecklistInput/ChecklistInput";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
 dayjs.extend(customParseFormat);
 
-// 👇 UPDATED: Tab label changed to "HOD / Designee Review"
+// 👇 UPDATED: two User Department tabs, placed as requested.
+// `secondary: true` tells the auto-tab-select effect not to prefer these
+// when the record is at the shared stage (68 / HOD). HOD still wins.
 const TABS = [
-  { id: "general", label: "General Information", stageId: 67 },
-  { id: "checklist", label: "Checklist" },
-  { id: "engineer-review", label: "HOD / Designee Review", stageId: 68 },
-  { id: "qa-approval", label: "QA Approval", stageId: 69 },
-  { id: "activity", label: "Activity Log", stageId: 70 },
+  { id: "general", label: "General Information", stageId: 51 },
+  { id: "user-dept-review-first", label: "Reviewed By (User Department)", stageId: 52,  },
+  { id: "checklist", label: "Checklist", stageId:53},
+  { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 54,  },
+  { id: "engineer-review", label: "HOD / Designee Review", stageId: 55 },
+  { id: "qa-approval", label: "QA Approval", stageId: 56 },
+  { id: "activity", label: "Activity Log", stageId: 57 },
 ];
 
 const REQUIRED_FIELDS = [
@@ -62,7 +67,7 @@ const SELECTION_TYPES = [
   "multi_select_checkbox",
 ];
 
-/* 👇 Normalization to send the full frequency name to the API (same as PreventiveMaintenancePanel) */
+/* 👇 Normalization to send the full frequency name to the API */
 const getNormalizedFrequency = (value) => {
   if (!value) return "";
   const v = String(value).toLowerCase().trim();
@@ -88,7 +93,7 @@ const getProcessValue = (processData = [], key) => {
   return "";
 };
 
-// 👇 UPDATED: Payload labels for HOD Review
+// 👇 UPDATED: process data includes both User Department reviews
 const buildProcessData = (values, systemFields) => [
   ...systemFields.map((field) => ({
     key: field.name,
@@ -113,20 +118,6 @@ const buildProcessData = (values, systemFields) => [
   { key: "block", label: "Block", value: values?.block || "" },
   { key: "department", label: "Department", value: values?.department || "" },
   { key: "location", label: "Location", value: values?.location || "" },
-  // {
-  //   key: "previousPreventiveDate",
-  //   label: "Previous Preventive Date",
-  //   value: values?.previousPreventiveDate
-  //     ? dayjs(values.previousPreventiveDate).format("DD/MM/YYYY")
-  //     : "",
-  // },
-  // {
-  //   key: "nextPreventiveDate",
-  //   label: "Next Preventive Date",
-  //   value: values?.nextPreventiveDate
-  //     ? dayjs(values.nextPreventiveDate).format("DD/MM/YYYY")
-  //     : "",
-  // },
   {
     key: "preventive_frequency",
     label: "Preventive Frequency",
@@ -134,6 +125,42 @@ const buildProcessData = (values, systemFields) => [
   },
   { key: "remark", label: "Remark", value: values?.remark || "" },
   { key: "attachment", label: "Attachment", value: [] },
+  // 👇 First User Department review
+  {
+    key: "user_dept_selected_department",
+    label: "Select User Department",
+    value: values?.userDeptSelectedDeptId
+      ? Number(values.userDeptSelectedDeptId)
+      : null,
+  },
+  {
+    key: "user_dept_review_comments",
+    label: "Reviewed By (User Department) Comments",
+    value: values?.userDeptReviewComments || "",
+  },
+  {
+    key: "user_dept_review_attachment",
+    label: "Reviewed By (User Department) Attachment",
+    value: [],
+  },
+  // 👇 Second User Department review (unique keys)
+  {
+    key: "user_dept_second_selected_department",
+    label: "Select User Department (Second Review)",
+    value: values?.userDeptSecondSelectedDeptId
+      ? Number(values.userDeptSecondSelectedDeptId)
+      : null,
+  },
+  {
+    key: "user_dept_second_review_comments",
+    label: "Reviewed By (User Department) Comments (Second Review)",
+    value: values?.userDeptSecondReviewComments || "",
+  },
+  {
+    key: "user_dept_second_review_attachment",
+    label: "Reviewed By (User Department) Attachment (Second Review)",
+    value: [],
+  },
   {
     key: "engineer_review_comments",
     label: "HOD / Designee Review Comments",
@@ -384,6 +411,10 @@ const AddendumPreventiveChildPanel = () => {
   const [processName, setProcessName] = useState("");
   const [userRoles, setUserRoles] = useState([]);
 
+  // 👇 NEW: departments for the two User Department tabs
+  const [departments, setDepartments] = useState([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(false);
+
   // checklist state
   const [checklistData, setChecklistData] = useState(null);
   const [checklistAnswers, setChecklistAnswers] = useState({});
@@ -433,9 +464,13 @@ const AddendumPreventiveChildPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(67);
-  const isEngineerReviewEditable = isStageEditable(68);
-  const isQaApprovalEditable = isStageEditable(69);
+      const isGeneralEditable               = isStageEditable(51);
+      const isUserDeptReviewFirstEditable   = isStageEditable(52);
+      const isChecklistEditable             = isStageEditable(53);
+      const isUserDeptReviewSecondEditable  = isStageEditable(54);
+      const isEngineerReviewEditable        = isStageEditable(55);
+      const isQaApprovalEditable            = isStageEditable(56);
+
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -452,6 +487,24 @@ const AddendumPreventiveChildPanel = () => {
     fetchProfile();
   }, []);
 
+  // 👇 NEW: fetch departments for the two User Department tabs
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      setDepartmentsLoading(true);
+      try {
+        const response = await getAllDepartments();
+        const data = response?.data?.data ?? [];
+        setDepartments(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Failed to fetch departments:", error);
+        toast.error("Could not load departments.");
+      } finally {
+        setDepartmentsLoading(false);
+      }
+    };
+    fetchDepartments();
+  }, []);
+
   // ── Fetch equipment master ──
   useEffect(() => {
     const fetchEquipment = async () => {
@@ -459,13 +512,13 @@ const AddendumPreventiveChildPanel = () => {
         setEquipmentLoading(true);
         const response = await getAllEquipmentData();
         const data = response?.data?.data || [];
-        
+
         const options = data.map((item) => {
           const name = item.equipment_name || item.instrument_name || item.name || "";
           return { value: name, label: name };
         });
         setEquipmentOptions(options);
-        
+
         const map = {};
         data.forEach((item) => {
           const name = item.equipment_name || item.instrument_name || item.name || "";
@@ -585,6 +638,32 @@ const AddendumPreventiveChildPanel = () => {
         const nextDate = getProcessValue(processData, "nextPreventiveDate");
         const remark = getProcessValue(processData, "remark");
         const attachment = getProcessValue(processData, "attachment");
+        // 👇 NEW: First User Department review
+        const userDeptSelectedDeptId = getProcessValue(
+          processData,
+          "user_dept_selected_department"
+        );
+        const userDeptReviewComments = getProcessValue(
+          processData,
+          "user_dept_review_comments"
+        );
+        const userDeptReviewAttachment = getProcessValue(
+          processData,
+          "user_dept_review_attachment"
+        );
+        // 👇 NEW: Second User Department review
+        const userDeptSecondSelectedDeptId = getProcessValue(
+          processData,
+          "user_dept_second_selected_department"
+        );
+        const userDeptSecondReviewComments = getProcessValue(
+          processData,
+          "user_dept_second_review_comments"
+        );
+        const userDeptSecondReviewAttachment = getProcessValue(
+          processData,
+          "user_dept_second_review_attachment"
+        );
         const engineerReviewComments = getProcessValue(
           processData,
           "engineer_review_comments"
@@ -670,6 +749,18 @@ const AddendumPreventiveChildPanel = () => {
           nextPreventiveDate: nextDate ? dayjs(nextDate, "DD/MM/YYYY") : null,
           remark: remark || "",
           attachment: attachment || [],
+          // 👇 First User Department review
+          userDeptSelectedDeptId: userDeptSelectedDeptId
+            ? Number(userDeptSelectedDeptId)
+            : null,
+          userDeptReviewComments: userDeptReviewComments || "",
+          userDeptReviewAttachment: userDeptReviewAttachment || [],
+          // 👇 Second User Department review
+          userDeptSecondSelectedDeptId: userDeptSecondSelectedDeptId
+            ? Number(userDeptSecondSelectedDeptId)
+            : null,
+          userDeptSecondReviewComments: userDeptSecondReviewComments || "",
+          userDeptSecondReviewAttachment: userDeptSecondReviewAttachment || [],
           engineerReviewComments: engineerReviewComments || "",
           engineerReviewAttachment: engineerReviewAttachment || [],
           qaApprovalComments: qaApprovalComments || "",
@@ -797,11 +888,14 @@ const AddendumPreventiveChildPanel = () => {
     fetchActivityLogs();
   }, [fetchActivityLogs]);
 
+  // 👇 UPDATED: prefer non-secondary tabs (so HOD wins at stage 68)
   useEffect(() => {
     if (!activeStageId) return;
-    const matchingTab = TABS.find(
+    const candidates = TABS.filter(
       (tab) => Number(tab.stageId) === Number(activeStageId)
     );
+    const matchingTab =
+      candidates.find((tab) => !tab.secondary) || candidates[0];
     if (matchingTab) setActiveTab(matchingTab.id);
   }, [activeStageId]);
 
@@ -873,61 +967,60 @@ const AddendumPreventiveChildPanel = () => {
     form.submit();
   };
 
-
   const handleSaveBeforeActivity = async () => {
-  if (isSaving || isLoading || !recordId) return false;
+    if (isSaving || isLoading || !recordId) return false;
 
-  // 1. Required custom fields
-  const missingFields = validatePreventiveMaintenceForm(
-    form,
-    requiredValuesRef.current
-  );
-  if (missingFields.length > 0) {
-    const names = missingFields.map((f) => f.label).join(", ");
-    toast.error(`Required fields missing: ${names}`);
-    form.setFields(
-      missingFields.map((f) => ({
-        name: f.name,
-        errors: [`${f.label} is required`],
-      }))
+    // 1. Required custom fields
+    const missingFields = validatePreventiveMaintenceForm(
+      form,
+      requiredValuesRef.current
     );
-    setActiveTab("general");
-    return false;
-  }
-
-  // 2. Checklist required cells
-  if (checklistData) {
-    const missingChecklist = getEmptyChecklistFields(
-      checklistData,
-      checklistAnswers
-    );
-    if (missingChecklist.length > 0) {
-      const first = missingChecklist[0];
-      const remaining = missingChecklist.length - 1;
-      toast.error(
-        `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
-          (remaining > 0
-            ? ` (+${remaining} more required field${
-                remaining === 1 ? "" : "s"
-              } missing)`
-            : "")
+    if (missingFields.length > 0) {
+      const names = missingFields.map((f) => f.label).join(", ");
+      toast.error(`Required fields missing: ${names}`);
+      form.setFields(
+        missingFields.map((f) => ({
+          name: f.name,
+          errors: [`${f.label} is required`],
+        }))
       );
-      setActiveTab("checklist");
+      setActiveTab("general");
       return false;
     }
-  }
 
-  // 3. Ant Design field validation → then save
-  try {
-    const values = await form.validateFields();
-    const saved = await handleSubmit(values);
-    return saved === true;
-  } catch (error) {
-    const firstError = error?.errorFields?.[0]?.errors?.[0];
-    if (firstError) toast.error(firstError);
-    return false;
-  }
-};
+    // 2. Checklist required cells
+    if (checklistData) {
+      const missingChecklist = getEmptyChecklistFields(
+        checklistData,
+        checklistAnswers
+      );
+      if (missingChecklist.length > 0) {
+        const first = missingChecklist[0];
+        const remaining = missingChecklist.length - 1;
+        toast.error(
+          `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
+            (remaining > 0
+              ? ` (+${remaining} more required field${
+                  remaining === 1 ? "" : "s"
+                } missing)`
+              : "")
+        );
+        setActiveTab("checklist");
+        return false;
+      }
+    }
+
+    // 3. Ant Design field validation → then save
+    try {
+      const values = await form.validateFields();
+      const saved = await handleSubmit(values);
+      return saved === true;
+    } catch (error) {
+      const firstError = error?.errorFields?.[0]?.errors?.[0];
+      if (firstError) toast.error(firstError);
+      return false;
+    }
+  };
 
   const handleSubmit = async (values) => {
     if (isSaving || !recordId) return false;
@@ -1046,7 +1139,7 @@ const AddendumPreventiveChildPanel = () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={71}
+          cancelledStageId={58}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
@@ -1173,7 +1266,7 @@ const AddendumPreventiveChildPanel = () => {
               <FormInput placeholder="Equipment code" disabled />
             </Form.Item>
 
-            <Form.Item 
+            <Form.Item
             name="block"
              label={
               <span className="inline-flex items-center">
@@ -1211,37 +1304,6 @@ const AddendumPreventiveChildPanel = () => {
             className="!mb-4">
               <FormInput placeholder="Location" disabled={!isGeneralEditable} />
             </Form.Item>
-
-            {/* <Form.Item
-              name="previousPreventiveDate"
-               label={
-              <span className="inline-flex items-center">
-                Previous Preventive Date
-                <RequiredAsterisk message="Previous Preventive Date are required to proceed. Please enter your Previous Preventive Date." />
-              </span>
-            }
-              className="!mb-4"
-            >
-              <DatePicker
-                className="w-full"
-                format="DD/MM/YYYY"
-                placeholder="Select date"
-                disabled={!isGeneralEditable}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="nextPreventiveDate"
-              label="Next Preventive Date"
-              className="!mb-4"
-            >
-              <DatePicker
-                className="w-full"
-                format="DD/MM/YYYY"
-                placeholder="Select date"
-                disabled={!isGeneralEditable}
-              />
-            </Form.Item> */}
 
             <Form.Item
               name="preventiveFrequency"
@@ -1293,6 +1355,168 @@ const AddendumPreventiveChildPanel = () => {
               disabled={!isGeneralEditable}
             />
           </Form.Item>
+        </section>
+
+        {/* 👇 NEW: First User Department review (after General) */}
+        <section
+          style={{
+            display: activeTab === "user-dept-review-first" ? "block" : "none",
+          }}
+        >
+          <SectionHeader title="Reviewed By (User Department)" />
+          <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+            <Form.Item
+              name="userDeptSelectedDeptId"
+              label={
+                <span className="inline-flex items-center">
+                  Select User Department
+                  <RequiredAsterisk message="Please select a user department." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <Select
+                placeholder="Select user department"
+                loading={departmentsLoading}
+                options={departments.map((dept) => ({
+                  label: dept.name || "Unnamed Department",
+                  value: dept.id,
+                }))}
+                showSearch
+                optionFilterProp="label"
+                allowClear={false}
+                disabled={!isUserDeptReviewFirstEditable}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="userDeptReviewComments"
+              label={
+                <span className="inline-flex items-center">
+                  Comments
+                  <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <FormTextArea
+                rows={5}
+                placeholder="Enter comments..."
+                disabled={!isUserDeptReviewFirstEditable}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="userDeptReviewAttachment"
+              label="Attachment"
+              valuePropName="value"
+              className="!mb-4 md:col-span-2"
+            >
+              <FormAttachment
+                multiple={true}
+                recordId={recordId}
+                attachmentField="user_dept_review_attachment"
+                label="Review By User Dept Attachment"
+                uploadApi={addMultipleAttachments}
+                disabled={!isUserDeptReviewFirstEditable}
+              />
+            </Form.Item>
+          </div>
+        </section>
+
+        {/* Checklist */}
+        <section
+          style={{ display: activeTab === "checklist" ? "block" : "none" }}
+        >
+          <SectionHeader title="CHECKLIST" />
+
+          <div className="mt-5">
+            {checklistLoading ? (
+              <Skeleton variant="form" fields={5} />
+            ) : !checklistData ? (
+              <div className="rounded-lg border border-[#DCE3EA] bg-white p-5 text-center text-sm text-slate-500">
+                {!equipmentIdForApi
+                  ? "No equipment associated with this record."
+                  : !frequencyCodeForApi
+                  ? "No frequency was found on this record."
+                  : "No checklist found for this equipment and frequency."}
+              </div>
+            ) : (
+              <ChecklistInput
+                data={checklistData}
+                value={checklistAnswers}
+                onChange={setChecklistAnswers}
+                disabled={!isChecklistEditable}
+              />
+            )}
+          </div>
+        </section>
+
+        {/* 👇 NEW: Second User Department review (after Checklist) */}
+        <section
+          style={{
+            display: activeTab === "user-dept-review-second" ? "block" : "none",
+          }}
+        >
+          <SectionHeader title="Reviewed By (User Department)" />
+          <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+            <Form.Item
+              name="userDeptSecondSelectedDeptId"
+              label={
+                <span className="inline-flex items-center">
+                  Select User Department
+                  <RequiredAsterisk message="Please select a user department." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <Select
+                placeholder="Select user department"
+                loading={departmentsLoading}
+                options={departments.map((dept) => ({
+                  label: dept.name || "Unnamed Department",
+                  value: dept.id,
+                }))}
+                showSearch
+                optionFilterProp="label"
+                allowClear={false}
+                disabled={!isUserDeptReviewSecondEditable}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="userDeptSecondReviewComments"
+              label={
+                <span className="inline-flex items-center">
+                  Comments
+                  <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <FormTextArea
+                rows={5}
+                placeholder="Enter comments..."
+                disabled={!isUserDeptReviewSecondEditable}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="userDeptSecondReviewAttachment"
+              label="Attachment"
+              valuePropName="value"
+              className="!mb-4 md:col-span-2"
+            >
+              <FormAttachment
+                multiple={true}
+                recordId={recordId}
+                attachmentField="user_dept_second_review_attachment"
+                label="Review By User Dept Attachment (Second Review)"
+                uploadApi={addMultipleAttachments}
+                disabled={!isUserDeptReviewSecondEditable}
+              />
+            </Form.Item>
+          </div>
         </section>
 
         {/* HOD / Designee Review */}
@@ -1378,37 +1602,6 @@ const AddendumPreventiveChildPanel = () => {
             </Form.Item>
           </div>
         </section>
-
-        {/* Checklist */}
-        <section
-          style={{ display: activeTab === "checklist" ? "block" : "none" }}
-        >
-          <SectionHeader title="CHECKLIST" />
-
-          <div className="mt-5">
-            {checklistLoading ? (
-              <Skeleton variant="form" fields={5} />
-            ) : !checklistData ? (
-              <div className="rounded-lg border border-[#DCE3EA] bg-white p-5 text-center text-sm text-slate-500">
-                {!equipmentIdForApi
-                  ? "No equipment associated with this record."
-                  : !frequencyCodeForApi
-                  ? "No frequency was found on this record."
-                  : "No checklist found for this equipment and frequency."}
-              </div>
-            ) : (
-              <ChecklistInput
-                data={checklistData}
-                value={checklistAnswers}
-                onChange={setChecklistAnswers}
-                disabled={!isGeneralEditable}
-              />
-            )}
-          </div>
-        </section>
-
-        {/* Cancellation tab removed — cancelled stage still shown via
-            cancelledStageId={70} on <ProcessStage /> */}
 
         {/* Activity Log */}
         <section style={{ display: activeTab === "activity" ? "block" : "none" }}>

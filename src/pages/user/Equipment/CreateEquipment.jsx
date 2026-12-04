@@ -290,8 +290,8 @@ const CreateEquipment = () => {
                     values.capacity.trim(),
                 category: values.category.trim(),
                 checklist_config: cleanedChecklistConfig,
-                stage_id: 25 || null,
-                process_id: 3 || null,
+                stage_id: 68 || null,
+                process_id: 13 || null,
                 initiator_id: loginUserId || null,
                 certificate_attachment: values.certificateAttachment || [],
                 // New review fields

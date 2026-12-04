@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Activity } from "lucide-react";
-import { Form, DatePicker } from "antd";
+import { Form, DatePicker, Select } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import dayjs from "dayjs";
@@ -20,7 +20,7 @@ import "../../../components/common/ProcesStageTabs/Scrollerbar.css";
 import { getProfile } from "../../../services/authApi";
 import { getAllEquipmentData } from "../../../services/usersApi/calibrationApi";
 import { addAddendumPreventiveChild } from "../../../services/usersApi/preventive";
-import { getRecordNumber } from "../../../services/usersApi/workflowCommonApi";
+import { getRecordNumber, getAllDepartments } from "../../../services/usersApi/workflowCommonApi";
 import { formatDateTime } from "../../../utils/date";
 import { addMultipleAttachments } from "../../../components/common/Attachment/attachmentApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
@@ -29,6 +29,9 @@ dayjs.extend(customParseFormat);
 
 const TABS = [
   { id: "general", label: "General Information" },
+  // 👇 NEW: User Department reviews inserted after General (no checklist on create)
+  { id: "user-dept-review-first", label: "Reviewed By (User Department)" },
+  { id: "user-dept-review-second", label: "Reviewed By (User Department)" },
   { id: "engineer-review", label: "HOD / Designee Review" },
   { id: "qa-approval", label: "QA Approval" },
 ];
@@ -91,6 +94,10 @@ const AddendumPreventiveChildCreate = () => {
   const [formInitialValues, setFormInitialValues] = useState({});
   const [formReady, setFormReady] = useState(false);
 
+  // 👇 NEW: departments for the User Department tabs
+  const [departments, setDepartments] = useState([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(false);
+
   // Prefill sources from the parent row
   const rowEquipmentName = rowData?.equipmentInstrumentName || "";
   const rowEquipmentDbId = rowData?.equipmentDbId || "";
@@ -120,6 +127,7 @@ const AddendumPreventiveChildCreate = () => {
     const loadInitialData = async () => {
       setIsLoading(true);
       setEquipmentLoading(true);
+      setDepartmentsLoading(true);
 
       let userName = "";
       let departmentName = "";
@@ -127,13 +135,14 @@ const AddendumPreventiveChildCreate = () => {
       let equipmentValue = "";
 
       try {
-        const [profileRes, recordNumRes, equipmentRes] =
+        const [profileRes, recordNumRes, equipmentRes, deptRes] =
           await Promise.allSettled([
             getProfile(),
             routeProcessId
               ? getRecordNumber(routeProcessId)
               : Promise.resolve(null),
             getAllEquipmentData(),
+            getAllDepartments(),
           ]);
 
         if (!isMounted) return;
@@ -182,6 +191,16 @@ const AddendumPreventiveChildCreate = () => {
           setEquipmentMap(map);
         } else if (equipmentRes.status === "rejected") {
           console.error("Failed to fetch equipment:", equipmentRes.reason);
+        }
+
+        // ✅ Departments — guarded
+        if (
+          deptRes.status === "fulfilled" &&
+          deptRes.value?.data?.data !== undefined
+        ) {
+          setDepartments(extractArray(deptRes.value.data.data));
+        } else if (deptRes.status === "rejected") {
+          console.error("Failed to fetch departments:", deptRes.reason);
         }
 
         // Resolve the equipment name from the parent row. The panel already
@@ -234,6 +253,14 @@ const AddendumPreventiveChildCreate = () => {
           nextPreventiveDate: rowNextDate ? dayjs(rowNextDate) : null,
           remark: rowRemark,
           attachment: [],
+          // 👇 First User Department review
+          userDeptSelectedDeptId: null,
+          userDeptReviewComments: "",
+          userDeptReviewAttachment: [],
+          // 👇 Second User Department review
+          userDeptSecondSelectedDeptId: null,
+          userDeptSecondReviewComments: "",
+          userDeptSecondReviewAttachment: [],
           engineerReviewComments: "",
           engineerReviewAttachment: [],
           qaApprovalComments: "",
@@ -247,6 +274,7 @@ const AddendumPreventiveChildCreate = () => {
 
         setIsLoading(false);
         setEquipmentLoading(false);
+        setDepartmentsLoading(false);
       }
     };
 
@@ -289,25 +317,47 @@ const AddendumPreventiveChildCreate = () => {
     { key: "block", label: "Block", value: values?.block || "" },
     { key: "department", label: "Department", value: values?.department || "" },
     { key: "location", label: "Location", value: values?.location || "" },
-    // {
-    //   key: "previousPreventiveDate",
-    //   label: "Previous Preventive Date",
-    //   value: values?.previousPreventiveDate
-    //     ? dayjs(values.previousPreventiveDate).format("DD/MM/YYYY")
-    //     : "",
-    // },
-    // {
-    //   key: "nextPreventiveDate",
-    //   label: "Next Preventive Date",
-    //   value: values?.nextPreventiveDate
-    //     ? dayjs(values.nextPreventiveDate).format("DD/MM/YYYY")
-    //     : "",
-    // },
     { key: "remark", label: "Remark", value: values?.remark || "" },
     {
       key: "attachment",
       label: "Attachment",
       value: values?.attachment || [],
+    },
+    // 👇 NEW: First User Department review
+    {
+      key: "user_dept_selected_department",
+      label: "Select User Department",
+      value: values?.userDeptSelectedDeptId
+        ? Number(values.userDeptSelectedDeptId)
+        : null,
+    },
+    {
+      key: "user_dept_review_comments",
+      label: "Reviewed By (User Department) Comments",
+      value: values?.userDeptReviewComments || "",
+    },
+    {
+      key: "user_dept_review_attachment",
+      label: "Reviewed By (User Department) Attachment",
+      value: values?.userDeptReviewAttachment || [],
+    },
+    // 👇 NEW: Second User Department review (unique keys)
+    {
+      key: "user_dept_second_selected_department",
+      label: "Select User Department (Second Review)",
+      value: values?.userDeptSecondSelectedDeptId
+        ? Number(values.userDeptSecondSelectedDeptId)
+        : null,
+    },
+    {
+      key: "user_dept_second_review_comments",
+      label: "Reviewed By (User Department) Comments (Second Review)",
+      value: values?.userDeptSecondReviewComments || "",
+    },
+    {
+      key: "user_dept_second_review_attachment",
+      label: "Reviewed By (User Department) Attachment (Second Review)",
+      value: values?.userDeptSecondReviewAttachment || [],
     },
     {
       key: "engineer_review_comments",
@@ -382,8 +432,8 @@ const AddendumPreventiveChildCreate = () => {
       const processData = buildProcessData(values);
 
       const payload = {
-        process_id: Number(routeProcessId) || 13,
-        stage_id: 67,
+        process_id: Number(routeProcessId) || 10,
+        stage_id: 51,
         childType,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),
@@ -510,7 +560,7 @@ const AddendumPreventiveChildCreate = () => {
                     message: "Please enter Short Description",
                   },
                 ]}
-              className="!mb-4 md:col-span-2"
+                className="!mb-4 md:col-span-2"
               >
                 <FormTextArea rows={3} placeholder="Enter short description" />
               </Form.Item>
@@ -551,30 +601,6 @@ const AddendumPreventiveChildCreate = () => {
                 <FormInput placeholder="Location" disabled />
               </Form.Item>
 
-              {/* <Form.Item
-                name="previousPreventiveDate"
-                label="Previous Preventive Date"
-                className="!mb-4"
-              >
-                <DatePicker
-                  className="w-full"
-                  format="DD/MM/YYYY"
-                  placeholder="Select date"
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="nextPreventiveDate"
-                label="Next Preventive Date"
-                className="!mb-4"
-              >
-                <DatePicker
-                  className="w-full"
-                  format="DD/MM/YYYY"
-                  placeholder="Select date"
-                />
-              </Form.Item> */}
-
               <Form.Item
                 name="preventiveFrequency"
                 label="Preventive Frequency"
@@ -587,8 +613,8 @@ const AddendumPreventiveChildCreate = () => {
                     { value: "quarterly", label: "Quarterly" },
                     { value: "half-yearly", label: "Half Yearly" },
                     { value: "yearly", label: "Yearly" },
-                    { value: "two-yearly",   label: "Two Yearly" },   
-                    { value: "five-yearly",  label: "Five Yearly" }
+                    { value: "two-yearly", label: "Two Yearly" },
+                    { value: "five-yearly", label: "Five Yearly" },
                   ]}
                   disabled
                 />
@@ -607,6 +633,102 @@ const AddendumPreventiveChildCreate = () => {
             >
               <FormAttachment disabled />
             </Form.Item>
+          </section>
+        )}
+
+        {/* 👇 NEW: First User Department review */}
+        {activeTab === "user-dept-review-first" && (
+          <section>
+            <SectionHeader title="Reviewed By (User Department)" />
+            <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+              <Form.Item
+                name="userDeptSelectedDeptId"
+                label={
+                  <span className="inline-flex items-center">
+                    Select User Department
+                    <RequiredAsterisk message="Please select a user department." />
+                  </span>
+                }
+                className="!mb-4 md:col-span-2"
+              >
+                <Select
+                  placeholder="Select user department"
+                  loading={departmentsLoading}
+                  options={departments.map((dept) => ({
+                    label: dept.name || "Unnamed Department",
+                    value: dept.id,
+                  }))}
+                  showSearch
+                  optionFilterProp="label"
+                  allowClear={false}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="userDeptReviewComments"
+                label="Comments"
+                className="!mb-4 md:col-span-2"
+              >
+                <FormTextArea rows={5} placeholder="Enter comments..." />
+              </Form.Item>
+
+              <Form.Item
+                name="userDeptReviewAttachment"
+                label="Attachment"
+                valuePropName="value"
+                className="!mb-4 md:col-span-2"
+              >
+                <FormAttachment disabled />
+              </Form.Item>
+            </div>
+          </section>
+        )}
+
+        {/* 👇 NEW: Second User Department review (unique keys) */}
+        {activeTab === "user-dept-review-second" && (
+          <section>
+            <SectionHeader title="Reviewed By (User Department)" />
+            <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+              <Form.Item
+                name="userDeptSecondSelectedDeptId"
+                label={
+                  <span className="inline-flex items-center">
+                    Select User Department
+                    <RequiredAsterisk message="Please select a user department." />
+                  </span>
+                }
+                className="!mb-4 md:col-span-2"
+              >
+                <Select
+                  placeholder="Select user department"
+                  loading={departmentsLoading}
+                  options={departments.map((dept) => ({
+                    label: dept.name || "Unnamed Department",
+                    value: dept.id,
+                  }))}
+                  showSearch
+                  optionFilterProp="label"
+                  allowClear={false}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="userDeptSecondReviewComments"
+                label="Comments"
+                className="!mb-4 md:col-span-2"
+              >
+                <FormTextArea rows={5} placeholder="Enter comments..." />
+              </Form.Item>
+
+              <Form.Item
+                name="userDeptSecondReviewAttachment"
+                label="Attachment"
+                valuePropName="value"
+                className="!mb-4 md:col-span-2"
+              >
+                <FormAttachment disabled />
+              </Form.Item>
+            </div>
           </section>
         )}
 

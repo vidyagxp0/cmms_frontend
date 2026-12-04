@@ -368,7 +368,7 @@ const PreventivePlannerCreate = () => {
 
       const payload = {
         process_id: Number(processId),
-        stage_id: 7,
+        stage_id: 31,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),
         initiator_name: initiator,

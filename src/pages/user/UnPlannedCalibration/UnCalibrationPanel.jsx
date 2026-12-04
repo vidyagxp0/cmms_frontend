@@ -39,11 +39,11 @@ dayjs.extend(customParseFormat);
 
 // 👇 UPDATED STAGE IDS FOR PROCESS 14
 const TABS = [
-  { id: "general", label: "General Information", stageId: 72 },
-  { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 73 },
-  { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 74 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 75 },
-  { id: "activity", label: "Activity Log", stageId: 76 },
+  { id: "general", label: "General Information", stageId: 23 },
+  // { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 73 },
+  // { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 74 },
+  // { id: "qa-review", label: "QA Approval Review", stageId: 75 },
+  { id: "activity", label: "Activity Log", stageId: 24 },
 ];
 
 const getProcessValue = (processData = [], key) => {
@@ -209,11 +209,11 @@ const UnCreateCalibrationPanel = () => {
 
   // 👇 UPDATED EDITABILITY CHECKS FOR STAGES 71 - 76
   const isStageEditable = (stageId) => Number(activeStageId) === Number(stageId) && canPerformActivity === true && permissionsLoading === false;
-  const isGeneralEditable = isStageEditable(72);
-  const isHodEditable = isStageEditable(73);
-  const isUserDeptEditable = isStageEditable(74);
-  const isQaReviewEditable = isStageEditable(75);
-  const canCreateChild = Number(activeStageId) === 76 && userRoles.some((role) => String(role).toLowerCase() === "executor");
+  const isGeneralEditable = isStageEditable(23);
+  // const isHodEditable = isStageEditable(73);
+  // const isUserDeptEditable = isStageEditable(74);
+  // const isQaReviewEditable = isStageEditable(75);
+  const canCreateChild = Number(activeStageId) === 24 && userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -622,8 +622,8 @@ const UnCreateCalibrationPanel = () => {
       equipmentInstrumentName: eq?.instrument_name || selected || "",
     };
 
-    navigate(`/user/unplanned-calibration-management-create/${15}/${recordId}`, {
-      state: { rowData: childRowData, shortDescription: shortDesc, processId: 15, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
+    navigate(`/user/unplanned-calibration-management-create/${6}/${recordId}`, {
+      state: { rowData: childRowData, shortDescription: shortDesc, processId: 6, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
     });
   };
 
@@ -1013,7 +1013,7 @@ const handleSaveAndExit = async () => {
           </Form.Item>
         </section>
 
-        <section style={{ display: activeTab === "hod" ? "block" : "none" }}>
+        {/* <section style={{ display: activeTab === "hod" ? "block" : "none" }}>
           <SectionHeader title="HOD / DESIGNEE REVIEW (ENGINEERING DEPT)" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <Form.Item
@@ -1043,16 +1043,16 @@ const handleSaveAndExit = async () => {
               />
             </Form.Item>
           </div>
-        </section>
+        </section> */}
 
         {/* =====================================================
             USER DEPT REVIEW — 👇 NEW: Select User Department
         ===================================================== */}
-        <section style={{ display: activeTab === "user-dept-review" ? "block" : "none" }}>
+        {/* <section style={{ display: activeTab === "user-dept-review" ? "block" : "none" }}>
           <SectionHeader title="USER DEPT REVIEW (USER DEPT)" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             {/* 👇 NEW: Select User Department before Comments */}
-            <Form.Item
+            {/* <Form.Item
               name="userDeptSelectedDeptId"
               label={
                 <span className="inline-flex items-center">
@@ -1074,8 +1074,8 @@ const handleSaveAndExit = async () => {
                 allowClear={false}
                 disabled={!isUserDeptEditable}
               />
-            </Form.Item>
-            <Form.Item
+            </Form.Item> */}
+            {/* <Form.Item
             name="userDeptReviewComments"
             label={
               <span className="inline-flex items-center">
@@ -1102,9 +1102,9 @@ const handleSaveAndExit = async () => {
               />
             </Form.Item>
           </div>
-        </section>
+        </section> */} 
 
-        <section style={{ display: activeTab === "qa-review" ? "block" : "none" }}>
+        {/* <section style={{ display: activeTab === "qa-review" ? "block" : "none" }}>
           <SectionHeader title="QA REVIEW" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <Form.Item
@@ -1134,7 +1134,7 @@ const handleSaveAndExit = async () => {
               />
             </Form.Item>
           </div>
-        </section>
+        </section> */}
 
         <section style={{ display: activeTab === "activity" ? "block" : "none" }}>
           <SectionHeader title="ACTIVITY LOG" />

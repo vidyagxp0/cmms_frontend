@@ -622,8 +622,8 @@ const CreateCalibrationPanel = () => {
   const handleViewChild = (rowIndex, rowData) => {
     const shortDesc = form.getFieldValue("shortDescription") || "";
     const rowId = rowIndex + 1;
-    navigate(`/user/calibration-management-create/${5}/${recordId}`, {
-      state: { rowData: { ...rowData, equipmentInstrumentName: equipmentMapRef.current[rowData.equipmentInstrumentName]?.instrument_name || rowData.equipmentInstrumentName }, shortDescription: shortDesc, processId: 5, parentId: recordId, rowId, childType: "calibration-child" },
+    navigate(`/user/calibration-management-create/${2}/${recordId}`, {
+      state: { rowData: { ...rowData, equipmentInstrumentName: equipmentMapRef.current[rowData.equipmentInstrumentName]?.instrument_name || rowData.equipmentInstrumentName }, shortDescription: shortDesc, processId: 2, parentId: recordId, rowId, childType: "calibration-child" },
     });
   };
   const handleSave = async () => {

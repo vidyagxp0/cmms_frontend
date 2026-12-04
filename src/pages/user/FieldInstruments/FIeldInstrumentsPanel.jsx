@@ -51,13 +51,13 @@ import {
 /* ───────────────────────── Tabs config ───────────────────────── */
 
 const TABS = [
-  { id: "instrument",   label: "Field Instrument Information",              stageId: 30 },
-  { id: "hod",          label: "HOD / Designee Review ",  stageId: 31 },
-  { id: "qa-review",    label: "QA Approval Review",                        stageId: 32 },
-  { id: "activity",     label: "Activity Log",                              stageId: 33 },
+  { id: "instrument",   label: "Field Instrument Information",              stageId: 73 },
+  { id: "hod",          label: "HOD / Designee Review ",  stageId: 74 },
+  { id: "qa-review",    label: "QA Approval Review",                        stageId: 75 },
+  { id: "activity",     label: "Activity Log",                              stageId: 76 },
 ];
 
-const FIELD_INSTRUMENT_PROCESS_ID = 6;
+const FIELD_INSTRUMENT_PROCESS_ID = 14;
 
 const EMPTY_CHECKLIST = {
   checklist_name: "",
@@ -305,9 +305,9 @@ const FIeldInstrumentsPanel = () => {
     permissionsLoading === false;
 
   // If imported, bypass stage checks and allow editing
-  const isInstrumentEditable   = isImported || isStageEditable(30);
-  const isHodEditable          = isImported || isStageEditable(31);
-  const isQaReviewEditable     = isImported || isStageEditable(32);
+  const isInstrumentEditable   = isImported || isStageEditable(73);
+  const isHodEditable          = isImported || isStageEditable(74);
+  const isQaReviewEditable     = isImported || isStageEditable(75);
 
   /* ───────── Profile ───────── */
   useEffect(() => {
@@ -824,7 +824,7 @@ const FIeldInstrumentsPanel = () => {
             stages={workflowStages}
             activeStageId={activeStageId}
             loading={workflowLoading}
-            cancelledStageId={34}
+            cancelledStageId={77}
           />
 
           <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">

@@ -26,7 +26,8 @@ import AddendumPreventivePlannerGrid from "./AddendumPreventivePlannerGrid";
 const TABS = [
   { id: "general", label: "General Information" },
   { id: "hod", label: "HOD / Designee Review" },
-  // { id: "user-dept-review", label: "QA Review" },
+  // 👇 NEW: User Department review tab (after HOD)
+  { id: "user-dept-review", label: "Reviewed By (User Department)" },
   { id: "qa-review", label: "QA Approval Review" },
 ];
 
@@ -96,14 +97,22 @@ const buildAddendumPreventiveProcessData = (values, systemFields) => [
     label: "HOD / Designee Review Attachment",
     value: values?.hodReviewAttachment || [],
   },
+  // 👇 NEW: User Department review keys
+  {
+    key: "user_dept_selected_department",
+    label: "Select User Department",
+    value: values?.userDeptSelectedDeptId
+      ? Number(values.userDeptSelectedDeptId)
+      : null,
+  },
   {
     key: "user_dept_review_comments",
-    label: "User Dept Review Comments",
+    label: "Review By User Department Comments",
     value: values?.userDeptReviewComments || "",
   },
   {
     key: "user_dept_review_attachment",
-    label: "User Dept Review Attachment",
+    label: "Review By User Department Attachment",
     value: values?.userDeptReviewAttachment || [],
   },
   {
@@ -214,6 +223,11 @@ const AddendumPreventivePlannerCreate = () => {
           block: undefined,
           instrumentType: undefined,
           selectedDeptId: undefined,
+
+          // 👇 NEW: initial values for the User Department tab
+          userDeptSelectedDeptId: undefined,
+          userDeptReviewComments: "",
+          userDeptReviewAttachment: [],
         });
 
         if (equipmentRes.status === "fulfilled" && equipmentRes.value?.data?.data) {
@@ -329,7 +343,7 @@ const AddendumPreventivePlannerCreate = () => {
 
       const payload = {
         process_id: Number(processId),
-        stage_id: 57,
+        stage_id: 45,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),
         initiator_name: initiator,
@@ -586,11 +600,35 @@ const AddendumPreventivePlannerCreate = () => {
           </section>
         )}
 
+        {/* 👇 NEW: User Department review tab */}
         {activeTab === "user-dept-review" && (
           <section>
-            <SectionHeader title="QA REVIEW" />
+            <SectionHeader title="Reviewed By (User Department)" />
 
             <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+              <Form.Item
+                name="userDeptSelectedDeptId"
+                label={
+                  <span className="inline-flex items-center">
+                    Select User Department
+                    <RequiredAsterisk message="Please select a user department." />
+                  </span>
+                }
+                className="!mb-4 md:col-span-2"
+              >
+                <Select
+                  placeholder="Select user department"
+                  loading={departmentsLoading}
+                  options={departments.map((dept) => ({
+                    label: dept.name || "Unnamed Department",
+                    value: dept.id,
+                  }))}
+                  showSearch
+                  optionFilterProp="label"
+                  allowClear={false}
+                />
+              </Form.Item>
+
               <Form.Item
                 name="userDeptReviewComments"
                 label="Comments"

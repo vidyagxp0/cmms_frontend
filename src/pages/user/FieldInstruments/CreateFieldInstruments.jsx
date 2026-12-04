@@ -325,8 +325,8 @@ const CreateFieldInstruments = () => {
                     values.capacity.trim(),
                 category: values.category.trim(),
                 checklist_config: cleanedChecklistConfig,
-                stage_id: 30 || null,
-                process_id: 6 || null,
+                stage_id: 73 || null,
+                process_id: 14 || null,
                 initiator_id: loginUserId || null, 
 
                 /* Review fields */

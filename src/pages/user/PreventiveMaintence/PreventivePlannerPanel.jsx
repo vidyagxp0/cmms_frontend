@@ -53,11 +53,11 @@ const MONTHS = [
 ];
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 7 },
-  { id: "hod", label: "HOD / Designee Review", stageId: 8 },
-  { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 9 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 10 },
-  { id: "activity", label: "Activity Log", stageId: 11 },
+  { id: "general", label: "General Information", stageId: 31 },
+  { id: "hod", label: "HOD / Designee Review", stageId: 32 },
+  { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 33 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 34 },
+  { id: "activity", label: "Activity Log", stageId: 35 },
 ];
 
 const REQUIRED_FIELDS = [
@@ -283,7 +283,7 @@ const PreventivePlannerPanel = () => {
   const autoPopulateDoneRef = useRef(false);
 
   const canCreateChild =
-    Number(activeStageId) === 11 &&
+    Number(activeStageId) === 35 &&
     userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
@@ -295,10 +295,10 @@ const PreventivePlannerPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(7);
-  const isHodEditable = isStageEditable(8);
-  const isUserDeptEditable = isStageEditable(9);
-  const isQaReviewEditable = isStageEditable(10);
+  const isGeneralEditable = isStageEditable(31);
+  const isHodEditable = isStageEditable(32);
+  const isUserDeptEditable = isStageEditable(33);
+  const isQaReviewEditable = isStageEditable(34);
 
   const tryAutoPopulateOnInitial = useCallback(() => {
     if (autoPopulateDoneRef.current) return;
@@ -750,11 +750,11 @@ const PreventivePlannerPanel = () => {
     selectedDeptObj?.dept_name ||
     "";
 
-    navigate(`/user/preventive-maintenance-create/${4}/${recordId}`, {
+    navigate(`/user/preventive-maintenance-create/${8}/${recordId}`, {
       state: {
         rowData,
         shortDescription: shortDesc,
-        processId: 4,
+        processId: 8,
         parentId: recordId,
         preventiveFrequency: label,
         preventiveFrequencyCode: code,
@@ -951,7 +951,7 @@ const handleSaveAndExit = async () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={12}
+          cancelledStageId={36}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">

@@ -16,11 +16,15 @@ import FormAttachment from "../../../components/common/Attachment/FormAttachment
 import FloatingActionButtons from "../../../components/ui/FloatingActionButtons";
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import "../../../components/common/ProcesStageTabs/Scrollerbar.css";
+import ChecklistInput from "../../../components/common/ChecklistInput/ChecklistInput";
 
 import { getProfile } from "../../../services/authApi";
 import { getAllEquipmentData } from "../../../services/usersApi/calibrationApi";
-import { addUnPreventiveMaintence } from "../../../services/usersApi/preventive";
-import { getRecordNumber, getAllDepartments } from "../../../services/usersApi/workflowCommonApi";
+import {
+  addUnPreventiveMaintence,
+  getUnEquipmentMasterChecklist,
+} from "../../../services/usersApi/preventive";
+import { getRecordNumber } from "../../../services/usersApi/workflowCommonApi";
 import { formatDateTime } from "../../../utils/date";
 import { addMultipleAttachments } from "../../../components/common/Attachment/attachmentApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
@@ -29,9 +33,10 @@ import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChange
 
 dayjs.extend(customParseFormat);
 
+// 👇 UPDATED: User Department removed, Checklist tab added after General
 const TABS = [
   { id: "general", label: "General Information" },
-  { id: "user-dept-review", label: "Reviewed By (User Department)" },
+  { id: "checklist", label: "Checklist" },
   { id: "engineer-review", label: "Reviewed By (Engineering Department)" },
   { id: "qa-approval", label: "QA Approval" },
 ];
@@ -48,6 +53,13 @@ const QA_REMARK_OPTIONS = [
   { value: "If Any", label: "If Any" },
 ];
 
+const SELECTION_TYPES = [
+  "single_select",
+  "multi_select",
+  "single_select_checkbox",
+  "multi_select_checkbox",
+];
+
 /** Safe array coercion helper. */
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
@@ -62,6 +74,117 @@ const extractArray = (raw) => {
     console.warn("Unexpected array response shape:", raw);
   }
   return [];
+};
+
+/* 👇 Normalization to send the exact frequency string to the checklist API */
+const getNormalizedFrequency = (value) => {
+  if (!value) return "";
+  const v = String(value).toLowerCase().trim();
+  if (v === "m" || v === "monthly") return "monthly";
+  if (v === "q" || v === "quarterly") return "quarterly";
+  if (v === "h" || v === "half-yearly" || v === "half yearly") return "half-yearly";
+  if (v === "y" || v === "yearly") return "yearly";
+  if (v === "two-yearly" || v === "two yearly") return "two-yearly";
+  if (v === "five-yearly" || v === "five yearly") return "five-yearly";
+  return v;
+};
+
+/* 👇 Convert ChecklistInput answers into the API payload shape */
+const buildChecklistPayload = (structure, answers) => {
+  if (!structure) {
+    return {
+      checklist_name: "",
+      include_serial_number: false,
+      questions: [],
+      notes: { heading: "", include_serial_number: true, items: [] },
+    };
+  }
+
+  const {
+    checklist_name = "",
+    include_serial_number = false,
+    question_columns = [],
+    data_columns = [],
+    questions = [],
+    notes = null,
+  } = structure;
+
+  const getCell = (question, columnId) =>
+    question.data_cells?.[columnId] ??
+    question.data_cells?.[String(columnId)] ??
+    null;
+
+  const getColumnName = (columnId) => {
+    const col = data_columns.find(
+      (c) => c.id === columnId || String(c.id) === String(columnId)
+    );
+    return col?.column_header || "";
+  };
+
+  const resolveOptionValue = (question, columnId, rawValue) => {
+    const cell = getCell(question, columnId);
+    const options = cell?.options || [];
+    const toLabel = (id) => {
+      const opt = options.find((o) => o.id === id);
+      return opt ? opt.value : id;
+    };
+    if (Array.isArray(rawValue)) return rawValue.map(toLabel);
+    return toLabel(rawValue);
+  };
+
+  return {
+    checklist_name,
+    include_serial_number,
+    questions: questions.map((question) => {
+      const questionObj = {};
+      question_columns.forEach((col) => {
+        const v =
+          question.values?.[col.id] ?? question.values?.[String(col.id)];
+        if (v !== undefined && v !== null && v !== "") {
+          questionObj[col.id] = v;
+        }
+      });
+
+      const qAnswers = answers?.[question.id] || {};
+
+      const values = Object.entries(qAnswers)
+        .filter(([, v]) => {
+          if (v === undefined || v === null || v === "") return false;
+          if (Array.isArray(v) && v.length === 0) return false;
+          return true;
+        })
+        .map(([columnId, rawValue]) => {
+          const cell = getCell(question, columnId);
+          const fieldType = cell?.field_type;
+          const value = SELECTION_TYPES.includes(fieldType)
+            ? resolveOptionValue(question, columnId, rawValue)
+            : rawValue;
+
+          return {
+            column_id: Number(columnId),
+            column_name: getColumnName(columnId),
+            value,
+          };
+        });
+
+      return {
+        question_id: question.id,
+        question: questionObj,
+        values,
+      };
+    }),
+
+    notes: {
+      heading: notes?.heading?.trim() || "",
+      include_serial_number: notes?.include_serial_number !== false,
+      items: (notes?.items || [])
+        .filter((it) => (it?.value || "").trim())
+        .map((it, idx) => ({
+          id: idx + 1,
+          value: it.value.trim(),
+        })),
+    },
+  };
 };
 
 const UnPreventiveMaintenanceCreate = () => {
@@ -81,7 +204,7 @@ const UnPreventiveMaintenanceCreate = () => {
     parentDepartmentName = "",
   } = state;
 
-  console.log("PreventiveMaintenanceCreate state:", state);
+  console.log("UnPreventiveMaintenanceCreate state:", state);
 
   const routeProcessId = params.processId || stateProcessId || null;
   const routeParentId =
@@ -105,16 +228,16 @@ const UnPreventiveMaintenanceCreate = () => {
   const [formInitialValues, setFormInitialValues] = useState({});
   const [formReady, setFormReady] = useState(false);
 
-  // Departments
-  const [departments, setDepartments] = useState([]);
-  const [departmentsLoading, setDepartmentsLoading] = useState(false);
+  // 👇 NEW: checklist state
+  const [checklistData, setChecklistData] = useState(null);
+  const [checklistAnswers, setChecklistAnswers] = useState({});
+  const [checklistLoading, setChecklistLoading] = useState(false);
 
   const [isDirty, setIsDirty] = useState(false);
   const allowDirtyTrackingRef = useRef(false);
 
   const { showModal, setShowModal, confirmLeave, cancelLeave } =
     useUnsavedChanges(isDirty);
-
 
   // Prefill sources from the parent row
   const rowEquipmentName = rowData?.equipmentInstrumentName || "";
@@ -139,24 +262,61 @@ const UnPreventiveMaintenanceCreate = () => {
     }
   }, [isLoading, formReady, formInitialValues, form]);
 
+  // 👇 NEW: Fetch checklist master when the Checklist tab is opened
+  useEffect(() => {
+    if (activeTab !== "checklist") return;
+
+    if (!rowEquipmentDbId || !passedFrequency) {
+      setChecklistData(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchChecklist = async () => {
+      try {
+        setChecklistLoading(true);
+        const normalized = getNormalizedFrequency(passedFrequency);
+        const response = await getUnEquipmentMasterChecklist(
+          rowEquipmentDbId,
+          normalized
+        );
+        if (cancelled) return;
+        setChecklistData(response?.data?.data || null);
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Failed to fetch checklist:", error);
+        toast.error(
+          error?.response?.data?.message || "Failed to load checklist."
+        );
+        setChecklistData(null);
+      } finally {
+        if (!cancelled) setChecklistLoading(false);
+      }
+    };
+
+    fetchChecklist();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, rowEquipmentDbId, passedFrequency]);
+
   useEffect(() => {
     let isMounted = true;
 
     const loadInitialData = async () => {
       setIsLoading(true);
       setEquipmentLoading(true);
-      setDepartmentsLoading(true);
       allowDirtyTrackingRef.current = false;
 
       try {
-        const [profileRes, recordNumRes, equipmentRes, deptRes] =
+        const [profileRes, recordNumRes, equipmentRes] =
           await Promise.allSettled([
             getProfile(),
             routeProcessId
               ? getRecordNumber(routeProcessId)
               : Promise.resolve(null),
             getAllEquipmentData(),
-            getAllDepartments(),
           ]);
 
         if (!isMounted) return;
@@ -235,16 +395,6 @@ const UnPreventiveMaintenanceCreate = () => {
         setEquipmentOptions(options);
         setEquipmentMap(map);
 
-        // ✅ Departments — guarded
-        if (
-          deptRes.status === "fulfilled" &&
-          deptRes.value?.data?.data !== undefined
-        ) {
-          setDepartments(extractArray(deptRes.value.data.data));
-        } else if (deptRes.status === "rejected") {
-          console.error("Failed to fetch departments:", deptRes.reason);
-        }
-
         // ✅ Build values ONCE, then hand to state + form
         const values = {
           recordNumber: generatedRecordNumber,
@@ -257,16 +407,13 @@ const UnPreventiveMaintenanceCreate = () => {
             rowEquipmentCode ||
             map[equipmentValue]?.instrument_id_no ||
             "",
-          block: rowBlock || parentDepartmentName,          
+          block: rowBlock || parentDepartmentName,
           department: rowDepartment || parentDepartmentName,
           location: rowLocation,
           previousPreventiveDate: rowPrevDate ? dayjs(rowPrevDate) : null,
           nextPreventiveDate: rowNextDate ? dayjs(rowNextDate) : null,
           remark: rowRemark,
           attachment: [],
-          userDeptSelectedDeptId: null,
-          userDeptReviewComments: "",
-          userDeptReviewAttachment: [],
           engineerReviewComments: "",
           engineerReviewAttachment: [],
           qaRemark: "",
@@ -284,7 +431,6 @@ const UnPreventiveMaintenanceCreate = () => {
         if (isMounted) {
           setIsLoading(false);
           setEquipmentLoading(false);
-          setDepartmentsLoading(false);
           allowDirtyTrackingRef.current = true;
         }
       }
@@ -341,23 +487,6 @@ const UnPreventiveMaintenanceCreate = () => {
       value: values?.attachment || [],
     },
     {
-      key: "user_dept_selected_department",
-      label: "Select User Department",
-      value: values?.userDeptSelectedDeptId
-        ? Number(values.userDeptSelectedDeptId)
-        : null,
-    },
-    {
-      key: "user-dept-review_comments",
-      label: "Reviewed By (User Department) Comments",
-      value: values?.userDeptReviewComments || "",
-    },
-    {
-      key: "user-dept-review_attachment",
-      label: "Reviewed By (User Department) Attachment",
-      value: values?.userDeptReviewAttachment || [],
-    },
-    {
       key: "engineer_review_comments",
       label: "Reviewed By (Engineering Department) Comments",
       value: values?.engineerReviewComments || "",
@@ -367,7 +496,7 @@ const UnPreventiveMaintenanceCreate = () => {
       label: "Reviewed By (Engineering Department) Attachment",
       value: values?.engineerReviewAttachment || [],
     },
-      {
+    {
       key: "qa_approval_remark",
       label: "QA Approval Remark",
       value: values?.qaRemark || "",
@@ -398,12 +527,17 @@ const UnPreventiveMaintenanceCreate = () => {
     });
   };
 
+  // 👇 UPDATED: allow navigating away from General once required fields are filled
   const handleTabChange = (tabId) => {
-    if (tabId !== "general") {
+    if (tabId === "general") {
+      setActiveTab(tabId);
+      return;
+    }
+    const missingFields = validateCalibrationForm(form);
+    if (missingFields.length > 0) {
       toast.warning(
-        "Please complete all mandatory fields in General Information and save the record before accessing the other tabs."
+        "Please complete all mandatory fields in General Information before accessing other tabs."
       );
-      setActiveTab("general");
       return;
     }
     setActiveTab(tabId);
@@ -433,10 +567,15 @@ const UnPreventiveMaintenanceCreate = () => {
       setIsSaving(true);
 
       const processData = buildProcessData(values);
+      // 👇 NEW: include checklist in the payload
+      const checklistPayload = buildChecklistPayload(
+        checklistData,
+        checklistAnswers
+      );
 
       const payload = {
         process_id: Number(routeProcessId),
-        stage_id: 89,
+        stage_id: 62,
         childType,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),
@@ -447,7 +586,7 @@ const UnPreventiveMaintenanceCreate = () => {
         is_child: 1,
         process_data: processData,
         gridData: [],
-        checklistData: [],
+        checklistData: checklistPayload,
         equipment_id: rowEquipmentDbId ? Number(rowEquipmentDbId) : null,
         frequency: passedFrequency || "",
       };
@@ -481,52 +620,50 @@ const UnPreventiveMaintenanceCreate = () => {
   const handleCancel = () => {
     if (isSaving) return;
     if (isDirty) {
-    setShowModal(true);
-    return;
-  }
+      setShowModal(true);
+      return;
+    }
     form.resetFields();
     navigate(-1);
   };
 
-const handleLeaveWithoutSaving = () => {
-  setIsDirty(false);
-  confirmLeave();
-  form.resetFields();
-  navigate("/user/preventive-maintenance-dashboard", { replace: true });
-};
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    form.resetFields();
+    navigate("/user/preventive-maintenance-dashboard", { replace: true });
+  };
 
-const handleSaveAndExit = async () => {
-  if (isSaving) return;
-  setShowModal(false);
+  const handleSaveAndExit = async () => {
+    if (isSaving) return;
+    setShowModal(false);
 
-  // Use the local validator (not validatePreventivePlannerForm)
-  const missingFields = validateCalibrationForm(form);
-  if (missingFields.length > 0) {
-    const names = missingFields.map((f) => f.label).join(", ");
-    toast.error(`Required fields missing: ${names}`);
-    form.setFields(
-      missingFields.map((f) => ({
-        name: f.name,
-        errors: [`${f.label} is required`],
-      }))
-    );
-    setActiveTab("general");
-    return;
-  }
-
-  try {
-    const values = await form.validateFields();
-    const ok = await handleSubmit(values);
-    if (ok === true) {
-      confirmLeave();
-      // handleSubmit already navigated; this is belt-and-braces
-      navigate("/user/preventive-maintenance-dashboard", { replace: true });
+    const missingFields = validateCalibrationForm(form);
+    if (missingFields.length > 0) {
+      const names = missingFields.map((f) => f.label).join(", ");
+      toast.error(`Required fields missing: ${names}`);
+      form.setFields(
+        missingFields.map((f) => ({
+          name: f.name,
+          errors: [`${f.label} is required`],
+        }))
+      );
+      setActiveTab("general");
+      return;
     }
-  } catch (err) {
-    const firstError = err?.errorFields?.[0]?.errors?.[0];
-    if (firstError) toast.error(firstError);
-  }
-};
+
+    try {
+      const values = await form.validateFields();
+      const ok = await handleSubmit(values);
+      if (ok === true) {
+        confirmLeave();
+        navigate("/user/preventive-maintenance-dashboard", { replace: true });
+      }
+    } catch (err) {
+      const firstError = err?.errorFields?.[0]?.errors?.[0];
+      if (firstError) toast.error(firstError);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -581,8 +718,8 @@ const handleSaveAndExit = async () => {
         onFinish={handleSubmit}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
         onValuesChange={() => {
-        if (allowDirtyTrackingRef.current) setIsDirty(true);
-      }}
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
       >
         {activeTab === "general" && (
           <section>
@@ -691,49 +828,31 @@ const handleSaveAndExit = async () => {
           </section>
         )}
 
-        {activeTab === "user-dept-review" && (
+        {/* 👇 NEW: Checklist tab */}
+        {activeTab === "checklist" && (
           <section>
-            <SectionHeader title="Reviewed By (User Department)" />
-            <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-              <Form.Item
-                name="userDeptSelectedDeptId"
-                label={
-                  <span className="inline-flex items-center">
-                    Select User Department
-                    <RequiredAsterisk message="Please select a user department." />
-                  </span>
-                }
-                className="!mb-4 md:col-span-2"
-              >
-                <Select
-                  placeholder="Select user department"
-                  loading={departmentsLoading}
-                  options={departments.map((dept) => ({
-                    label: dept.name || "Unnamed Department",
-                    value: dept.id,
-                  }))}
-                  showSearch
-                  optionFilterProp="label"
-                  allowClear={false}
+            <SectionHeader title="CHECKLIST" />
+            <div className="mt-5">
+              {checklistLoading ? (
+                <Skeleton variant="form" fields={5} />
+              ) : !checklistData ? (
+                <div className="rounded-lg border border-[#DCE3EA] bg-white p-5 text-center text-sm text-slate-500">
+                  {!rowEquipmentDbId
+                    ? "No equipment associated with this record."
+                    : !passedFrequency
+                    ? "No frequency was found on this record."
+                    : "No checklist found for this equipment and frequency."}
+                </div>
+              ) : (
+                <ChecklistInput
+                  data={checklistData}
+                  value={checklistAnswers}
+                  onChange={(answers) => {
+                    setChecklistAnswers(answers);
+                    if (allowDirtyTrackingRef.current) setIsDirty(true);
+                  }}
                 />
-              </Form.Item>
-
-              <Form.Item
-                name="userDeptReviewComments"
-                label="Comments"
-                className="!mb-4 md:col-span-2"
-              >
-                <FormTextArea rows={5} placeholder="Enter comments..." />
-              </Form.Item>
-
-              <Form.Item
-                name="userDeptReviewAttachment"
-                label="Attachment"
-                valuePropName="value"
-                className="!mb-4 md:col-span-2"
-              >
-                <FormAttachment disabled />
-              </Form.Item>
+              )}
             </div>
           </section>
         )}
@@ -766,7 +885,6 @@ const handleSaveAndExit = async () => {
           <section>
             <SectionHeader title="QA APPROVAL" />
             <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-              {/* 👇 NEW: Remark dropdown before Comments */}
               <Form.Item
                 name="qaRemark"
                 label={
@@ -803,8 +921,6 @@ const handleSaveAndExit = async () => {
             </div>
           </section>
         )}
-
-        
       </Form>
 
       <FloatingActionButtons
@@ -815,7 +931,7 @@ const handleSaveAndExit = async () => {
         cancelLabel="Cancel"
       />
 
-        <UnsavedChangesModal
+      <UnsavedChangesModal
         open={showModal}
         isSaving={isSaving}
         onStay={cancelLeave}

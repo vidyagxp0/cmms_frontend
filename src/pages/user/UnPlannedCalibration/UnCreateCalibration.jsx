@@ -39,8 +39,8 @@ import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChange
 
 const TABS = [
     { id: "general", label: "General Information" },
-    { id: "hod", label: "HOD / Designee Review (Engineering Dept)" },
-    { id: "user-dept-review", label: "User Department Review (User Dept)" },
+    // { id: "hod", label: "HOD / Designee Review (Engineering Dept)" },
+    // { id: "user-dept-review", label: "User Department Review (User Dept)" },
     { id: "qa-review", label: "QA Approval Review" },
 ];
 
@@ -349,7 +349,7 @@ const UnCreateCalibration = () => {
 
             const payload = {
                 process_id: Number(processId),
-                stage_id: 72,
+                stage_id: 23,
                 department_id: departmentId,
                 initiator_id: initiatorId,
                 initiator_name: initiator,
@@ -586,7 +586,7 @@ const UnCreateCalibration = () => {
                     </>
                 )}
 
-                {activeTab === "hod" && (
+                {/* {activeTab === "hod" && (
                     <section className="overflow-hidden bg-transparent shadow-none">
                         <SectionHeader title="HOD / DESIGNEE REVIEW (ENGINEERING DEPT)" />
 
@@ -608,18 +608,18 @@ const UnCreateCalibration = () => {
                             </Form.Item>
                         </div>
                     </section>
-                )}
+                )} */}
 
                 {/* =====================================================
                     USER DEPARTMENT REVIEW — 👇 NEW: Select User Department
                 ===================================================== */}
-                {activeTab === "user-dept-review" && (
+                {/* {activeTab === "user-dept-review" && (
                     <section className="overflow-hidden bg-transparent shadow-none">
                         <SectionHeader title="USER DEPARTMENT REVIEW (USER DEPT)" />
 
                         <div className="px-1 pb-1 pt-4">
                             {/* 👇 NEW: Select User Department before Comments */}
-                            <Form.Item
+                            {/* <Form.Item
                                 name="userDeptSelectedDeptId"
                                 label={
                                     <span className="inline-flex items-center">
@@ -659,9 +659,9 @@ const UnCreateCalibration = () => {
                             </Form.Item>
                         </div>
                     </section>
-                )}
+                )} */}
 
-                {activeTab === "qa-review" && (
+                {/* {activeTab === "qa-review" && (
                     <section className="overflow-hidden bg-transparent shadow-none">
                         <SectionHeader title="QA APPROVAL REVIEW" />
 
@@ -683,7 +683,7 @@ const UnCreateCalibration = () => {
                             </Form.Item>
                         </div>
                     </section>
-                )}
+                )} */}
             </Form>
 
             <FloatingActionButtons

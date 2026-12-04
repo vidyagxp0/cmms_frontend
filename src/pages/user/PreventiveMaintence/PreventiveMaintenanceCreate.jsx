@@ -33,6 +33,7 @@ const TABS = [
   { id: "general", label: "General Information" },
   { id: "user-dept-review", label: "Reviewed By (User Department)" },
   { id: "engineer-review", label: "Reviewed By (Engineering Department)" },
+  { id: "user-dept-review-second", label: "Reviewed By (User Department)" },
   { id: "qa-approval", label: "QA Approval" },
 ];
 
@@ -257,7 +258,7 @@ const PreventiveMaintenanceCreate = () => {
             rowEquipmentCode ||
             map[equipmentValue]?.instrument_id_no ||
             "",
-          block: rowBlock || parentDepartmentName,          
+          block: rowBlock || parentDepartmentName,
           department: rowDepartment || parentDepartmentName,
           location: rowLocation,
           previousPreventiveDate: rowPrevDate ? dayjs(rowPrevDate) : null,
@@ -267,6 +268,10 @@ const PreventiveMaintenanceCreate = () => {
           userDeptSelectedDeptId: null,
           userDeptReviewComments: "",
           userDeptReviewAttachment: [],
+          // 👇 NEW second user-dept review (unique keys)
+          userDeptSecondSelectedDeptId: null,
+          userDeptSecondReviewComments: "",
+          userDeptSecondReviewAttachment: [],
           engineerReviewComments: "",
           engineerReviewAttachment: [],
           qaRemark: "",
@@ -357,6 +362,24 @@ const PreventiveMaintenanceCreate = () => {
       label: "Reviewed By (User Department) Attachment",
       value: values?.userDeptReviewAttachment || [],
     },
+    // 👇 NEW second user-dept review keys
+    {
+      key: "user_dept_second_selected_department",
+      label: "Select User Department (Second Review)",
+      value: values?.userDeptSecondSelectedDeptId
+        ? Number(values.userDeptSecondSelectedDeptId)
+        : null,
+    },
+    {
+      key: "user_dept_second_review_comments",
+      label: "Reviewed By (User Department) Comments (Second Review)",
+      value: values?.userDeptSecondReviewComments || "",
+    },
+    {
+      key: "user_dept_second_review_attachment",
+      label: "Reviewed By (User Department) Attachment (Second Review)",
+      value: values?.userDeptSecondReviewAttachment || [],
+    },
     {
       key: "engineer_review_comments",
       label: "Reviewed By (Engineering Department) Comments",
@@ -367,7 +390,7 @@ const PreventiveMaintenanceCreate = () => {
       label: "Reviewed By (Engineering Department) Attachment",
       value: values?.engineerReviewAttachment || [],
     },
-      {
+    {
       key: "qa_approval_remark",
       label: "QA Approval Remark",
       value: values?.qaRemark || "",
@@ -436,7 +459,7 @@ const PreventiveMaintenanceCreate = () => {
 
       const payload = {
         process_id: Number(routeProcessId),
-        stage_id: 13,
+        stage_id: 37,
         childType,
         department_id: Number(departmentId),
         initiator_id: Number(initiatorId),
@@ -481,52 +504,52 @@ const PreventiveMaintenanceCreate = () => {
   const handleCancel = () => {
     if (isSaving) return;
     if (isDirty) {
-    setShowModal(true);
-    return;
-  }
+      setShowModal(true);
+      return;
+    }
     form.resetFields();
     navigate(-1);
   };
 
-const handleLeaveWithoutSaving = () => {
-  setIsDirty(false);
-  confirmLeave();
-  form.resetFields();
-  navigate("/user/preventive-maintenance-dashboard", { replace: true });
-};
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    form.resetFields();
+    navigate("/user/preventive-maintenance-dashboard", { replace: true });
+  };
 
-const handleSaveAndExit = async () => {
-  if (isSaving) return;
-  setShowModal(false);
+  const handleSaveAndExit = async () => {
+    if (isSaving) return;
+    setShowModal(false);
 
-  // Use the local validator (not validatePreventivePlannerForm)
-  const missingFields = validateCalibrationForm(form);
-  if (missingFields.length > 0) {
-    const names = missingFields.map((f) => f.label).join(", ");
-    toast.error(`Required fields missing: ${names}`);
-    form.setFields(
-      missingFields.map((f) => ({
-        name: f.name,
-        errors: [`${f.label} is required`],
-      }))
-    );
-    setActiveTab("general");
-    return;
-  }
-
-  try {
-    const values = await form.validateFields();
-    const ok = await handleSubmit(values);
-    if (ok === true) {
-      confirmLeave();
-      // handleSubmit already navigated; this is belt-and-braces
-      navigate("/user/preventive-maintenance-dashboard", { replace: true });
+    // Use the local validator (not validatePreventivePlannerForm)
+    const missingFields = validateCalibrationForm(form);
+    if (missingFields.length > 0) {
+      const names = missingFields.map((f) => f.label).join(", ");
+      toast.error(`Required fields missing: ${names}`);
+      form.setFields(
+        missingFields.map((f) => ({
+          name: f.name,
+          errors: [`${f.label} is required`],
+        }))
+      );
+      setActiveTab("general");
+      return;
     }
-  } catch (err) {
-    const firstError = err?.errorFields?.[0]?.errors?.[0];
-    if (firstError) toast.error(firstError);
-  }
-};
+
+    try {
+      const values = await form.validateFields();
+      const ok = await handleSubmit(values);
+      if (ok === true) {
+        confirmLeave();
+        // handleSubmit already navigated; this is belt-and-braces
+        navigate("/user/preventive-maintenance-dashboard", { replace: true });
+      }
+    } catch (err) {
+      const firstError = err?.errorFields?.[0]?.errors?.[0];
+      if (firstError) toast.error(firstError);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -581,8 +604,8 @@ const handleSaveAndExit = async () => {
         onFinish={handleSubmit}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
         onValuesChange={() => {
-        if (allowDirtyTrackingRef.current) setIsDirty(true);
-      }}
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
       >
         {activeTab === "general" && (
           <section>
@@ -762,11 +785,58 @@ const handleSaveAndExit = async () => {
           </section>
         )}
 
+        {/* 👇 NEW: Second User Department review tab (unique keys) */}
+        {activeTab === "user-dept-review-second" && (
+          <section>
+            <SectionHeader title="Reviewed By (User Department)" />
+            <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+              <Form.Item
+                name="userDeptSecondSelectedDeptId"
+                label={
+                  <span className="inline-flex items-center">
+                    Select User Department
+                    <RequiredAsterisk message="Please select a user department." />
+                  </span>
+                }
+                className="!mb-4 md:col-span-2"
+              >
+                <Select
+                  placeholder="Select user department"
+                  loading={departmentsLoading}
+                  options={departments.map((dept) => ({
+                    label: dept.name || "Unnamed Department",
+                    value: dept.id,
+                  }))}
+                  showSearch
+                  optionFilterProp="label"
+                  allowClear={false}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="userDeptSecondReviewComments"
+                label="Comments"
+                className="!mb-4 md:col-span-2"
+              >
+                <FormTextArea rows={5} placeholder="Enter comments..." />
+              </Form.Item>
+
+              <Form.Item
+                name="userDeptSecondReviewAttachment"
+                label="Attachment"
+                valuePropName="value"
+                className="!mb-4 md:col-span-2"
+              >
+                <FormAttachment disabled />
+              </Form.Item>
+            </div>
+          </section>
+        )}
+
         {activeTab === "qa-approval" && (
           <section>
             <SectionHeader title="QA APPROVAL" />
             <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-              {/* 👇 NEW: Remark dropdown before Comments */}
               <Form.Item
                 name="qaRemark"
                 label={
@@ -804,7 +874,7 @@ const handleSaveAndExit = async () => {
           </section>
         )}
 
-        
+
       </Form>
 
       <FloatingActionButtons
@@ -815,7 +885,7 @@ const handleSaveAndExit = async () => {
         cancelLabel="Cancel"
       />
 
-        <UnsavedChangesModal
+      <UnsavedChangesModal
         open={showModal}
         isSaving={isSaving}
         onStay={cancelLeave}

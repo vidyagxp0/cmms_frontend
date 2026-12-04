@@ -427,8 +427,8 @@ const AddendumCalibrationChildCreate = () => {
       ).format("DD/MM/YYYY HH:mm:ss");
 
       const payload = {
-        process_id: Number(processId) || 12,
-        stage_id: 62,
+        process_id: Number(processId) || 4,
+        stage_id: 18,
         is_child: true,
         parent_id: Number(parentId),
         ...(parentRowId != null ? { row_id: Number(parentRowId) } : {}),

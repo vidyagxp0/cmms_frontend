@@ -286,8 +286,8 @@ const SpareInstrumentCreate = () => {
                 capacity: values.capacity.trim(),
                 category: values.category?.trim() || "",
                 checklist_config: cleanedChecklistConfig,
-                stage_id: 47 || null,
-                process_id: 9 || null,
+                stage_id: 78 || null,
+                process_id: 15 || null,
                 initiator_id: loginUserId || null, 
                 
                 // Review fields matching DB schema

@@ -53,11 +53,11 @@ const MONTHS = [
 ];
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 83 },
-  { id: "hod", label: "HOD / Designee Review", stageId: 84 },
-  { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 85 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 86 },
-  { id: "activity", label: "Activity Log", stageId: 87 },
+  { id: "general", label: "General Information", stageId: 59 },
+  // { id: "hod", label: "HOD / Designee Review", stageId: 84 },
+  // { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 85 },
+  // { id: "qa-review", label: "QA Approval Review", stageId: 86 },
+  { id: "activity", label: "Activity Log", stageId: 60 },
 ];
 
 const REQUIRED_FIELDS = [
@@ -236,7 +236,7 @@ const UnPreventivePlannerPanel = () => {
   const selectedDeptIdWatch = Form.useWatch("selectedDeptId", form);
 
   const canCreateChild =
-    Number(activeStageId) === 87 &&
+    Number(activeStageId) === 60 &&
     userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
@@ -248,10 +248,10 @@ const UnPreventivePlannerPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(83);
-  const isHodEditable = isStageEditable(84);
-  const isUserDeptEditable = isStageEditable(85);
-  const isQaReviewEditable = isStageEditable(86);
+  const isGeneralEditable = isStageEditable(59);
+  // const isHodEditable = isStageEditable(84);
+  // const isUserDeptEditable = isStageEditable(85);
+  // const isQaReviewEditable = isStageEditable(86);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -665,11 +665,11 @@ const UnPreventivePlannerPanel = () => {
     selectedDeptObj?.dept_name ||
     "";
 
-    navigate(`/user/unplanned-preventive-maintenance-create/${17}/${recordId}`, {
+    navigate(`/user/unplanned-preventive-maintenance-create/${12}/${recordId}`, {
       state: {
         rowData,
         shortDescription: shortDesc,
-        processId: 17,
+        processId: 12,
         parentId: recordId,
         preventiveFrequency: label,
         preventiveFrequencyCode: code,
@@ -866,7 +866,7 @@ const handleSaveAndExit = async () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={88}
+          cancelledStageId={61}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
@@ -1039,7 +1039,7 @@ const handleSaveAndExit = async () => {
           </Form.Item>
         </section>
 
-        <section style={{ display: activeTab === "hod" ? "block" : "none" }}>
+        {/* <section style={{ display: activeTab === "hod" ? "block" : "none" }}>
           <SectionHeader title="HOD / DESIGNEE REVIEW" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <Form.Item
@@ -1163,7 +1163,7 @@ const handleSaveAndExit = async () => {
               />
             </Form.Item>
           </div>
-        </section>
+        </section> */}
 
         <section style={{ display: activeTab === "activity" ? "block" : "none" }}>
           <SectionHeader title="ACTIVITY LOG" />

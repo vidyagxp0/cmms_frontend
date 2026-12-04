@@ -36,10 +36,10 @@ import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChange
 import { CALIBRATED_BY_COLUMNS } from "../CalibrationPlanner/calibrationColumn";
 import MasterInstrumentsGrid from "../CalibrationPlanner/MasterInstrumentsGrid";
 const TABS = [
-  { id: "management", label: "General Information", stageId: 78 },
-  { id: "implementor", label: "HOD / Designee Review", stageId: 79 },
-  { id: "qa-review", label: "QA Review & Approval", stageId: 80 },
-  { id: "activity", label: "Activity Log", stageId: 81 },
+  { id: "management", label: "General Information", stageId: 26 },
+  { id: "implementor", label: "HOD / Designee Review", stageId: 27 },
+  { id: "qa-review", label: "QA Review & Approval", stageId: 28 },
+  { id: "activity", label: "Activity Log", stageId: 29 },
 ];
 const REQUIRED_FIELDS = [];
 const ATTACHMENT_KEYS = [
@@ -241,7 +241,7 @@ const UnCalibrationChildPanel = () => {
   const remarksValue = Form.useWatch("remarks", form);
   const isFetchingRef = useRef(false);
   useEffect(() => { equipmentMapRef.current = equipmentMap; }, [equipmentMap]);
-  const STAGE_IDS = { management: 78, implementor: 79, qaApproval: 80 };
+  const STAGE_IDS = { management: 26, implementor: 27, qaApproval: 28 };
   const isStageEditable = (stageId) =>
     Number(activeStageId) === Number(stageId) &&
     canPerformActivity === true &&
@@ -792,7 +792,7 @@ const handleSaveAndExit = async () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={82}
+          cancelledStageId={30}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">

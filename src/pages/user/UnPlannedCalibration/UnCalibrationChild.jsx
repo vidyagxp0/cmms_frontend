@@ -316,8 +316,8 @@ useEffect(() => {
       const initiationDate = values.dateOfInitiation || dateOfInitiation;
       const formattedInitiationDate = dayjs(initiationDate, "DD/MM/YYYY HH:mm:ss").format("DD/MM/YYYY HH:mm:ss");
       const payload = {
-        process_id: 15,
-        stage_id: 78,
+        process_id: 6,
+        stage_id: 26,
         is_child: true,
         parent_id: Number(parentId),
           ...(parentRowId != null ? { row_id: Number(parentRowId) } : {}),

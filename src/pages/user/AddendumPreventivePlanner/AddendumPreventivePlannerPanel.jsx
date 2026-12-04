@@ -50,10 +50,11 @@ const MONTHS = [
 ];
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 57 },
-  { id: "hod", label: "HOD / Designee Review", stageId: 58 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 59 },
-  { id: "activity", label: "Activity Log", stageId: 60 },
+  { id: "general", label: "General Information", stageId: 45 },
+  { id: "hod", label: "HOD / Designee Review", stageId: 46 },
+  { id: "user-dept-review", label: "Reviewed By (User Department)", stageId: 47 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 48 },
+  { id: "activity", label: "Activity Log", stageId: 49 },
 ];
 
 const REQUIRED_FIELDS = [
@@ -124,6 +125,24 @@ const buildProcessData = (values, systemFields) => [
   {
     key: "hod_review_attachment",
     label: "HOD / Designee Review Attachment",
+    value: [],
+  },
+  // 👇 NEW: User Department review keys
+  {
+    key: "user_dept_selected_department",
+    label: "Select User Department",
+    value: values?.userDeptSelectedDeptId
+      ? Number(values.userDeptSelectedDeptId)
+      : null,
+  },
+  {
+    key: "user_dept_review_comments",
+    label: "Review By User Department Comments",
+    value: values?.userDeptReviewComments || "",
+  },
+  {
+    key: "user_dept_review_attachment",
+    label: "Review By User Department Attachment",
     value: [],
   },
   {
@@ -216,13 +235,14 @@ const AddendumPreventivePlannerPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(57);
-  const isHodEditable = isStageEditable(58);
-  const isQaReviewEditable = isStageEditable(59);
+  const isGeneralEditable = isStageEditable(45);
+  const isHodEditable = isStageEditable(46);
+  const isUserDeptReviewEditable = isStageEditable(47);
+  const isQaReviewEditable = isStageEditable(48);
 
   // 👇 NEW — Child creation gate (Close Done = stage 58, initiator only)
   const canCreateChild =
-    Number(activeStageId) === 60 &&
+    Number(activeStageId) === 49 &&
     userRoles.some((role) => String(role).toLowerCase() === "executor");
 
   useEffect(() => {
@@ -360,6 +380,19 @@ const AddendumPreventivePlannerPanel = () => {
         const attachment = getProcessValue(processData, "attachment");
         const hodReviewComments = getProcessValue(processData, "hod_review_comments");
         const hodReviewAttachment = getProcessValue(processData, "hod_review_attachment");
+        // 👇 NEW: read User Department review values
+        const userDeptSelectedDeptId = getProcessValue(
+          processData,
+          "user_dept_selected_department"
+        );
+        const userDeptReviewComments = getProcessValue(
+          processData,
+          "user_dept_review_comments"
+        );
+        const userDeptReviewAttachment = getProcessValue(
+          processData,
+          "user_dept_review_attachment"
+        );
         const qaReviewComments = getProcessValue(processData, "qa_review_comments");
         const qaReviewAttachment = getProcessValue(processData, "qa_review_attachment");
         const cancellationRemark = getProcessValue(processData, "cancellation_remark");
@@ -411,6 +444,12 @@ const AddendumPreventivePlannerPanel = () => {
           attachment: attachment || [],
           hodReviewComments,
           hodReviewAttachment: hodReviewAttachment || [],
+          // 👇 NEW: hydrate User Department review values
+          userDeptSelectedDeptId: userDeptSelectedDeptId
+            ? Number(userDeptSelectedDeptId)
+            : null,
+          userDeptReviewComments: userDeptReviewComments || "",
+          userDeptReviewAttachment: userDeptReviewAttachment || [],
           qaReviewComments,
           qaReviewAttachment: qaReviewAttachment || [],
           cancellationRemark: cancellationRemark || "",
@@ -636,11 +675,11 @@ const AddendumPreventivePlannerPanel = () => {
       ? equipment.equipment_name || equipment.instrument_name || equipment.name || ""
       : rowData?.equipmentInstrumentName || "";
 
-    navigate(`/user/addendum-preventive-management-create/13`, {
+    navigate(`/user/addendum-preventive-management-create10`, {
       state: {
         rowData: { ...rowData, equipmentInstrumentName: equipmentName },
         shortDescription: shortDesc,
-        processId: 13, // 👈 Static process ID 13
+        processId:10, // 👈 Static process ID 13
         parentId: recordId,
         rowId,
         childType: "addendum-preventive-management",
@@ -791,7 +830,7 @@ const AddendumPreventivePlannerPanel = () => {
           stages={workflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={61}
+          cancelledStageId={50}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
@@ -994,6 +1033,69 @@ const AddendumPreventivePlannerPanel = () => {
                 label="HOD / Designee Review Attachment"
                 uploadApi={addMultipleAttachments}
                 disabled={!isHodEditable}
+              />
+            </Form.Item>
+          </div>
+        </section>
+
+        {/* 👇 NEW: User Department review tab */}
+        <section style={{ display: activeTab === "user-dept-review" ? "block" : "none" }}>
+          <SectionHeader title="Reviewed By (User Department)" />
+          <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+            <Form.Item
+              name="userDeptSelectedDeptId"
+              label={
+                <span className="inline-flex items-center">
+                  Select User Department
+                  <RequiredAsterisk message="Please select a user department." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <Select
+                placeholder="Select user department"
+                loading={departmentsLoading}
+                options={departments.map((dept) => ({
+                  label: dept.name || "Unnamed Department",
+                  value: dept.id,
+                }))}
+                showSearch
+                optionFilterProp="label"
+                allowClear={false}
+                disabled={!isUserDeptReviewEditable}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="userDeptReviewComments"
+              label={
+                <span className="inline-flex items-center">
+                  Comments
+                  <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <FormTextArea
+                rows={5}
+                placeholder="Enter comments..."
+                disabled={!isUserDeptReviewEditable}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="userDeptReviewAttachment"
+              label="Attachment"
+              valuePropName="value"
+              className="!mb-4 md:col-span-2"
+            >
+              <FormAttachment
+                multiple={true}
+                recordId={recordId}
+                attachmentField="user_dept_review_attachment"
+                label="Review By User Dept Attachment"
+                uploadApi={addMultipleAttachments}
+                disabled={!isUserDeptReviewEditable}
               />
             </Form.Item>
           </div>

@@ -49,14 +49,14 @@ import {
 /* ───────────────────────── Tabs config ───────────────────────── */
 
 const TABS = [
-  { id: "instrument", label: "General Information", stageId: 52 },
+  { id: "instrument", label: "General Information", stageId: 83 },
   { id: "checklist", label: "Checklist Configuration" },
-  { id: "hod", label: "HOD / Designee Review ", stageId: 53 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 54 },
-  { id: "activity", label: "Activity Log", stageId: 55 },
+  { id: "hod", label: "HOD / Designee Review ", stageId: 84 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 85 },
+  { id: "activity", label: "Activity Log", stageId: 86 },
 ];
 
-const MASTER_INSTRUMENT_PROCESS_ID = 10;
+const MASTER_INSTRUMENT_PROCESS_ID = 16;
 
 const EMPTY_CHECKLIST = {
   checklist_name: "",
@@ -406,9 +406,9 @@ const EquipmentMasterPanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isInstrumentEditable = isImported || isStageEditable(52);
-  const isHodEditable = isImported || isStageEditable(53);
-  const isQaReviewEditable = isImported || isStageEditable(54);
+  const isInstrumentEditable = isImported || isStageEditable(83);
+  const isHodEditable = isImported || isStageEditable(84);
+  const isQaReviewEditable = isImported || isStageEditable(85);
 
   /* ───────── Profile ───────── */
   useEffect(() => {
@@ -917,7 +917,7 @@ const EquipmentMasterPanel = () => {
             stages={workflowStages}
             activeStageId={activeStageId}
             loading={workflowLoading}
-            cancelledStageId={56}
+            cancelledStageId={87}
           />
 
           <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">

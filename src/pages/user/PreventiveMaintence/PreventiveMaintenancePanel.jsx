@@ -46,15 +46,16 @@ import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChange
 dayjs.extend(customParseFormat);
 
 const TABS = [
-  { id: "general", label: "General Information", stageId: 13 },
-  { id: "user-dept-review", label: "Reviewed By (User Department)", stageId: 14 },
-  { id: "checklist", label: "Checklist", stageId: 15  },
-  { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 16 },
-  { id: "qa-approval", label: "QA Approval", stageId: 17 },
-  { id: "activity", label: "Activity Log", stageId: 18 },
+  { id: "general", label: "General Information", stageId: 37 },
+  { id: "user-dept-review", label: "Reviewed By (User Department)", stageId: 38 },
+  { id: "checklist", label: "Checklist", stageId: 39 },
+  { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 40 },
+  { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 41 },
+  { id: "qa-approval", label: "QA Approval", stageId: 42 },
+  { id: "activity", label: "Activity Log", stageId: 43 },
 ];
 
-const PM_STAGE_ORDER = [13, 14, 15, 16, 17, 18];
+const PM_STAGE_ORDER = [37, 38, 39, 40, 41, 42,43];
 
 const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
@@ -146,7 +147,7 @@ const buildProcessData = (values, systemFields) => [
   },
   { key: "remark", label: "Remark", value: values?.remark || "" },
   { key: "attachment", label: "Attachment", value: [] },
-  // 👇 NEW: Select User Department
+  // First User Department review
   {
     key: "user_dept_selected_department",
     label: "Select User Department",
@@ -164,6 +165,25 @@ const buildProcessData = (values, systemFields) => [
     label: "Review By User Department Attachment",
     value: [],
   },
+  // 👇 NEW second User Department review (unique keys)
+  {
+    key: "user_dept_second_selected_department",
+    label: "Select User Department (Second Review)",
+    value: values?.userDeptSecondSelectedDeptId
+      ? Number(values.userDeptSecondSelectedDeptId)
+      : null,
+  },
+  {
+    key: "user_dept_second_review_comments",
+    label: "Review By User Department Comments (Second Review)",
+    value: values?.userDeptSecondReviewComments || "",
+  },
+  {
+    key: "user_dept_second_review_attachment",
+    label: "Review By User Department Attachment (Second Review)",
+    value: [],
+  },
+  // Engineer review
   {
     key: "engineer_review_comments",
     label: "Review By Engineer Dept Comments",
@@ -174,10 +194,11 @@ const buildProcessData = (values, systemFields) => [
     label: "Review By Engineer Dept Attachment",
     value: [],
   },
+  // QA
   {
-  key: "qa_approval_remark",
-  label: "QA Approval Remark",
-  value: values?.qaRemark || "",
+    key: "qa_approval_remark",
+    label: "QA Approval Remark",
+    value: values?.qaRemark || "",
   },
   {
     key: "qa_approval_comments",
@@ -402,7 +423,7 @@ const PreventiveMaintenancePanel = () => {
   const [equipmentMap, setEquipmentMap] = useState({});
   const equipmentMapRef = useRef(equipmentMap);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
-  
+
   // 👇 Extract exact ID and Frequency from root payload
   const [apiEquipmentId, setApiEquipmentId] = useState("");
   const [apiFrequency, setApiFrequency] = useState("");
@@ -430,7 +451,7 @@ const PreventiveMaintenancePanel = () => {
   const allowDirtyTrackingRef = useRef(false);
 
   const { showModal, setShowModal, confirmLeave, cancelLeave } =
-  useUnsavedChanges(isDirty);
+    useUnsavedChanges(isDirty);
 
 
   const [form] = Form.useForm();
@@ -443,20 +464,20 @@ const PreventiveMaintenancePanel = () => {
   const qaRemarkWatch = Form.useWatch("qaRemark", form);
   const showQaComments = qaRemarkWatch === "If Any Other";
 
-    const orderedWorkflowStages = useMemo(() => {
+  const orderedWorkflowStages = useMemo(() => {
     const orderMap = new Map(
-        PM_STAGE_ORDER.map((id, index) => [id, index])
+      PM_STAGE_ORDER.map((id, index) => [id, index])
     );
     return [...workflowStages].sort((a, b) => {
-        const orderA =
-            orderMap.get(Number(a.id)) ??
-            Number.MAX_SAFE_INTEGER;
-        const orderB =
-            orderMap.get(Number(b.id)) ??
-            Number.MAX_SAFE_INTEGER;
-        return orderA - orderB;
+      const orderA =
+        orderMap.get(Number(a.id)) ??
+        Number.MAX_SAFE_INTEGER;
+      const orderB =
+        orderMap.get(Number(b.id)) ??
+        Number.MAX_SAFE_INTEGER;
+      return orderA - orderB;
     });
-}, [workflowStages]);
+  }, [workflowStages]);
 
   useEffect(() => {
     equipmentMapRef.current = equipmentMap;
@@ -467,11 +488,14 @@ const PreventiveMaintenancePanel = () => {
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isGeneralEditable = isStageEditable(13);
-  const isUserDeptReviewEditable = isStageEditable(14);
-  const isChecklistEditable = isStageEditable(15);
-  const isEngineerReviewEditable = isStageEditable(16);
-  const isQaApprovalEditable = isStageEditable(17);
+  const isGeneralEditable = isStageEditable(37);
+  const isUserDeptReviewEditable = isStageEditable(38);
+  const isChecklistEditable = isStageEditable(39);
+  const isEngineerReviewEditable = isStageEditable(40);
+  const isUserDeptReviewSecondEditable = isStageEditable(41);
+  const isQaApprovalEditable = isStageEditable(42);
+  // Second user-dept review shares stage 14 with the first (per original config).
+  // Update to a dedicated stage id if your workflow uses a separate stage.
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -575,12 +599,12 @@ const PreventiveMaintenancePanel = () => {
   // 👇 Hydrate answers immediately when both master config and saved data exist
   useEffect(() => {
     if (!checklistData) return;
-    
+
     if (!savedChecklistRaw) {
       setChecklistAnswers({});
       return;
     }
-    
+
     setChecklistAnswers(
       hydrateChecklistAnswers(savedChecklistRaw, checklistData)
     );
@@ -610,11 +634,11 @@ const PreventiveMaintenancePanel = () => {
         setProcessName(responseData?.process?.name || "");
 
         const processData = responseData?.process_data || [];
-        
+
         // 👇 EXACT DB ID AND FREQUENCY FROM ROOT LEVEL
         const rootEquipmentId = responseData?.equipment_id;
         const rootFrequency = responseData?.frequency;
-        
+
         setApiEquipmentId(rootEquipmentId || getProcessValue(processData, "equipmentDbId"));
         setApiFrequency(getNormalizedFrequency(rootFrequency || getProcessValue(processData, "preventive_frequency")));
 
@@ -661,6 +685,19 @@ const PreventiveMaintenancePanel = () => {
           processData,
           "user_dept_review_attachment"
         );
+        // 👇 NEW: read second User Dept review values
+        const userDeptSecondSelectedDeptId = getProcessValue(
+          processData,
+          "user_dept_second_selected_department"
+        );
+        const userDeptSecondReviewComments = getProcessValue(
+          processData,
+          "user_dept_second_review_comments"
+        );
+        const userDeptSecondReviewAttachment = getProcessValue(
+          processData,
+          "user_dept_second_review_attachment"
+        );
         const engineerReviewComments = getProcessValue(
           processData,
           "engineer_review_comments"
@@ -670,9 +707,9 @@ const PreventiveMaintenancePanel = () => {
           "engineer_review_attachment"
         );
         const qaApprovalRemark = getProcessValue(
-        processData,
-        "qa_approval_remark"
-      );
+          processData,
+          "qa_approval_remark"
+        );
         const qaApprovalComments = getProcessValue(
           processData,
           "qa_approval_comments"
@@ -768,12 +805,18 @@ const PreventiveMaintenancePanel = () => {
           nextPreventiveDate: nextDate ? dayjs(nextDate, "DD/MM/YYYY") : null,
           remark: remark || "",
           attachment: attachment || [],
-          // 👇 NEW: set User Dept selected department
+          // 👇 First User Dept review
           userDeptSelectedDeptId: userDeptSelectedDeptId
             ? Number(userDeptSelectedDeptId)
             : null,
           userDeptReviewComments: userDeptReviewComments || "",
           userDeptReviewAttachment: userDeptReviewAttachment || [],
+          // 👇 NEW second User Dept review
+          userDeptSecondSelectedDeptId: userDeptSecondSelectedDeptId
+            ? Number(userDeptSecondSelectedDeptId)
+            : null,
+          userDeptSecondReviewComments: userDeptSecondReviewComments || "",
+          userDeptSecondReviewAttachment: userDeptSecondReviewAttachment || [],
           engineerReviewComments: engineerReviewComments || "",
           engineerReviewAttachment: engineerReviewAttachment || [],
           qaRemark: qaApprovalRemark || null,
@@ -804,33 +847,33 @@ const PreventiveMaintenancePanel = () => {
     fetchPreventiveMaintenceDetail(true);
   }, [fetchPreventiveMaintenceDetail]);
 
-useEffect(() => {
+  useEffect(() => {
     if (!processId) return;
     const fetchStages = async () => {
-        try {
-            setWorkflowLoading(true);
-            const response = await getAllStages(processId);
-            const stages = response?.data?.data || [];
-            const activeStages = stages.filter(
-                (stage) => stage?.is_active !== false
-            );
-            setWorkflowStages(activeStages);
-        } catch (error) {
-            console.error(
-                "Failed to fetch workflow stages:",
-                error
-            );
-            toast.error(
-                error?.response?.data?.message ||
-                "Failed to load workflow stages."
-            );
-            setWorkflowStages([]);
-        } finally {
-            setWorkflowLoading(false);
-        }
+      try {
+        setWorkflowLoading(true);
+        const response = await getAllStages(processId);
+        const stages = response?.data?.data || [];
+        const activeStages = stages.filter(
+          (stage) => stage?.is_active !== false
+        );
+        setWorkflowStages(activeStages);
+      } catch (error) {
+        console.error(
+          "Failed to fetch workflow stages:",
+          error
+        );
+        toast.error(
+          error?.response?.data?.message ||
+          "Failed to load workflow stages."
+        );
+        setWorkflowStages([]);
+      } finally {
+        setWorkflowLoading(false);
+      }
     };
     fetchStages();
-}, [processId]);
+  }, [processId]);
 
   useEffect(() => {
     if (!activeStageId) {
@@ -1009,7 +1052,7 @@ useEffect(() => {
     }
   };
 
-  const handleSubmit = async (values, overrideChecklistAnswers ) => {
+  const handleSubmit = async (values, overrideChecklistAnswers) => {
     if (isSaving || !recordId) return false;
     try {
       setIsSaving(true);
@@ -1072,13 +1115,13 @@ useEffect(() => {
   };
 
   const handleSaveAfterEsign = async (newAnswers) => {
-  if (isSaving || isLoading || !recordId) {
-    toast.error("Cannot save right now. Please try again.");
-    return false;
-  }
-  const values = form.getFieldsValue(true);
-  return await handleSubmit(values, newAnswers);
-};
+    if (isSaving || isLoading || !recordId) {
+      toast.error("Cannot save right now. Please try again.");
+      return false;
+    }
+    const values = form.getFieldsValue(true);
+    return await handleSubmit(values, newAnswers);
+  };
 
 
   const handleActivitySuccess = async () => {
@@ -1102,76 +1145,76 @@ useEffect(() => {
   const handleCancel = () => {
     if (isSaving) return;
     if (isDirty) {
-    setShowModal(true);
-    return;
-  }
+      setShowModal(true);
+      return;
+    }
     navigate(-1);
   };
 
 
-const handleLeaveWithoutSaving = () => {
-  setIsDirty(false);
-  confirmLeave();
-  form.resetFields();
-  navigate("/user/preventive-maintenance-dashboard", { replace: true });                    // ← matches handleCancel
-};
+  const handleLeaveWithoutSaving = () => {
+    setIsDirty(false);
+    confirmLeave();
+    form.resetFields();
+    navigate("/user/preventive-maintenance-dashboard", { replace: true });                    // ← matches handleCancel
+  };
 
-const handleSaveAndExit = async () => {
-  if (isSaving) return;
-  setShowModal(false);
+  const handleSaveAndExit = async () => {
+    if (isSaving) return;
+    setShowModal(false);
 
-  // 1. Required text fields (shortDescription)
-  const missingFields = validatePreventiveMaintenceForm(   // ← correct name
-    form,
-    requiredValuesRef.current
-  );
-  if (missingFields.length > 0) {
-    const names = missingFields.map((f) => f.label).join(", ");
-    toast.error(`Required fields missing: ${names}`);
-    form.setFields(
-      missingFields.map((f) => ({
-        name: f.name,
-        errors: [`${f.label} is required`],
-      }))
+    // 1. Required text fields (shortDescription)
+    const missingFields = validatePreventiveMaintenceForm(   // ← correct name
+      form,
+      requiredValuesRef.current
     );
-    setActiveTab("general");
-    return;
-  }
-
-  // 2. Checklist required cells (same check as handleSave)
-  if (checklistData) {
-    const missingChecklist = getEmptyChecklistFields(
-      checklistData,
-      checklistAnswers
-    );
-    if (missingChecklist.length > 0) {
-      const first = missingChecklist[0];
-      const remaining = missingChecklist.length - 1;
-      toast.error(
-        `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
-          (remaining > 0
-            ? ` (+${remaining} more required field${remaining === 1 ? "" : "s"} missing)`
-            : "")
+    if (missingFields.length > 0) {
+      const names = missingFields.map((f) => f.label).join(", ");
+      toast.error(`Required fields missing: ${names}`);
+      form.setFields(
+        missingFields.map((f) => ({
+          name: f.name,
+          errors: [`${f.label} is required`],
+        }))
       );
-      setActiveTab("checklist");
+      setActiveTab("general");
       return;
     }
-  }
 
-  // 3. antd form rules, then save
-  try {
-    const values = await form.validateFields();
-    const ok = await handleSubmit(values);
-    if (ok === true) {
-      // handleSubmit only refreshes data; we navigate here
-      confirmLeave();
-      navigate("/user/preventive-maintenance-dashboard", { replace: true });
+    // 2. Checklist required cells (same check as handleSave)
+    if (checklistData) {
+      const missingChecklist = getEmptyChecklistFields(
+        checklistData,
+        checklistAnswers
+      );
+      if (missingChecklist.length > 0) {
+        const first = missingChecklist[0];
+        const remaining = missingChecklist.length - 1;
+        toast.error(
+          `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
+            (remaining > 0
+              ? ` (+${remaining} more required field${remaining === 1 ? "" : "s"} missing)`
+              : "")
+        );
+        setActiveTab("checklist");
+        return;
+      }
     }
-  } catch (err) {
-    const firstError = err?.errorFields?.[0]?.errors?.[0];
-    if (firstError) toast.error(firstError);
-  }
-};
+
+    // 3. antd form rules, then save
+    try {
+      const values = await form.validateFields();
+      const ok = await handleSubmit(values);
+      if (ok === true) {
+        // handleSubmit only refreshes data; we navigate here
+        confirmLeave();
+        navigate("/user/preventive-maintenance-dashboard", { replace: true });
+      }
+    } catch (err) {
+      const firstError = err?.errorFields?.[0]?.errors?.[0];
+      if (firstError) toast.error(firstError);
+    }
+  };
 
 
   useEffect(() => {
@@ -1209,7 +1252,7 @@ const handleSaveAndExit = async () => {
           stages={orderedWorkflowStages}
           activeStageId={activeStageId}
           loading={workflowLoading}
-          cancelledStageId={19}
+          cancelledStageId={44}
         />
         <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
           <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
@@ -1264,8 +1307,8 @@ const handleSaveAndExit = async () => {
         }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
         onValuesChange={() => {
-        if (allowDirtyTrackingRef.current) setIsDirty(true);
-      }}
+          if (allowDirtyTrackingRef.current) setIsDirty(true);
+        }}
       >
         <section style={{ display: activeTab === "general" ? "block" : "none" }}>
           <SectionHeader title="GENERAL INFORMATION" />
@@ -1311,7 +1354,7 @@ const handleSaveAndExit = async () => {
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <Form.Item
               name="equipmentInstrumentName"
-               label={
+              label={
                 <span className="inline-flex items-center">
                   Equipment Name
                   <RequiredAsterisk message="Equipment Name are required to proceed. Please enter your Equipment Name." />
@@ -1339,27 +1382,27 @@ const handleSaveAndExit = async () => {
               <FormInput placeholder="Equipment code" disabled />
             </Form.Item>
 
-            <Form.Item 
-            name="block"
-             label={
-              <span className="inline-flex items-center">
-                Block
-                <RequiredAsterisk message="Block are required to proceed. Please enter your Block." />
-              </span>
-            }
-            className="!mb-4">
+            <Form.Item
+              name="block"
+              label={
+                <span className="inline-flex items-center">
+                  Block
+                  <RequiredAsterisk message="Block are required to proceed. Please enter your Block." />
+                </span>
+              }
+              className="!mb-4">
               <FormInput placeholder="Block" disabled />
             </Form.Item>
 
             <Form.Item
-            name="department"
-             label={
-              <span className="inline-flex items-center">
-                Department
-                <RequiredAsterisk message="Department are required to proceed. Please enter your Department." />
-              </span>
-            }
-            className="!mb-4">
+              name="department"
+              label={
+                <span className="inline-flex items-center">
+                  Department
+                  <RequiredAsterisk message="Department are required to proceed. Please enter your Department." />
+                </span>
+              }
+              className="!mb-4">
               <FormInput
                 placeholder="Department"
                 disabled
@@ -1367,15 +1410,15 @@ const handleSaveAndExit = async () => {
             </Form.Item>
 
             <Form.Item
-            name="location"
-             label={
-              <span className="inline-flex items-center">
-                Location
-                <RequiredAsterisk message="Location are required to proceed. Please enter your Location." />
-              </span>
-            }
-            className="!mb-4">
-              <FormInput placeholder="Location" disabled={!isGeneralEditable}  />
+              name="location"
+              label={
+                <span className="inline-flex items-center">
+                  Location
+                  <RequiredAsterisk message="Location are required to proceed. Please enter your Location." />
+                </span>
+              }
+              className="!mb-4">
+              <FormInput placeholder="Location" disabled={!isGeneralEditable} />
             </Form.Item>
 
             <Form.Item
@@ -1401,11 +1444,11 @@ const handleSaveAndExit = async () => {
           <Form.Item
             name="remark"
             label={
-          <span className="inline-flex items-center">
-            Remark
-            <RequiredAsterisk message="Remark are required to proceed. Please enter your Remark." />
-          </span>
-        }
+              <span className="inline-flex items-center">
+                Remark
+                <RequiredAsterisk message="Remark are required to proceed. Please enter your Remark." />
+              </span>
+            }
             className="!mb-4 md:col-span-2"
           >
             <FormTextArea
@@ -1433,7 +1476,7 @@ const handleSaveAndExit = async () => {
         </section>
 
         {/* =====================================================
-            USER DEPT REVIEW — 👇 NEW: Select User Department
+            USER DEPT REVIEW — first pass
         ===================================================== */}
         <section
           style={{
@@ -1442,7 +1485,6 @@ const handleSaveAndExit = async () => {
         >
           <SectionHeader title="Reviewed By (User Department)" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-            {/* 👇 NEW: Select User Department before Comments */}
             <Form.Item
               name="userDeptSelectedDeptId"
               label={
@@ -1470,11 +1512,11 @@ const handleSaveAndExit = async () => {
             <Form.Item
               name="userDeptReviewComments"
               label={
-              <span className="inline-flex items-center">
-                Comments
-                <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
-              </span>
-            }
+                <span className="inline-flex items-center">
+                  Comments
+                  <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                </span>
+              }
               className="!mb-4 md:col-span-2"
             >
               <FormTextArea
@@ -1512,11 +1554,11 @@ const handleSaveAndExit = async () => {
             <Form.Item
               name="engineerReviewComments"
               label={
-              <span className="inline-flex items-center">
-                Comments
-                <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
-              </span>
-            }
+                <span className="inline-flex items-center">
+                  Comments
+                  <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                </span>
+              }
               className="!mb-4 md:col-span-2"
             >
               <FormTextArea
@@ -1544,74 +1586,142 @@ const handleSaveAndExit = async () => {
           </div>
         </section>
 
-<section
-  style={{ display: activeTab === "qa-approval" ? "block" : "none" }}
->
-  <SectionHeader title="QA APPROVAL" />
-  <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
 
-    {/* 👇 NEW: Remark dropdown (before Comments) */}
-    <Form.Item
-      name="qaRemark"
-      label={
-        <span className="inline-flex items-center">
-          Remark
-          <RequiredAsterisk message="Please select a remark to proceed." />
-        </span>
-      }
-      className="!mb-4 md:col-span-2"
-    >
-      <Select
-        placeholder="Select remark"
-        options={QA_REMARK_OPTIONS}
-        disabled={!isQaApprovalEditable}
-        allowClear
-        onChange={(value) => {
-          // Clear comments when the user moves away from "If Any Other"
-          if (value !== "If Any Other") {
-            form.setFieldValue("qaApprovalComments", "");
-          }
-        }}
-      />
-    </Form.Item>
+        {/* =====================================================
+            USER DEPT REVIEW — 👇 NEW second pass (unique keys)
+        ===================================================== */}
+        <section
+          style={{
+            display: activeTab === "user-dept-review-second" ? "block" : "none",
+          }}
+        >
+          <SectionHeader title="Reviewed By (User Department)" />
+          <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+            <Form.Item
+              name="userDeptSecondSelectedDeptId"
+              label={
+                <span className="inline-flex items-center">
+                  Select User Department
+                  <RequiredAsterisk message="Please select a user department." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <Select
+                placeholder="Select user department"
+                loading={departmentsLoading}
+                options={departments.map((dept) => ({
+                  label: dept.name || "Unnamed Department",
+                  value: dept.id,
+                }))}
+                showSearch
+                optionFilterProp="label"
+                allowClear={false}
+                disabled={!isUserDeptReviewSecondEditable}
+              />
+            </Form.Item>
 
-    {/* 👇 Comments shown only when "If Any Other" is selected */}
-    {showQaComments && (
-      <Form.Item
-        name="qaApprovalComments"
-        label={
-          <span className="inline-flex items-center">
-            Comments
-            <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
-          </span>
-        }
-        className="!mb-4 md:col-span-2"
-      >
-        <FormTextArea
-          rows={5}
-          placeholder="Enter comments..."
-          disabled={!isQaApprovalEditable}
-        />
-      </Form.Item>
-    )}
+            <Form.Item
+              name="userDeptSecondReviewComments"
+              label={
+                <span className="inline-flex items-center">
+                  Comments
+                  <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <FormTextArea
+                rows={5}
+                placeholder="Enter comments..."
+                disabled={!isUserDeptReviewSecondEditable}
+              />
+            </Form.Item>
 
-    <Form.Item
-      name="qaApprovalAttachment"
-      label="Attachment"
-      valuePropName="value"
-      className="!mb-4 md:col-span-2"
-    >
-      <FormAttachment
-        multiple={true}
-        recordId={recordId}
-        attachmentField="qa_approval_attachment"
-        label="QA Approval Attachment"
-        uploadApi={addMultipleAttachments}
-        disabled={!isQaApprovalEditable}
-      />
-    </Form.Item>
-  </div>
-</section>
+            <Form.Item
+              name="userDeptSecondReviewAttachment"
+              label="Attachment"
+              valuePropName="value"
+              className="!mb-4 md:col-span-2"
+            >
+              <FormAttachment
+                multiple={true}
+                recordId={recordId}
+                attachmentField="user_dept_second_review_attachment"
+                label="Review By User Dept Attachment (Second Review)"
+                uploadApi={addMultipleAttachments}
+                disabled={!isUserDeptReviewSecondEditable}
+              />
+            </Form.Item>
+          </div>
+        </section>
+
+        <section
+          style={{ display: activeTab === "qa-approval" ? "block" : "none" }}
+        >
+          <SectionHeader title="QA APPROVAL" />
+          <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+
+            <Form.Item
+              name="qaRemark"
+              label={
+                <span className="inline-flex items-center">
+                  Remark
+                  <RequiredAsterisk message="Please select a remark to proceed." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <Select
+                placeholder="Select remark"
+                options={QA_REMARK_OPTIONS}
+                disabled={!isQaApprovalEditable}
+                allowClear
+                onChange={(value) => {
+                  // Clear comments when the user moves away from "If Any Other"
+                  if (value !== "If Any Other") {
+                    form.setFieldValue("qaApprovalComments", "");
+                  }
+                }}
+              />
+            </Form.Item>
+
+            {showQaComments && (
+              <Form.Item
+                name="qaApprovalComments"
+                label={
+                  <span className="inline-flex items-center">
+                    Comments
+                    <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                  </span>
+                }
+                className="!mb-4 md:col-span-2"
+              >
+                <FormTextArea
+                  rows={5}
+                  placeholder="Enter comments..."
+                  disabled={!isQaApprovalEditable}
+                />
+              </Form.Item>
+            )}
+
+            <Form.Item
+              name="qaApprovalAttachment"
+              label="Attachment"
+              valuePropName="value"
+              className="!mb-4 md:col-span-2"
+            >
+              <FormAttachment
+                multiple={true}
+                recordId={recordId}
+                attachmentField="qa_approval_attachment"
+                label="QA Approval Attachment"
+                uploadApi={addMultipleAttachments}
+                disabled={!isQaApprovalEditable}
+              />
+            </Form.Item>
+          </div>
+        </section>
 
         <section
           style={{ display: activeTab === "checklist" ? "block" : "none" }}
@@ -1633,8 +1743,7 @@ const handleSaveAndExit = async () => {
               <ChecklistInput
                 data={checklistData}
                 value={checklistAnswers}
-                // onChange={setChecklistAnswers}
-                  onChange={(answers) => {
+                onChange={(answers) => {
                   setChecklistAnswers(answers);
                   if (allowDirtyTrackingRef.current) setIsDirty(true);
                 }}
@@ -1644,9 +1753,6 @@ const handleSaveAndExit = async () => {
             )}
           </div>
         </section>
-
-        {/* Cancellation tab removed — cancelled stage still shown via
-            cancelledStageId={18} on <ProcessStage /> */}
 
         <section style={{ display: activeTab === "activity" ? "block" : "none" }}>
           <SectionHeader title="ACTIVITY LOG" />
@@ -1719,12 +1825,12 @@ const handleSaveAndExit = async () => {
       />
 
       <UnsavedChangesModal
-      open={showModal}
-      isSaving={isSaving}
-      onStay={cancelLeave}
-      onLeaveWithoutSaving={handleLeaveWithoutSaving}
-      onSaveAndLeave={handleSaveAndExit}
-    />
+        open={showModal}
+        isSaving={isSaving}
+        onStay={cancelLeave}
+        onLeaveWithoutSaving={handleLeaveWithoutSaving}
+        onSaveAndLeave={handleSaveAndExit}
+      />
     </div>
   );
 };

@@ -44,14 +44,14 @@ import { executeSpareInstrumentActivity, getAllPermissionsSpareInstrument, getSp
 /* ───────────────────────── Tabs config ───────────────────────── */
 
 const TABS = [
-  { id: "instrument", label: "Instrument Information", stageId: 47 },
+  { id: "instrument", label: "Instrument Information", stageId: 78 },
   // { id: "checklist", label: "Checklist Configuration" },
-  { id: "hod", label: "HOD / Designee Review ", stageId: 48 },
-  { id: "qa-review", label: "QA Approval Review", stageId: 49 },
-  { id: "activity", label: "Activity Log", stageId: 50 },
+  { id: "hod", label: "HOD / Designee Review ", stageId: 79 },
+  { id: "qa-review", label: "QA Approval Review", stageId: 80 },
+  { id: "activity", label: "Activity Log", stageId: 81 },
 ];
 
-const MASTER_INSTRUMENT_PROCESS_ID = 9;
+const MASTER_INSTRUMENT_PROCESS_ID = 15;
 
 const EMPTY_CHECKLIST = {
   checklist_name: "",
@@ -251,9 +251,9 @@ const SpareInstrumentPanel = () => {
     permissionsLoading === false;
 
   // If imported, bypass stage checks and allow editing
-  const isInstrumentEditable = isImported || isStageEditable(47);
-  const isHodEditable = isImported || isStageEditable(48);
-  const isQaReviewEditable = isImported || isStageEditable(49);
+  const isInstrumentEditable = isImported || isStageEditable(78);
+  const isHodEditable = isImported || isStageEditable(79);
+  const isQaReviewEditable = isImported || isStageEditable(80);
 
   /* ───────── Profile ───────── */
   useEffect(() => {
@@ -745,7 +745,7 @@ const SpareInstrumentPanel = () => {
             stages={workflowStages}
             activeStageId={activeStageId}
             loading={workflowLoading}
-            cancelledStageId={51}
+            cancelledStageId={82}
           />
 
           <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">

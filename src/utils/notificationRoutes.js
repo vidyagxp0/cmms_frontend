@@ -4,51 +4,52 @@
    build the `/user/...` panel route for `record_id`.
 ═════════════════════════════════════════════════════════════════ */
 
-/* process_id → { route prefix, label } */
+/* process_id → { route prefix, label } — Matches DB table exactly */
 const PROCESS_ROUTES = {
     1: { path: "/user/calibration-planner-panel", label: "Calibration Planner" },
-    2: { path: "/user/preventive-maintenance-planner-panel", label: "Preventive Maintenance Planner" },
-    3: { path: "/user/equipment-panel", label: "Instrument Master" },
-    4: { path: "/user/preventive-maintenance-panel", label: "Preventive Maintenance" },
-    5: { path: "/user/calibration-management-panel", label: "Calibration Management" },
-    6: { path: "/user/field-instruments-panel", label: "Field Instruments" },
-    7: { path: "/user/field-instruments-planner-panel", label: "Field Instrument Planner" },
-    8: { path: "/user/field-instrument-calibration-addendum-panel", label: "Field Instrument Calibration Addendum" },
-    9: { path: "/user/spare-instrument-calibration-master-panel", label: "Spare Instrument Master" },
-    10: { path: "/user/equipment-master-panel", label: "Equipment Master" },
-    11: { path: "/user/addendum-preventive-planner-panel", label: "Preventive Addendum" },
-    12: { path: "/user/addendum-calibration-management-panel", label: "Addendum Calibration Management" },
-    13: { path: "/user/addendum-preventive-management-panel", label: "Addendum Preventive Management" },
-    14: { path: "/user/unplanned-calibration-panel", label: "Unplanned Calibration" },
-    15: { path: "/user/unplanned-calibration-management-panel", label: "Unplanned Calibration Management" },
-    16: { path: "/user/unplanned-preventive-planner-panel", label: "Unplanned Preventive Planner" },
-    17: { path: "/user/unplanned-preventive-maintenance-panel", label: "Unplanned Preventive Maintenance" },
+    2: { path: "/user/calibration-management-panel", label: "Calibration Management" },
+    3: { path: "/user/field-instrument-calibration-addendum-panel", label: "Addendum Calibration" },
+    4: { path: "/user/addendum-calibration-management-panel", label: "Addendum Calibration Management" },
+    5: { path: "/user/unplanned-calibration-panel", label: "Unplanned Calibration Planner" },
+    6: { path: "/user/unplanned-calibration-management-panel", label: "Unplanned Calibration Management" },
+    7: { path: "/user/preventive-maintenance-planner-panel", label: "Preventive Planner" },
+    8: { path: "/user/preventive-maintenance-panel", label: "Preventive Maintenance" },
+    9: { path: "/user/addendum-preventive-planner-panel", label: "Addendum Preventive" },
+    10: { path: "/user/addendum-preventive-management-panel", label: "Addendum Preventive Maintenance" },
+    11: { path: "/user/unplanned-preventive-planner-panel", label: "Unplanned Preventive Planner" },
+    12: { path: "/user/unplanned-preventive-maintenance-panel", label: "Unplanned Preventive Maintenance" },
+    13: { path: "/user/equipment-panel", label: "Instrument Master" },
+    14: { path: "/user/field-instruments-panel", label: "Field Instrument Master" },
+    15: { path: "/user/spare-instrument-calibration-master-panel", label: "Spare Instrument Master" },
+    16: { path: "/user/equipment-master-panel", label: "Equipment Master" },
 };
 
 /* process.name (lower-case) → process_id — used when the id is missing/unknown */
 const PROCESS_NAME_TO_ID = {
     "calibration planner": 1,
-    "preventive maintenance planner": 2,
-    "instrument master": 3,
-    "master instrument": 3,
-    "preventive maintenance": 4,
-    "calibration management": 5,
-    "field instruments": 6,
-    "field instrument": 6,
-    // "field instrument planner": 7,
-    // "field instruments planner": 7,
-    "field instrument calibration addendum": 8,
-    "spare instrument master": 9,
-    // "spare instrument calibration master": 9,
-    "equipment master": 10,
-    "preventive addendum": 11,
-    // "addendum preventive planner": 11,
-    "addendum calibration management": 12,
-    "addendum preventive management": 13,
-    "unplanned calibration planner": 14,
-    "unplanned calibration management": 15,
-    "unplanned preventive planner": 16,
-    "unplanned preventive maintenance": 17,
+    "calibration management": 2,
+    "addendum calibration": 3,
+    "field instrument calibration addendum": 3, // Alias
+    "addendum calibration management": 4,
+    "unplanned calibration planner": 5,
+    "unplanned calibration management": 6,
+    "preventive planner": 7,
+    "preventive maintenance planner": 7, // Alias
+    "preventive maintenance": 8,
+    "addendum preventive": 9,
+    "addendum preventive planner": 9, // Alias
+    "addendum preventive maintenance": 10,
+    "addendum preventive management": 10, // Alias
+    "unplanned preventive planner": 11,
+    "unplanned preventive maintenance": 12,
+    "instrument master": 13,
+    "master instrument": 13, // Alias
+    "field instrument master": 14,
+    "field instruments": 14, // Alias
+    "field instrument": 14, // Alias
+    "spare instrument master": 15,
+    "spare instrument calibration master": 15, // Alias
+    "equipment master": 16,
 };
 
 const resolveProcessConfig = (item) => {

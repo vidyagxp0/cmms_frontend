@@ -429,8 +429,8 @@ const AddendumPreventivePlannerDashboard = () => {
                                 minWidth: "140px",
                                 maxWidth: "140px",
                                 flex: "0 0 140px",
-                                height: "30px",
-                                fontSize: "12px",
+                                height: "32px",
+                                fontSize: "14px",
                             }}
                         />
 

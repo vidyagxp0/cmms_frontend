@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap");
-
-@import "tailwindcss";
-
 :root {
     font-family:
         Inter,
@@ -458,5 +454,30 @@ textarea,
 @media (prefers-reduced-motion: reduce) {
     .symbolic-unit-tree * {
         transition-duration: 0ms !important;
+    }
+}
+
+/* ================================================================
+   REDUCED MOTION (accessibility)
+   Applies ONLY when the operating system asks for reduced motion.
+   Decorative animations/transitions become near-instant (end events
+   still fire, so modals/dropdowns open and close normally).
+   Loading spinners keep spinning so running operations stay visible.
+================================================================ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .animate-spin,
+    .ant-spin-dot,
+    .ant-spin-dot-spin {
+        animation-duration: 1s !important;
+        animation-iteration-count: infinite !important;
     }
 }

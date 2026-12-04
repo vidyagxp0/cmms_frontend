@@ -175,23 +175,25 @@ const DataTable = ({
         onColumnVisibilityChange: setColumnVisibility,
         onRowSelectionChange: setRowSelection,
 
+        // The parent callback (which fetches the next server page) is called
+        // OUTSIDE the state updater: React runs updaters twice in StrictMode,
+        // which fired every page request twice in development.
+        // Same values as before; the callback still runs once per change.
         onPaginationChange: (updater) => {
-            setPaginationState((current) => {
-                const next =
-                    typeof updater === "function"
-                        ? updater(current)
-                        : updater;
+            const next =
+                typeof updater === "function"
+                    ? updater(paginationState)
+                    : updater;
 
-                if (
-                    manualPagination &&
-                    typeof onPaginationChange ===
-                        "function"
-                ) {
-                    onPaginationChange(next);
-                }
+            setPaginationState(next);
 
-                return next;
-            });
+            if (
+                manualPagination &&
+                typeof onPaginationChange ===
+                    "function"
+            ) {
+                onPaginationChange(next);
+            }
         },
 
         manualPagination,
@@ -226,6 +228,207 @@ const DataTable = ({
     });
 
     const rows = table.getRowModel().rows;
+
+    /* ============================================================
+       TABLE BODY (memoised)
+       Pages re-render on every keystroke in their search/filter inputs.
+       The body only depends on the values listed below, so it is reused
+       until one of them changes (data, columns, sorting, filtering,
+       selection, column visibility or row props). Markup is unchanged.
+    ============================================================ */
+    const visibleColumnCount = table.getVisibleLeafColumns().length;
+    const bodyRows = useMemo(
+        () =>
+                        rows.length > 0 ? (
+                            rows.map((row) => (
+                                <tr
+                                    key={row.id}
+                                    onClick={() =>
+                                        onRowClick?.(
+                                            row.original,
+                                            row
+                                        )
+                                    }
+                                    className={`
+                                        group
+                                        border-b
+                                        border-[#E8ECE9]
+                                        transition-all
+                                        duration-200
+                                        last:border-b-0
+
+                                        ${
+                                            row.getIsSelected()
+                                                ? `
+                                                    bg-[#E8F0ED]
+                                                    shadow-[inset_3px_0_0_var(--color-primary)]
+                                                `
+                                                : striped
+                                                ? row.index % 2 ===
+                                                  0
+                                                    ? "bg-white"
+                                                    : "bg-[#FAFBF9]"
+                                                : "bg-white"
+                                        }
+
+                                        ${
+                                            hoverable
+                                                ? `
+                                                    hover:bg-[#F3F7F5]
+                                                    hover:shadow-[inset_3px_0_0_#56766D]
+                                                `
+                                                : ""
+                                        }
+
+                                        ${
+                                            onRowClick
+                                                ? "cursor-pointer"
+                                                : ""
+                                        }
+                                    `}
+                                >
+                                    {row
+                                        .getVisibleCells()
+                                        .map(
+                                            (
+                                                cell
+                                            ) => (
+                                                <td
+                                                    key={
+                                                        cell.id
+                                                    }
+                                                    className="
+                                                        whitespace-nowrap
+                                                        px-4
+                                                        py-3.5
+                                                        align-middle
+                                                        text-[11.5px]
+                                                        font-medium
+                                                        text-[#566560]
+                                                        transition-colors
+                                                        duration-200
+                                                        group-hover:text-[#40534D]
+                                                    "
+                                                >
+                                                    {flexRender(
+                                                        cell
+                                                            .column
+                                                            .columnDef
+                                                            .cell,
+                                                        cell.getContext()
+                                                    )}
+                                                </td>
+                                            )
+                                        )}
+                                </tr>
+                            ))
+                        ) : (
+                            /* =========================================
+                               EMPTY STATE
+                            ========================================== */
+                            <tr>
+                                <td
+                                    colSpan={
+                                        visibleColumnCount
+                                    }
+                                >
+                                    <div
+                                        className="
+                                            flex
+                                            min-h-[300px]
+                                            flex-col
+                                            items-center
+                                            justify-center
+                                            px-6
+                                            text-center
+                                        "
+                                    >
+                                        {/* EMPTY ICON */}
+                                        <div
+                                            className="
+                                                relative
+                                                mb-4
+                                                flex
+                                                h-[58px]
+                                                w-[58px]
+                                                items-center
+                                                justify-center
+                                                rounded-[15px]
+                                                border
+                                                border-[#D4E0DB]
+                                                bg-[#EEF4F1]
+                                                text-[#718983]
+                                            "
+                                        >
+                                            <Inbox
+                                                size={25}
+                                                strokeWidth={
+                                                    1.65
+                                                }
+                                            />
+
+                                            <span
+                                                className="
+                                                    absolute
+                                                    bottom-[-2px]
+                                                    right-[7px]
+                                                    h-[6px]
+                                                    w-[6px]
+                                                    rounded-full
+                                                    bg-[#A47D45]
+                                                "
+                                            />
+                                        </div>
+
+                                        {/* TITLE */}
+                                        <h3
+                                            className="
+                                                text-[13px]
+                                                font-bold
+                                                tracking-[-0.01em]
+                                                text-[var(--color-text-primary)]
+                                            "
+                                        >
+                                            {emptyTitle}
+                                        </h3>
+
+                                        {/* DESCRIPTION */}
+                                        <p
+                                            className="
+                                                mt-1
+                                                max-w-sm
+                                                text-[10.5px]
+                                                font-medium
+                                                leading-5
+                                                text-[var(--color-text-muted)]
+                                            "
+                                        >
+                                            {
+                                                emptyDescription
+                                            }
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
+                        )
+        ,
+        // rowSelection / columnVisibility / tableColumns are read by TanStack
+        // through the row objects (getIsSelected, getVisibleCells), so they
+        // must stay in the list even though the linter cannot see that.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [
+            rows,
+            tableColumns,
+            rowSelection,
+            columnVisibility,
+            striped,
+            hoverable,
+            onRowClick,
+            emptyTitle,
+            emptyDescription,
+            visibleColumnCount,
+        ]
+    );
 
     /* ============================================================
        CLEAR FILTERS
@@ -553,179 +756,7 @@ const DataTable = ({
                         BODY
                     ================================================== */}
                     <tbody>
-                        {rows.length > 0 ? (
-                            rows.map((row) => (
-                                <tr
-                                    key={row.id}
-                                    onClick={() =>
-                                        onRowClick?.(
-                                            row.original,
-                                            row
-                                        )
-                                    }
-                                    className={`
-                                        group
-                                        border-b
-                                        border-[#E8ECE9]
-                                        transition-all
-                                        duration-200
-                                        last:border-b-0
-
-                                        ${
-                                            row.getIsSelected()
-                                                ? `
-                                                    bg-[#E8F0ED]
-                                                    shadow-[inset_3px_0_0_var(--color-primary)]
-                                                `
-                                                : striped
-                                                ? row.index % 2 ===
-                                                  0
-                                                    ? "bg-white"
-                                                    : "bg-[#FAFBF9]"
-                                                : "bg-white"
-                                        }
-
-                                        ${
-                                            hoverable
-                                                ? `
-                                                    hover:bg-[#F3F7F5]
-                                                    hover:shadow-[inset_3px_0_0_#56766D]
-                                                `
-                                                : ""
-                                        }
-
-                                        ${
-                                            onRowClick
-                                                ? "cursor-pointer"
-                                                : ""
-                                        }
-                                    `}
-                                >
-                                    {row
-                                        .getVisibleCells()
-                                        .map(
-                                            (
-                                                cell
-                                            ) => (
-                                                <td
-                                                    key={
-                                                        cell.id
-                                                    }
-                                                    className="
-                                                        whitespace-nowrap
-                                                        px-4
-                                                        py-3.5
-                                                        align-middle
-                                                        text-[11.5px]
-                                                        font-medium
-                                                        text-[#566560]
-                                                        transition-colors
-                                                        duration-200
-                                                        group-hover:text-[#40534D]
-                                                    "
-                                                >
-                                                    {flexRender(
-                                                        cell
-                                                            .column
-                                                            .columnDef
-                                                            .cell,
-                                                        cell.getContext()
-                                                    )}
-                                                </td>
-                                            )
-                                        )}
-                                </tr>
-                            ))
-                        ) : (
-                            /* =========================================
-                               EMPTY STATE
-                            ========================================== */
-                            <tr>
-                                <td
-                                    colSpan={
-                                        table.getVisibleLeafColumns()
-                                            .length
-                                    }
-                                >
-                                    <div
-                                        className="
-                                            flex
-                                            min-h-[300px]
-                                            flex-col
-                                            items-center
-                                            justify-center
-                                            px-6
-                                            text-center
-                                        "
-                                    >
-                                        {/* EMPTY ICON */}
-                                        <div
-                                            className="
-                                                relative
-                                                mb-4
-                                                flex
-                                                h-[58px]
-                                                w-[58px]
-                                                items-center
-                                                justify-center
-                                                rounded-[15px]
-                                                border
-                                                border-[#D4E0DB]
-                                                bg-[#EEF4F1]
-                                                text-[#718983]
-                                            "
-                                        >
-                                            <Inbox
-                                                size={25}
-                                                strokeWidth={
-                                                    1.65
-                                                }
-                                            />
-
-                                            <span
-                                                className="
-                                                    absolute
-                                                    bottom-[-2px]
-                                                    right-[7px]
-                                                    h-[6px]
-                                                    w-[6px]
-                                                    rounded-full
-                                                    bg-[#A47D45]
-                                                "
-                                            />
-                                        </div>
-
-                                        {/* TITLE */}
-                                        <h3
-                                            className="
-                                                text-[13px]
-                                                font-bold
-                                                tracking-[-0.01em]
-                                                text-[var(--color-text-primary)]
-                                            "
-                                        >
-                                            {emptyTitle}
-                                        </h3>
-
-                                        {/* DESCRIPTION */}
-                                        <p
-                                            className="
-                                                mt-1
-                                                max-w-sm
-                                                text-[10.5px]
-                                                font-medium
-                                                leading-5
-                                                text-[var(--color-text-muted)]
-                                            "
-                                        >
-                                            {
-                                                emptyDescription
-                                            }
-                                        </p>
-                                    </div>
-                                </td>
-                            </tr>
-                        )}
+                        {bodyRows}
                     </tbody>
                 </table>
             </div>

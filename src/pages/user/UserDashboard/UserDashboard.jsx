@@ -101,7 +101,7 @@ const StatPill = ({ label, value, dotClass }) => (
     <div className="rounded-[12px] border border-[#ECEDEA] bg-[#FAFAF8] px-3 py-2">
         <div className="flex items-center gap-1.5">
             <span className={`h-[6px] w-[6px] rounded-full ${dotClass}`} />
-            <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#87918E]">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#6E7774]">
                 {label}
             </span>
         </div>
@@ -137,7 +137,7 @@ const ProcessDetailCard = ({ process }) => {
                     <p className="text-[24px] font-bold leading-none tracking-[-0.04em] text-[#243238]">
                         {total}
                     </p>
-                    <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#87918E]">
+                    <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#6E7774]">
                         Total
                     </p>
                 </div>
@@ -698,7 +698,7 @@ const UserDashboard = () => {
                                 <span className="text-[28px] font-bold leading-none tracking-[-0.04em] text-[#243238]">
                                     {totalRecords}
                                 </span>
-                                <span className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.13em] text-[#87918E]">
+                                <span className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.13em] text-[#6E7774]">
                                     Total Records
                                 </span>
                             </div>
@@ -767,7 +767,7 @@ const UserDashboard = () => {
                                 <span className="text-[26px] font-bold leading-none tracking-[-0.04em] text-[#243238]">
                                     {totalInstruments.toLocaleString("en-IN")}
                                 </span>
-                                <span className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.13em] text-[#87918E]">
+                                <span className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.13em] text-[#6E7774]">
                                     Total Assets
                                 </span>
                             </div>

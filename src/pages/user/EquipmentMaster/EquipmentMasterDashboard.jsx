@@ -300,7 +300,7 @@ const EquipmentMasterDashboard = () => {
                                 <p className="truncate text-[12px] font-bold tracking-[-0.01em] text-[var(--color-text-primary)]" title={name}>
                                     {name}
                                 </p>
-                                <p className="truncate text-[10px] font-medium text-[#8A9691]" title={`Model: ${model}`}>
+                                <p className="truncate text-[10px] font-medium text-[#6B7872]" title={`Model: ${model}`}>
                                     Model: {model}
                                 </p>
                             </div>
@@ -378,7 +378,7 @@ const EquipmentMasterDashboard = () => {
                 header: "Created",
                 cell: ({ getValue }) => {
                     const value = getValue();
-                    if (!value) return <span className="text-[11px] text-[#98A19E]">-</span>;
+                    if (!value) return <span className="text-[11px] text-[#6D7874]">-</span>;
                     const date = new Date(value);
                     if (Number.isNaN(date.getTime())) return <span className="text-[11px] text-[#687571]">{value}</span>;
                     return (
@@ -386,7 +386,7 @@ const EquipmentMasterDashboard = () => {
                             <span className="whitespace-nowrap text-[10.5px] font-bold text-[#4D625B]">
                                 {date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                             </span>
-                            <span className="whitespace-nowrap font-mono text-[9.5px] font-medium text-[#8A9691]">
+                            <span className="whitespace-nowrap font-mono text-[9.5px] font-medium text-[#6B7872]">
                                 {date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
                             </span>
                         </div>
@@ -485,8 +485,8 @@ const EquipmentMasterDashboard = () => {
                                 minWidth: "300px",
                                 maxWidth: "300px",
                                 flex: "0 0 140px",
-                                height: "30px",
-                                fontSize: "12px",
+                                height: "32px",
+                                fontSize: "14px",
                             }}
                         />
 

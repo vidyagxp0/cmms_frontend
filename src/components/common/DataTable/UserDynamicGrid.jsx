@@ -221,7 +221,19 @@ const UserDynamicGrid = ({
     // ---- Header symbol state ----
     const [columnSymbols, setColumnSymbols] = useState({});
     useEffect(() => { setColumnSymbols({}); }, [recordId]);
-    const getColumnSymbol = (column, fieldKey = column.key) => columnSymbols[fieldKey] ?? getSavedSymbol(fieldKey, rows);
+    // PERF: getSavedSymbol() scans and parses every row. It used to run once
+    // per symbolic cell per render (rows x cells x rows parses on every
+    // keystroke). It is a pure function of (fieldKey, rows), so its result is
+    // cached for the duration of THIS render only (a fresh Map every render):
+    // identical values, no cross-render staleness. Callers only read it.
+    const savedSymbolCache = new Map();
+    const getSavedSymbolOnce = (fieldKey) => {
+        if (!savedSymbolCache.has(fieldKey)) {
+            savedSymbolCache.set(fieldKey, getSavedSymbol(fieldKey, rows));
+        }
+        return savedSymbolCache.get(fieldKey);
+    };
+    const getColumnSymbol = (column, fieldKey = column.key) => columnSymbols[fieldKey] ?? getSavedSymbolOnce(fieldKey);
     const getActiveUnit = (column, fieldKey = column.key) => {
         const config = getColumnSymbol(column, fieldKey);
         return config.enabled ? config.unit : "";

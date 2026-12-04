@@ -230,7 +230,7 @@ const AdminDashboard = () => {
                                 Department Overview
                             </h2>
 
-                            <p className="mt-0.5 text-[10.5px] text-[#8AA097]">
+                            <p className="mt-0.5 text-[10.5px] text-[#637A71]">
                                 Users distributed across departments
                             </p>
                         </div>
@@ -302,7 +302,7 @@ const AdminDashboard = () => {
                             Quick Actions
                         </h2>
 
-                        <p className="mt-0.5 text-[10.5px] text-[#8AA097]">
+                        <p className="mt-0.5 text-[10.5px] text-[#637A71]">
                             Frequently used administration actions
                         </p>
                     </div>
@@ -346,7 +346,7 @@ const AdminDashboard = () => {
                             </h2>
                         </div>
 
-                        <p className="mt-0.5 text-[10.5px] text-[#8AA097]">
+                        <p className="mt-0.5 text-[10.5px] text-[#637A71]">
                             Latest users added to the system
                         </p>
                     </div>
@@ -370,19 +370,19 @@ const AdminDashboard = () => {
                         <table className="w-full border-collapse text-left">
                             <thead>
                                 <tr className="bg-[#F7FAF8]">
-                                    <th className="px-5 py-3 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#7D958A]">
+                                    <th className="px-5 py-3 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#647B70]">
                                         User
                                     </th>
 
-                                    <th className="px-5 py-3 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#7D958A]">
+                                    <th className="px-5 py-3 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#647B70]">
                                         Username
                                     </th>
 
-                                    <th className="px-5 py-3 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#7D958A]">
+                                    <th className="px-5 py-3 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#647B70]">
                                         Department
                                     </th>
 
-                                    <th className="px-5 py-3 text-right text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#7D958A]">
+                                    <th className="px-5 py-3 text-right text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#647B70]">
                                         Status
                                     </th>
                                 </tr>
@@ -407,7 +407,7 @@ const AdminDashboard = () => {
                                                         {user.name || "—"}
                                                     </p>
 
-                                                    <p className="text-[9.5px] text-[#8AA097]">
+                                                    <p className="text-[9.5px] text-[#637A71]">
                                                         {user.email || "—"}
                                                     </p>
                                                 </div>
@@ -482,7 +482,7 @@ const QuickAction = ({ icon: Icon, title, description, onClick }) => (
                 {title}
             </span>
 
-            <span className="mt-0.5 block text-[9.5px] text-[#8AA097]">
+            <span className="mt-0.5 block text-[9.5px] text-[#637A71]">
                 {description}
             </span>
         </span>

@@ -511,8 +511,8 @@ const PreventiveMaintenanceDashboard = () => {
                                 minWidth: "160px",
                                 maxWidth: "160px",
                                 flex: "0 0 160px",
-                                height: "30px",
-                                fontSize: "12px",
+                                height: "32px",
+                                fontSize: "14px",
                             }}
                         />
 

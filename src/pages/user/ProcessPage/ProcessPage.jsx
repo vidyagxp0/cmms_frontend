@@ -45,7 +45,7 @@ const ProcessPage = () => {
                     filteredProcesses = filteredProcesses.filter(
                         (process) =>
                             process.name?.toLowerCase() ===
-                            "preventive maintenance planner"
+                            "preventive planner"
                     );
                 } else if (sourceType === "field-instrument-planner") {
                     filteredProcesses = filteredProcesses.filter(
@@ -57,7 +57,7 @@ const ProcessPage = () => {
                     filteredProcesses = filteredProcesses.filter(
                         (process) =>
                             process.name?.toLowerCase() ===
-                            "field instrument calibration addendum"
+                            "addendum calibration"
                     );
                 }
 
@@ -65,7 +65,7 @@ const ProcessPage = () => {
                     filteredProcesses = filteredProcesses.filter(
                         (process) =>
                             process.name?.toLowerCase() ===
-                            "preventive addendum"
+                            "addendum preventive"
                     );
                 }
                 else if (sourceType === "unplanned-calibration") {

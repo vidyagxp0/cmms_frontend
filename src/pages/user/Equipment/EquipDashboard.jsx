@@ -766,7 +766,7 @@ const handleViewCertificate = useCallback(async (instrumentId) => {
                                     status:     statusFilter,
                                 });
                             }}
-                            emptyTitle="No instruments found"
+                            emptyTitle="No Master Instruments Found"
                             emptyDescription="Try changing filters or create a new instrument record."
                         />
                     </div>

@@ -604,7 +604,7 @@ const PreventiveMaintenanceDashboard = () => {
                                     child_type: recordTypeFilter,   // 👈 NEW
                                 });
                             }}
-                            emptyTitle="No preventive records found"
+                            emptyTitle="No Preventive Maintenance records found"
                             emptyDescription="Try changing filters or create a new record."
                         />
                     </div>

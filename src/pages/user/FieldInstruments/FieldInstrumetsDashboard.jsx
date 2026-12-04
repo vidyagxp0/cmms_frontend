@@ -588,7 +588,7 @@ const FieldInstrumetsDashboard = () => {
                                     department: selectedDepartmentId, // ✅ NEW
                                 });
                             }}
-                            emptyTitle="No field instruments found"
+                            emptyTitle="No Field Instruments Master Found"
                             emptyDescription="Try changing filters or create a new field instrument record."
                         />
                     </div>

@@ -513,7 +513,7 @@ const AddendumCalibrationChildDashboard = () => {
                                     end_date: dateRange?.[1] || "",
                                 });
                             }}
-                            emptyTitle="No Field Instrument Calibration Addendum records found"
+                            emptyTitle="No  Addendum Calibration Management records found"
                             emptyDescription="Try changing filters or create a new record."
                         />
                     </div>

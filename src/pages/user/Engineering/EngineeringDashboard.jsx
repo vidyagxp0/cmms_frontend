@@ -513,7 +513,7 @@ const EngineeringDashboard = () => {
                                     end_date: dateRange?.[1] || "",
                                 });
                             }}
-                            emptyTitle="No engineering records found"
+                            emptyTitle="No Calibration Planner records found"
                             emptyDescription="Try changing filters or create a new record."
                         />
                     </div>

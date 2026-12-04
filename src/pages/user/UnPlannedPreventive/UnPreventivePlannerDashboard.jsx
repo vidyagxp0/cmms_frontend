@@ -506,7 +506,7 @@ const UnPreventivePlannerDashboard = () => {
                                     end_date: dateRange?.[1] || "",
                                 });
                             }}
-                            emptyTitle="No preventive records found"
+                            emptyTitle="No Unplanned Preventive Planner records found"
                             emptyDescription="Try changing filters or create a new record."
                         />
                     </div>

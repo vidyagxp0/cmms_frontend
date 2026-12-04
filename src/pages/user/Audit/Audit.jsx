@@ -6,6 +6,7 @@ import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
 import { getPreventiveAuditListing } from "../../../services/usersApi/preventive";
 import { getCalibrationAuditReport } from "../../../services/usersApi/calibrationApi";
+import { buildReportLoaderHtml } from "../../../components/ui/reportLoaderHtml";
 
 const Audit = () => {
   const navigate = useNavigate();
@@ -123,46 +124,7 @@ const Audit = () => {
     }
 
     try {
-        reportWindow.document.write(`
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Loading Audit Report...</title>
-                <style>
-                    body {
-                        margin: 0;
-                        height: 100vh;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        font-family: Arial, sans-serif;
-                        color: #475569;
-                    }
-                    .loader {
-                        text-align: center;
-                    }
-                    .spinner {
-                        width: 32px;
-                        height: 32px;
-                        margin: 0 auto 16px;
-                        border: 3px solid #e2e8f0;
-                        border-top-color: #F28C00;
-                        border-radius: 50%;
-                        animation: spin 0.8s linear infinite;
-                    }
-                    @keyframes spin {
-                        to { transform: rotate(360deg); }
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="loader">
-                    <div class="spinner"></div>
-                    <p>Generating Audit Report...</p>
-                </div>
-            </body>
-            </html>
-        `);
+        reportWindow.document.write(buildReportLoaderHtml("audit"));
 
         reportWindow.document.close();
 

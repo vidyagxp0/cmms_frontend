@@ -13,45 +13,10 @@ import {
 import DataTable from "../../../components/common/DataTable/DataTable";
 import { useAuthStore } from "../../../store/authStore";
 import { getMasterCertificateReport } from "../../../services/usersApi/dashboardAllApi";
+import { buildReportLoaderHtml } from "../../../components/ui/reportLoaderHtml";
 
 /* ───────────────────────── Report window templates ───────────────────────── */
 
-const REPORT_LOADER_HTML = `
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Loading Report...</title>
-    <style>
-        * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
-        body { overflow: hidden; font-family: Arial, sans-serif; }
-        .loader {
-            position: fixed; inset: 0; z-index: 9999;
-            display: flex; align-items: center; justify-content: center;
-            background: white;
-        }
-        .loader-content { display: flex; flex-direction: column; align-items: center; }
-        .logo { margin-bottom: 24px; height: 56px; width: auto; object-fit: contain; }
-        .spinner {
-            width: 32px; height: 32px;
-            border: 2px solid #e2e8f0; border-top-color: #F28C00;
-            border-radius: 50%; animation: spin 0.8s linear infinite;
-        }
-        .text { margin-top: 16px; font-size: 12px; font-weight: 500; color: #94a3b8; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    </style>
-</head>
-<body>
-    <div class="loader">
-        <div class="loader-content">
-            <img src="/vidyagxp_logo.png" alt="VidyaGxP" class="logo" />
-            <div class="spinner"></div>
-            <p class="text">Loading your workspace...</p>
-        </div>
-    </div>
-</body>
-</html>
-`;
 
 const REPORT_ERROR_HTML = `
 <!DOCTYPE html>
@@ -205,7 +170,7 @@ const EquipDashboard = () => {
         }
 
         try {
-            reportWindow.document.write(REPORT_LOADER_HTML);
+            reportWindow.document.write(buildReportLoaderHtml("report"));
             reportWindow.document.close();
 
             const response = await getInstrumentReport(instrumentId);
@@ -243,10 +208,7 @@ const handleViewCertificate = useCallback(async (instrumentId) => {
 
     try {
         certificateWindow.document.write(
-            REPORT_LOADER_HTML.replace(
-                "Loading your workspace...",
-                "Loading your certificate..."
-            )
+            buildReportLoaderHtml("certificate")
         );
 
         certificateWindow.document.close();

@@ -7,13 +7,7 @@ import PageLoader from "../../common/PageLoader/PageLoader";
 import ErrorBoundary from "../../common/ErrorBoundary/ErrorBoundary";
 import { prefetchAllPages } from "../../../routes/lazyPage";
 
-// Workspace-wide styles. These two stylesheets use global selectors (all
-// disabled antd fields; .custom-scrollbar and the page scrollbar) and many
-// user pages rely on them without importing them. Until now they were only
-// present because some route modules happen to be imported eagerly by
-// UserRoutes. Importing them here makes every /user page styled the same
-// way regardless of navigation order, direct URL or refresh. The files are
-// unchanged and still loaded after index.css, exactly as before.
+
 import "../../ui/disabledFields.css";
 import "../../common/ProcesStageTabs/Scrollerbar.css";
 

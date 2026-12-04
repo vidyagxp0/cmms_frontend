@@ -326,3 +326,30 @@ All changes are uncommitted and independent.
 2. Approve the business fixes from the audit (notification process IDs, demo-host attachment links, pagination "of N" text).
 3. Backend: multi-worker local server; CORS `max_age`.
 4. Add `globals.browser` to the ESLint config and resolve antd deprecation warnings (`maskClosable`, `popupClassName`).
+
+---
+
+## 17. Update — Branded loader for report / certificate tabs
+
+**Request:** when **View Report** or **View Certificate** is clicked, show the same loader as the app's boot `AuthLoader` (instead of the plain spinner) while the document is generated.
+
+**Implementation:**
+- `src/components/ui/authLoaderTheme.js` (**new**): the AuthLoader's animation CSS, moved out of `AuthLoader.jsx` unchanged (verified byte-identical), plus the logo and company-name constants. `AuthLoader.jsx` imports it, so the boot screen is unchanged.
+- `src/components/ui/reportLoaderHtml.js` (**new**): `buildReportLoaderHtml(kind)` returns a standalone HTML page of the same loader for the new tab. The tab is a plain document, so the Tailwind classes are written as plain CSS and the two status messages rotate with CSS, without JavaScript. It is a separate module so the first-screen bundle does not carry it.
+  - `"report"`: "Generating report" / "Preparing your document"
+  - `"certificate"`: "Loading certificate" / "Preparing your document"
+  - `"audit"`: "Generating audit report" / "Preparing your document"
+- **16 pages:** the old spinner HTML was replaced by `buildReportLoaderHtml(...)`. Only the loader was replaced: report fetching, the PDF/blob hand-off, the certificate list, the error pages and the pop-up-blocked alert are unchanged.
+  - 15 dashboards: Addendum ×3, Calibration Management, Engineering, Equipment (report **and** certificate), Equipment Master, Instrument Calibration, Field Instrument Planner, Field Instruments, PM, PM Planner, Spare, Unplanned Calibration, Unplanned PM Planner.
+  - The Calibration Planner audit page (`Audit.jsx`, audit report).
+
+**Verification:**
+- **Browser** (production preview, mocked API; real mouse click on the button; report response held open for 6 s):
+  - Engineering *View Report*: tab title "Generating Report…", message rotates "Generating report" → "Preparing your document", logo loaded, then the tab switches to the PDF (`blob:`) as before.
+  - Equipment *View Report*: same.
+  - Equipment *View Certificate*: "Loading Certificate…", then the existing certificate result page.
+- **Visual:** a screenshot of the tab compared with the real boot `AuthLoader` shows the same design, aligned within ~3 px.
+- **Tests and build:** tests 81/81; build passes with 0 warnings; ESLint shows no new findings (146 = 146 on the 18 affected files).
+- **Bundle:** first-screen JS 378,739 B (was 378,696 B); total JS ~21 kB **smaller** (16 duplicated HTML loaders removed).
+
+**Rollback:** `git restore src/components/ui/AuthLoader.jsx src/pages` and delete the two new `src/components/ui/*` files.

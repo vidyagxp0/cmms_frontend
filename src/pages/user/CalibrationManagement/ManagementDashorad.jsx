@@ -18,6 +18,7 @@ import {
 import {
     getAllCalibrationManagementRecords,
 } from "../../../services/usersApi/dashboardAllApi";
+import { buildReportLoaderHtml } from "../../../components/ui/reportLoaderHtml";
 
 const { RangePicker } = DatePicker;
 
@@ -153,42 +154,7 @@ const ManagementDashboard = () => {
                 return;
             }
 
-            reportWindow.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>Loading Report...</title>
-                    <style>
-                        * { box-sizing: border-box; }
-                        html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
-                        body { overflow: hidden; font-family: Arial, sans-serif; }
-                        .loader {
-                            position: fixed; inset: 0; z-index: 9999;
-                            display: flex; align-items: center; justify-content: center;
-                            background: white;
-                        }
-                        .loader-content { display: flex; flex-direction: column; align-items: center; }
-                        .logo { margin-bottom: 24px; height: 56px; width: auto; object-fit: contain; }
-                        .spinner {
-                            width: 32px; height: 32px;
-                            border: 2px solid #e2e8f0; border-top-color: #F28C00;
-                            border-radius: 50%; animation: spin 0.8s linear infinite;
-                        }
-                        .text { margin-top: 16px; font-size: 12px; font-weight: 500; color: #94a3b8; }
-                        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-                    </style>
-                </head>
-                <body>
-                    <div class="loader">
-                        <div class="loader-content">
-                            <img src="/vidyagxp_logo.png" alt="VidyaGxP" class="logo" />
-                            <div class="spinner"></div>
-                            <p class="text">Loading your workspace...</p>
-                        </div>
-                    </div>
-                </body>
-                </html>
-            `);
+            reportWindow.document.write(buildReportLoaderHtml("report"));
 
             reportWindow.document.close();
 

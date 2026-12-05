@@ -82,7 +82,8 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
   return rows.map((row, index) => {
     const rowData = { row_id: index + 1 };
     Object.keys(row).forEach((key) => {
-      if (key === "isFromApi" || key === "weeklyPreventive") return;
+      // row_id is set above as a plain number; don't overwrite it with a {key,label,value} object
+      if (key === "row_id" || key === "isFromApi" || key === "weeklyPreventive") return;
 
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
       if (key === "previousPreventiveDate" && value)

@@ -43,6 +43,8 @@ const normalizePreventivePlannerGridRows = (rows = [], equipmentMap = {}) => {
     const rowData = { row_id: index + 1 };
 
     Object.keys(row).forEach((key) => {
+      // row_id is set above as a plain number; don't overwrite it with a {key,label,value} object
+      if (key === "row_id") return;
       if (
         key === "monthlyPreventive" ||
         key === "preventiveFrequencyStartDate"

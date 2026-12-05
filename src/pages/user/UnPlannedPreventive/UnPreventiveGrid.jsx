@@ -32,41 +32,10 @@ const MONTHS = [
 
 /* ─────────────────────────────────────────────────────────
    Child button gate:
-   Enabled only when the current running month's `_planned`
-   date exists AND today is within ±7 days of that date.
-   (dayjs().month() is 0-indexed → directly maps to MONTHS[])
+   Enabled only for Executor at Close Done stage
+   (passed in from the panel as `canCreateChild`).
+   No date or frequency checks.
    ───────────────────────────────────────────────────────── */
-
-   const CHILD_WINDOW_DAYS_BY_FREQUENCY = {
-  monthly: 7,
-  quarterly: 7,
-  "half-yearly": 15,
-  yearly: 30,
-  "two-yearly": 30,
-  "five-yearly": 30,
-};
-
-export const getChildWindowDays = (row) => {
-  const currentMonthKey = MONTHS[dayjs().month()]?.key;
-  if (!currentMonthKey) return null;
-  const currentMonthFrequency = row?.[`${currentMonthKey}_frequency`];
-  return CHILD_WINDOW_DAYS_BY_FREQUENCY[currentMonthFrequency] ?? null;
-};
-
-export const isWithinCurrentMonthPlannedWindow = (row) => {
-  const now = dayjs().startOf("day");
-  const currentMonthKey = MONTHS[now.month()]?.key;
-  if (!currentMonthKey) return false;
-  const plannedValue = row?.[`${currentMonthKey}_planned`];
-  const windowDays = getChildWindowDays(row);
-  // Disable child if planned date or frequency is missing
-  if (!plannedValue || windowDays === null) return false;
-  const planned = dayjs(plannedValue).startOf("day");
-  if (!planned.isValid()) return false;
-  const startDate = planned.subtract(windowDays, "day");
-  const endDate = planned.add(windowDays, "day");
-  return !now.isBefore(startDate) && !now.isAfter(endDate);
-};
 
 
 const FREQUENCY_OPTIONS = [
@@ -889,10 +858,8 @@ const handleSearch = useCallback((term) => {
                 ))
               ) : visibleRows.length > 0 ? (
                 visibleRows.map(({ row, index: rowIndex }, visibleIdx) => {
-                  /* NEW: per-row child button gate (initiator + close done + ±7 days) */
-                  const childWindowDays = getChildWindowDays(row);
-                  const withinPlannedWindow = isWithinCurrentMonthPlannedWindow(row);
-                  const childEnabled = canCreateChild && withinPlannedWindow;
+                  /* Child button gate: Executor at Close Done only */
+                  const childEnabled = canCreateChild;
 
                   const isSelected = selectedRowSet.has(rowIndex);
                   const rowTone = isSelected
@@ -970,10 +937,6 @@ const handleSearch = useCallback((term) => {
                               title={
                                 !canCreateChild
                                   ? "Child creation is available only to Executor at Close Done stage"
-                                  : childWindowDays === null
-                                  ? "Please select a valid frequency for the current month"
-                                  : !withinPlannedWindow
-                                  ? `Child creation is allowed only within ±${childWindowDays} days of the current month's Planned date`
                                   : "Create child preventive record"
                               }
                             >

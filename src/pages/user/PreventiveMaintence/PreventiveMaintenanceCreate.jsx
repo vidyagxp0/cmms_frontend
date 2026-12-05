@@ -80,6 +80,7 @@ const PreventiveMaintenanceCreate = () => {
     preventiveFrequencyCode: passedFrequencyCode = "",
     childType,
     parentDepartmentName = "",
+    eligibleMonths: passedEligibleMonths = "",
   } = state;
 
   console.log("PreventiveMaintenanceCreate state:", state);
@@ -473,6 +474,8 @@ const PreventiveMaintenanceCreate = () => {
         checklistData: [],
         equipment_id: rowEquipmentDbId ? Number(rowEquipmentDbId) : null,
         frequency: passedFrequency || "",
+        // From the planner row's eligible_months, as a string (e.g. "dec")
+        eligible_months: passedEligibleMonths || "",
       };
 
       const response = await addPreventiveMaintence(payload);

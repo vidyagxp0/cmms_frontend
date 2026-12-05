@@ -768,6 +768,8 @@ const PreventivePlannerPanel = () => {
         preventiveFrequencyCode: code,
         childType: "preventive-child",
         parentDepartmentName,
+        // Planner row this child is created from
+        rowId: rowData?.row_id ?? null,
         // Backend sends eligible_months as an array (e.g. ["dec"]); child payload needs a string ("dec")
         eligibleMonths: Array.isArray(rowData?.eligible_months)
           ? rowData.eligible_months.join(",")

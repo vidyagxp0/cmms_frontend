@@ -81,6 +81,7 @@ const PreventiveMaintenanceCreate = () => {
     childType,
     parentDepartmentName = "",
     eligibleMonths: passedEligibleMonths = "",
+    rowId: passedRowId = null,
   } = state;
 
   console.log("PreventiveMaintenanceCreate state:", state);
@@ -476,6 +477,11 @@ const PreventiveMaintenanceCreate = () => {
         frequency: passedFrequency || "",
         // From the planner row's eligible_months, as a string (e.g. "dec")
         eligible_months: passedEligibleMonths || "",
+        // row_id of the planner row this child was created from
+        row_id:
+          (passedRowId ?? rowData?.row_id) != null
+            ? Number(passedRowId ?? rowData?.row_id)
+            : null,
       };
 
       const response = await addPreventiveMaintence(payload);

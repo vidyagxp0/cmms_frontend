@@ -61,11 +61,10 @@ const normalizeGridRows = (rows = [], equipmentMap = {}) => {
             let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
 
             if (key === "equipmentInstrumentName") {
-                const id = value;
-                if (id && equipmentMap[id]) {
-                    value = equipmentMap[id].name;
-                } else {
-                    value = "";
+                // The grid stores the instrument NAME; an old id-valued row is converted.
+                const equipment = !row.equipmentDbId && value ? equipmentMap[value] : null;
+                if (equipment) {
+                    value = equipment.instrument_name || equipment.equipment_name || equipment.name || value;
                 }
             } else {
                 if (key === "previousCalibrationDate" && value) {

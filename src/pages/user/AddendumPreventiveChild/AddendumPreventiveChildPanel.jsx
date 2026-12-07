@@ -52,8 +52,8 @@ const TABS = [
   { id: "general", label: "General Information", stageId: 51 },
   { id: "user-dept-review-first", label: "Reviewed By (User Department)", stageId: 52,  },
   { id: "checklist", label: "Checklist", stageId:53},
-  { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 54,  },
   { id: "engineer-review", label: "HOD / Designee Review", stageId: 55 },
+  { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 54,  },
   { id: "qa-approval", label: "QA Approval", stageId: 56 },
   { id: "activity", label: "Activity Log", stageId: 57 },
 ];

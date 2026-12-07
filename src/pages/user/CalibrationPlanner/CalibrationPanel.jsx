@@ -104,12 +104,19 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
       } else if (key === "calibrationDate" && value) {
         value = dayjs(value).format("DD/MM/YYYY");
       }
+      // Always save the instrument NAME. Rows store the name already; only an
+      // old row that still holds the DB id (no equipmentDbId) is converted.
       if (
         key === "equipmentInstrumentName" &&
         value &&
+        !row.equipmentDbId &&
         equipmentMap[value]
       ) {
-        value = equipmentMap[value]?.instrument_name || value;
+        value =
+          equipmentMap[value]?.instrument_name ||
+          equipmentMap[value]?.equipment_name ||
+          equipmentMap[value]?.name ||
+          value;
       }
       rowData[key] = {
         key,
@@ -132,7 +139,9 @@ const buildInstrumentNameIndex = (map = {}) => {
 };
 
 const buildRowFromInstrument = (item = {}) => ({
-  equipmentInstrumentName: item.id ?? "",
+  // Name is what the grid shows and what gets saved; id kept separately.
+  equipmentInstrumentName: item.instrument_name || "",
+  equipmentDbId: item.id ?? "",
   equipmentInstrumentId: item.instrument_id_no || "",
   make: item.make || "",
   model: item.sr_no_model_no || "",
@@ -247,16 +256,26 @@ const CreateCalibrationPanel = () => {
     // Build the name -> instrument index once (O(n)) instead of scanning the
     // whole list for every row (O(n²) — very slow with thousands of rows).
     const byName = buildInstrumentNameIndex(equipmentMap);
+    // Rows keep the instrument NAME; this only fills in the missing DB id
+    // (and turns an old id-valued row back into its name).
     setCalibrationRows((prev) => {
       let changed = false;
       const next = prev.map((row) => {
         const current = row.equipmentInstrumentName;
-        if (!current) return row;
-        if (equipmentMap[current]) return row;
+        if (!current || row.equipmentDbId) return row;
+        const byId = equipmentMap[current];
+        if (byId) {
+          changed = true;
+          return {
+            ...row,
+            equipmentInstrumentName: byId.instrument_name || current,
+            equipmentDbId: byId.id,
+          };
+        }
         const match = byName.get(current);
         if (!match) return row;
         changed = true;
-        return { ...row, equipmentInstrumentName: match.id };
+        return { ...row, equipmentDbId: match.id };
       });
       return changed ? next : prev;
     });
@@ -516,9 +535,10 @@ const CreateCalibrationPanel = () => {
         const newRow = { ...row };
         newRow.monthlyCalibration = row.monthlyCalibration && typeof row.monthlyCalibration === "object" ? row.monthlyCalibration : {};
         newRow.calibrationFrequencyStartDate = row.calibrationFrequencyStartDate || "";
-        if (newRow.equipmentInstrumentName && typeof newRow.equipmentInstrumentName === "string") {
-          const found = instrumentsByName.get(newRow.equipmentInstrumentName);
-          if (found) newRow.equipmentInstrumentName = found.id;
+        // Keep the saved instrument NAME; just look up its DB id for the dropdown.
+        if (newRow.equipmentInstrumentName && !newRow.equipmentDbId) {
+          const found = instrumentsByName.get(String(newRow.equipmentInstrumentName));
+          if (found) newRow.equipmentDbId = found.id;
         }
         if (newRow.previousCalibrationDate) newRow.previousCalibrationDate = dayjs(newRow.previousCalibrationDate, "DD/MM/YYYY");
         if (newRow.nextCalibrationDate) newRow.nextCalibrationDate = dayjs(newRow.nextCalibrationDate, "DD/MM/YYYY");

@@ -91,6 +91,34 @@ const renderCalibrationField = (column, row, rowIndex, ctx) => {
 
   const commonProps = { disabled: isDisabled, className: COMMON_FIELD_CLASS };
 
+  // Instrument Name: the row keeps the NAME in `equipmentInstrumentName`
+  // (that is what gets saved) and the DB id in `equipmentDbId`. The select is
+  // keyed by id but always displays the stored name, even before the
+  // instrument list has loaded.
+  if (type === "select" && key === "equipmentInstrumentName") {
+    const dbId = row.equipmentDbId;
+    const hasDbId = dbId !== undefined && dbId !== null && dbId !== "";
+    const selectValue = hasDbId
+      ? { value: dbId, label: fieldValue || String(dbId) }
+      : fieldValue
+      ? { value: fieldValue, label: fieldValue }
+      : undefined;
+    return (
+      <Select
+        {...commonProps}
+        labelInValue
+        value={selectValue}
+        placeholder={equipmentLoading ? "Loading..." : placeholder}
+        onChange={(option) => handleChange(option?.value ?? "")}
+        options={equipmentOptions}
+        disabled={isDisabled || equipmentLoading}
+        showSearch
+        filterOption={filterSelectOption}
+        className={SELECT_CLASS}
+      />
+    );
+  }
+
   if (type === "select") {
     return (
       <Select
@@ -423,12 +451,13 @@ const searchIndex = useMemo(
   () =>
     rows.map((row) => {
       const rawInstrumentName = row?.equipmentInstrumentName ?? "";
-      const equipment = equipmentMap[String(rawInstrumentName)];
-      // Resolve actual instrument name from master data
+      // Rows store the name; older rows may still hold the DB id.
+      const legacyEquipment = equipmentMap[String(rawInstrumentName)];
       const name = String(
-        instrumentLabelMap.get(String(rawInstrumentName)) ||
-          equipment?.instrument_name ||
-          equipment?.equipment_name ||
+        (legacyEquipment &&
+          (instrumentLabelMap.get(String(rawInstrumentName)) ||
+            legacyEquipment.instrument_name ||
+            legacyEquipment.equipment_name)) ||
           rawInstrumentName
       );
       const id = String(row?.equipmentInstrumentId ?? "");
@@ -728,9 +757,14 @@ const handleCancelDelete = () => {
     const equipmentMap = equipmentMapRef.current;
 
     if (key === "equipmentInstrumentName") {
+      // The select hands us the instrument's DB id; store the id separately
+      // and keep the instrument NAME in equipmentInstrumentName.
       const equipmentId = newValue;
       if (equipmentId && equipmentMap[equipmentId]) {
         const eq = equipmentMap[equipmentId];
+        row.equipmentDbId = eq.id ?? equipmentId;
+        row.equipmentInstrumentName =
+          eq.instrument_name || eq.equipment_name || eq.name || "";
         row.equipmentInstrumentId = eq.instrument_id_no || eq.equipment_id || "";
         row.make = eq.make || "";
         row.model = eq.sr_no_model_no || eq.model || "";
@@ -741,6 +775,8 @@ const handleCancelDelete = () => {
         row.operatingrange = eq.operating_range || "";
         row.calibrationTestPoints = eq.calibration_test_points || "";
       } else {
+        row.equipmentDbId = "";
+        row.equipmentInstrumentName = "";
         row.equipmentInstrumentId = "";
         row.make = "";
         row.model = "";

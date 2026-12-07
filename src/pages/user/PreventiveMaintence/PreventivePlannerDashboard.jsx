@@ -141,9 +141,14 @@ const PreventivePlannerDashboard = () => {
 
             setTimeout(() => {
                 window.URL.revokeObjectURL(pdfUrl);
-            }, 10000);
+            }, 60000);
         } catch (error) {
-            console.error("Failed to open preventive planner report:", error);
+            // console.error("Failed to open preventive planner report:", error);
+            console.error("Failed to open preventive planner report:", {
+                code: error.code,            // ECONNABORTED = frontend timeout
+                status: error.response?.status,
+                message: error.message,
+            });
 
             if (reportWindow && !reportWindow.closed) {
                 reportWindow.document.open();

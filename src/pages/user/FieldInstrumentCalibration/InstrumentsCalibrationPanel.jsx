@@ -141,7 +141,7 @@ const validateCalibrationForm = (form, storedRequired) => {
   const values = form.getFieldsValue();
   const currentType = values?.instrumentType;
 
-  return REQUIRED_FIELDS.filter((field) => {
+  return REQUIRED_FIELDS.filter((field) => field.name === "shortDescription").filter((field) => {
     if (field.name === "selectedDeptId" && currentType !== "Field Instrument") {
       return false;
     }
@@ -841,7 +841,6 @@ const handleSaveAndExit = async () => {
                   <RequiredAsterisk message="Instrument Type is required. Please select an instrument type to proceed." />
                 </span>
               }
-              rules={[{ required: true, message: "Please select instrument type" }]}
               className="!mb-4"
             >
               <Select
@@ -870,7 +869,6 @@ const handleSaveAndExit = async () => {
                     <RequiredAsterisk message="Department is required to proceed. Please select a department." />
                   </span>
                 }
-                rules={[{ required: true, message: "Please select a department" }]}
                 className="!mb-4"
               >
                 <Select

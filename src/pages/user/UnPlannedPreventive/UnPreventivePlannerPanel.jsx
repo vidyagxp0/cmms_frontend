@@ -176,7 +176,7 @@ const buildProcessData = (values, systemFields) => [
 
 const validatePreventivePlannerForm = (form, storedRequired) => {
   const values = form.getFieldsValue();
-  return REQUIRED_FIELDS.filter((field) => {
+  return REQUIRED_FIELDS.filter((field) => field.name === "shortDescription").filter((field) => {
     let value = values?.[field.name];
     if (value === undefined || value === null || value === "")
       value = storedRequired[field.name];
@@ -964,7 +964,6 @@ const handleSaveAndExit = async () => {
                   <RequiredAsterisk message="Department is required to proceed. Please select a department." />
                 </span>
               }
-              rules={[{ required: true, message: "Please select a department" }]}
               className="!mb-4"
             >
               <Select

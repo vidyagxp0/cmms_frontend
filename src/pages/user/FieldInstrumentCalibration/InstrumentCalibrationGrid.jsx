@@ -277,53 +277,26 @@ const InstrumentCalibrationGrid = ({
     );
   };
 
-  // 👇 Child button state derived from Calibration Next Due Date
-  //    Window = [ Next Due − 30 days (00:00) , Next Due (23:59:59) ]
+  // 👇 Child button state: enabled only at Closed - Done stage for Executor,
+  //    and only when no child has been created yet for this row (child_count === 0).
   const getChildButtonState = (row) => {
-    if (!row.calibrationNextDueDate) {
-      return {
-        enabled: false,
-        title: "Please select a Calibration Next Due Date in this row to enable child creation.",
-      };
-    }
-
-    const nextDue = dayjs(row.calibrationNextDueDate);
-    if (!nextDue.isValid()) {
-      return {
-        enabled: false,
-        title: "Invalid Calibration Next Due Date — please re-select the date.",
-      };
-    }
-
-    const nextDueStart = nextDue.startOf("day");
-    const windowStart = nextDueStart.subtract(30, "day").startOf("day");
-    const windowEnd = nextDueStart.endOf("day");
-
-    const todayStart = dayjs().startOf("day");
-    const isWithinWindow =
-      !todayStart.isBefore(windowStart) && !todayStart.isAfter(windowEnd);
-
     if (!canCreateChild) {
       return {
         enabled: false,
-        title: "Child creation is available only to Initiator at Close Done stage.",
+        title: "Child creation is available only to Executor at Closed - Done stage.",
       };
     }
 
-    if (!isWithinWindow) {
+    if (Number(row.child_count ?? 0) > 0) {
       return {
         enabled: false,
-        title: `Child can only be created between ${windowStart.format(
-          "DD-MM-YYYY"
-        )} and ${windowEnd.format("DD-MM-YYYY")} (30 days before the next due date up to the next due date).`,
+        title: "A child record has already been created for this row.",
       };
     }
 
     return {
       enabled: true,
-      title: `Create child calibration (window: ${windowStart.format(
-        "DD-MM-YYYY"
-      )} → ${windowEnd.format("DD-MM-YYYY")})`,
+      title: "Create child calibration",
     };
   };
 

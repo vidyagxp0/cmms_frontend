@@ -30,7 +30,7 @@ const TABS = [
   { id: "implementor", label: "HOD / Designee Review" },
   { id: "qa-review", label: "QA Approval Review" },
 ];
-const REQUIRED_FIELDS = [];
+const REQUIRED_FIELDS = [{ name: "shortDescription", label: "Short Description" }];
 const SYSTEM_FIELDS = [
   { key: "documentNumber", label: "Document Number" },
   { key: "documentType", label: "Document Type" },

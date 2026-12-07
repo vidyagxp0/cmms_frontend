@@ -195,9 +195,6 @@ const validateCalibrationForm = (form, storedRequired, currentType) => {
   const fieldsToValidate = [
     { name: "shortDescription", label: "Short Description" },
   ];
-  if (currentType === "Field Instrument") {
-    fieldsToValidate.push({ name: "selectedDeptId", label: "Select Department" });
-  }
   return fieldsToValidate.filter((field) => {
     let value = values?.[field.name];
     if (value === undefined || value === null || value === "") value = storedRequired[field.name];
@@ -921,7 +918,6 @@ const handleSaveAndExit = async () => {
                     <RequiredAsterisk message="Instrument Type is required. Please select an instrument type to proceed." />
                   </span>
                 }
-                rules={[{ required: true, message: "Please select instrument type" }]}
                 className="!mb-4"
               >
                 <Select
@@ -953,7 +949,6 @@ const handleSaveAndExit = async () => {
                     <RequiredAsterisk message="Department is required to proceed. Please select a department." />
                   </span>
                 }
-                rules={[{ required: true, message: "Please select a department" }]}
                 className="!mb-4"
               >
                 <Select

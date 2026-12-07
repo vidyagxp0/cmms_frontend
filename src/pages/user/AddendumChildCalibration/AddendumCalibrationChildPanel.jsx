@@ -46,7 +46,7 @@ const TABS = [
   { id: "activity", label: "Activity Log", stageId: 21 },
 ];
 
-const REQUIRED_FIELDS = [];
+const REQUIRED_FIELDS = [{ name: "shortDescription", label: "Short Description" }];
 
 const ATTACHMENT_KEYS = [
   "attachment",

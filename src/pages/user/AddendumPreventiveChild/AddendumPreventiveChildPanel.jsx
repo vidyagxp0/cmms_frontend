@@ -52,8 +52,8 @@ const TABS = [
   { id: "general", label: "General Information", stageId: 51 },
   { id: "user-dept-review-first", label: "Reviewed By (User Department)", stageId: 52,  },
   { id: "checklist", label: "Checklist", stageId:53},
-  { id: "engineer-review", label: "HOD / Designee Review", stageId: 55 },
-  { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 54,  },
+  { id: "engineer-review", label: "HOD / Designee Review", stageId: 54 },
+  { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 55,  },
   { id: "qa-approval", label: "QA Approval", stageId: 56 },
   { id: "activity", label: "Activity Log", stageId: 57 },
 ];
@@ -437,8 +437,8 @@ const AddendumPreventiveChildPanel = () => {
       const isGeneralEditable               = isStageEditable(51);
       const isUserDeptReviewFirstEditable   = isStageEditable(52);
       const isChecklistEditable             = isStageEditable(53);
-      const isUserDeptReviewSecondEditable  = isStageEditable(54);
-      const isEngineerReviewEditable        = isStageEditable(55);
+      const isEngineerReviewEditable        = isStageEditable(54);
+      const isUserDeptReviewSecondEditable  = isStageEditable(55);
       const isQaApprovalEditable            = isStageEditable(56);
 
 

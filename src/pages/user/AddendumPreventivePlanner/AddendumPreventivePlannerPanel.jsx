@@ -684,10 +684,11 @@ const AddendumPreventivePlannerPanel = () => {
     const equipmentName = equipment
       ? equipment.equipment_name || equipment.instrument_name || equipment.name || ""
       : rowData?.equipmentInstrumentName || "";
+    const equipmentDbId = rowData?.equipmentDbId || equipment?.id || "";
 
     navigate(`/user/addendum-preventive-management-create/10`, {
       state: {
-        rowData: { ...rowData, equipmentInstrumentName: equipmentName },
+        rowData: { ...rowData, equipmentInstrumentName: equipmentName, equipmentDbId },
         shortDescription: shortDesc,
         processId:10, // 👈 Static process ID 13
         parentId: recordId,
@@ -695,6 +696,12 @@ const AddendumPreventivePlannerPanel = () => {
         childType: "addendum-preventive-management",
         processName: "Addendum Preventive Maintenance",
         preventiveFrequency: normalizedFrequency,
+        preventiveFrequencyCode: frequency?.code || "",
+        // Same as PreventivePlannerPanel: backend sends eligible_months as an
+        // array (e.g. ["dec"]); the child payload needs a string ("dec").
+        eligibleMonths: Array.isArray(rowData?.eligible_months)
+          ? rowData.eligible_months.join(",")
+          : rowData?.eligible_months || "",
       },
     });
   };

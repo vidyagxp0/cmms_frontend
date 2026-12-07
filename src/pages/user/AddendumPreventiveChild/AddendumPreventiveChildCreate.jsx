@@ -73,6 +73,8 @@ const AddendumPreventiveChildCreate = () => {
     parentId: stateParentId,
     childType,
     preventiveFrequency: passedFrequency = "",
+    eligibleMonths: passedEligibleMonths = "",
+    rowId: passedRowId = null,
   } = state;
 
   const routeProcessId = params.processId || stateProcessId || null;
@@ -320,6 +322,11 @@ const AddendumPreventiveChildCreate = () => {
       label: "Equipment Code",
       value: values?.equipmentInstrumentId || "",
     },
+    {
+      key: "equipmentDbId",
+      label: "Equipment DB ID",
+      value: rowEquipmentDbId || "",
+    },
     { key: "block", label: "Block", value: values?.block || "" },
     { key: "department", label: "Department", value: values?.department || "" },
     { key: "location", label: "Location", value: values?.location || "" },
@@ -451,6 +458,17 @@ const AddendumPreventiveChildCreate = () => {
         process_data: processData,
         gridData: [],
         checklistData: [],
+        // Same child fields PreventiveMaintenanceCreate sends, taken from the
+        // Addendum Preventive Planner row the Child button was clicked on.
+        equipment_id: rowEquipmentDbId ? Number(rowEquipmentDbId) : null,
+        frequency: passedFrequency || "",
+        // From the planner row's eligible_months, as a string (e.g. "dec")
+        eligible_months: passedEligibleMonths || "",
+        // row_id of the planner row this child was created from
+        row_id:
+          (passedRowId ?? rowData?.row_id) != null
+            ? Number(passedRowId ?? rowData?.row_id)
+            : null,
       };
 
       const response = await addAddendumPreventiveChild(payload);

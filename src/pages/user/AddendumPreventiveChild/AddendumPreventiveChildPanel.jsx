@@ -117,6 +117,11 @@ const buildProcessData = (values, systemFields) => [
     label: "Equipment Code",
     value: values?.equipmentInstrumentId || "",
   },
+  {
+    key: "equipmentDbId",
+    label: "Equipment DB ID",
+    value: values?.equipmentDbId || "",
+  },
   { key: "block", label: "Block", value: values?.block || "" },
   { key: "department", label: "Department", value: values?.department || "" },
   { key: "location", label: "Location", value: values?.location || "" },
@@ -367,6 +372,16 @@ const AddendumPreventiveChildPanel = () => {
   const [apiEquipmentId, setApiEquipmentId] = useState("");
   const [apiFrequency, setApiFrequency] = useState("");
 
+  // Child-link fields saved on create (parent_id, row_id, eligible_months …),
+  // sent back unchanged on every update — same set PreventiveMaintenanceCreate sends.
+  const childMetaRef = useRef({
+    parent_id: null,
+    row_id: null,
+    eligible_months: "",
+    frequency: "",
+    equipment_id: null,
+  });
+
   // checklist state
   const [checklistData, setChecklistData] = useState(null);
   const [checklistAnswers, setChecklistAnswers] = useState({});
@@ -570,12 +585,28 @@ const AddendumPreventiveChildPanel = () => {
         const rootEquipmentId = responseData?.equipment_id;
         const rootFrequency = responseData?.frequency;
 
-        setApiEquipmentId(rootEquipmentId || getProcessValue(processData, "equipmentDbId") || "");
-        setApiFrequency(
-          getNormalizedFrequency(
-            rootFrequency || getProcessValue(processData, "preventive_frequency")
-          )
+        const resolvedEquipmentId =
+          rootEquipmentId || getProcessValue(processData, "equipmentDbId") || "";
+        const resolvedFrequency = getNormalizedFrequency(
+          rootFrequency || getProcessValue(processData, "preventive_frequency")
         );
+        setApiEquipmentId(resolvedEquipmentId);
+        setApiFrequency(resolvedFrequency);
+
+        const rootEligibleMonths = responseData?.eligible_months;
+        const rootRowId = responseData?.row_id;
+        const rootParentId = responseData?.parent_id;
+        childMetaRef.current = {
+          parent_id:
+            rootParentId != null && rootParentId !== "" ? Number(rootParentId) : null,
+          row_id: rootRowId != null && rootRowId !== "" ? Number(rootRowId) : null,
+          // Payload needs a string ("dec"); backend may return an array.
+          eligible_months: Array.isArray(rootEligibleMonths)
+            ? rootEligibleMonths.join(",")
+            : rootEligibleMonths || "",
+          frequency: rootFrequency || resolvedFrequency || "",
+          equipment_id: resolvedEquipmentId ? Number(resolvedEquipmentId) : null,
+        };
 
         const recordNumber = getProcessValue(processData, "recordNumber");
         const locationCode = getProcessValue(processData, "siteLocationCode");
@@ -914,7 +945,10 @@ const AddendumPreventiveChildPanel = () => {
           mergedValues[name] = requiredValuesRef.current[name];
       });
 
-      const processData = buildProcessData(mergedValues, systemFields);
+      const processData = buildProcessData(
+        { ...mergedValues, equipmentDbId: childMetaRef.current.equipment_id || "" },
+        systemFields
+      );
       const checklistPayload = buildChecklistPayload(
         checklistData,
         checklistAnswers
@@ -932,6 +966,15 @@ const AddendumPreventiveChildPanel = () => {
         process_data: processData,
         gridData: [],
         checklistData: checklistPayload,
+        // Same child fields PreventiveMaintenanceCreate sends.
+        is_child: 1,
+        ...(childMetaRef.current.parent_id != null && {
+          parent_id: childMetaRef.current.parent_id,
+        }),
+        equipment_id: childMetaRef.current.equipment_id,
+        frequency: childMetaRef.current.frequency,
+        eligible_months: childMetaRef.current.eligible_months,
+        row_id: childMetaRef.current.row_id,
       };
 
       const response = await updatePreventiveMaintence(recordId, payload);

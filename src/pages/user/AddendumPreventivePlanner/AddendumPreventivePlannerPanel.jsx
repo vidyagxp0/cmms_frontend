@@ -40,7 +40,7 @@ import {
 } from "../../../services/usersApi/workflowCommonApi";
 
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
-import AddendumPreventivePlannerGrid from "./AddendumPreventivePlannerGrid";
+import AddendumPreventiveGrid from "./AddendumPreventiveGrid";
 import { resolveChildFrequency } from "./addendumChildFrequency";
 
 dayjs.extend(customParseFormat);
@@ -486,6 +486,7 @@ const AddendumPreventivePlannerPanel = () => {
           MONTHS.forEach(({ key }) => {
             if (newRow[`${key}_planned`] === undefined || newRow[`${key}_planned`] === null) newRow[`${key}_planned`] = "";
             if (newRow[`${key}_executed`] === undefined || newRow[`${key}_executed`] === null) newRow[`${key}_executed`] = "";
+            if (newRow[`${key}_frequency`] === undefined || newRow[`${key}_frequency`] === null) newRow[`${key}_frequency`] = "";
           });
 
           if (
@@ -684,7 +685,7 @@ const AddendumPreventivePlannerPanel = () => {
       ? equipment.equipment_name || equipment.instrument_name || equipment.name || ""
       : rowData?.equipmentInstrumentName || "";
 
-    navigate(`/user/addendum-preventive-management-create10`, {
+    navigate(`/user/addendum-preventive-management-create/10`, {
       state: {
         rowData: { ...rowData, equipmentInstrumentName: equipmentName },
         shortDescription: shortDesc,
@@ -992,12 +993,17 @@ const AddendumPreventivePlannerPanel = () => {
                 optionFilterProp="label"
                 allowClear={false}
                 disabled={!isGeneralEditable}
+                onChange={() => {
+                  // Equipment list depends on the department, so start the grid fresh.
+                  setPreventiveRows([]);
+                  if (allowDirtyTrackingRef.current) setIsDirty(true);
+                }}
               />
             </Form.Item>
             </div>
 
           <div className="mt-5">
-            <AddendumPreventivePlannerGrid
+            <AddendumPreventiveGrid
               value={preventiveRows}
               onChange={(rows) => { setPreventiveRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
               equipmentOptions={equipmentOptions}
@@ -1006,11 +1012,9 @@ const AddendumPreventivePlannerPanel = () => {
               recordId={recordId}
               disabled={!isGeneralEditable}
               showAddButton={isGeneralEditable}
-              weekDates={headerWeekDates}
-              onWeekDatesChange={setHeaderWeekDates}
-              onViewChild={handleViewChild}          // 👈 NEW
-              canCreateChild={canCreateChild}        // 👈 NEW
-              viewChildLabel="Child"                 // 👈 NEW
+              onViewChild={handleViewChild}
+              canCreateChild={canCreateChild}
+              viewChildLabel="Child"
             />
           </div>
           <Form.Item name="comments" label="Comments" className="!mb-4 md:col-span-2">

@@ -11,6 +11,7 @@ import { updatePreventive } from "../../../services/usersApi/preventive";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { useLatestRef } from "../../../hooks/useLatestRef";
+import { withEquipmentCodeLabels } from "../../../utils/equipmentOptionLabels";
 
 dayjs.extend(customParseFormat);
 const { TextArea } = Input;
@@ -281,6 +282,12 @@ const UnPreventiveGrid = ({
     { key: "equipmentInstrumentId", title: "Equipment Code", type: "text", minWidth: 180 },
     { key: "location", title: "Location", type: "text", placeholder: "Enter location", minWidth: 180 },
   ];
+
+  // Dropdown shows "Name (Code)" so the user can tell same-named items apart.
+  const labelledEquipmentOptions = useMemo(
+    () => withEquipmentCodeLabels(equipmentOptions, equipmentMap),
+    [equipmentOptions, equipmentMap]
+  );
 
   const rows = Array.isArray(value) ? value : [];
   const rowsRef = useRef(rows);
@@ -642,7 +649,7 @@ const handleSearch = useCallback((term) => {
     if (type === "select") {
       if (key === "equipmentInstrumentName") {
         return (
-          <EquipmentSelectCell rowIndex={rowIndex} equipmentDbId={row.equipmentDbId} equipmentOptions={equipmentOptions} equipmentLoading={equipmentLoading} placeholder={placeholder} disabled={isDisabled} updateRow={updateRow} />
+          <EquipmentSelectCell rowIndex={rowIndex} equipmentDbId={row.equipmentDbId} equipmentOptions={labelledEquipmentOptions}equipmentLoading={equipmentLoading} placeholder={placeholder} disabled={isDisabled} updateRow={updateRow} />
         );
       }
       return (

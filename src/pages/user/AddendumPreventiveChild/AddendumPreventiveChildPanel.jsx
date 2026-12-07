@@ -181,64 +181,6 @@ const buildProcessData = (values, systemFields) => [
   { key: "qa_approval_attachment", label: "QA Approval Attachment", value: [] },
 ];
 
-const validatePreventiveMaintenceForm = (form, storedRequired) => {
-  const values = form.getFieldsValue();
-  return REQUIRED_FIELDS.filter((field) => {
-    let value = values?.[field.name];
-    if (value === undefined || value === null || value === "")
-      value = storedRequired[field.name];
-    if (typeof value === "string") return !value.trim();
-    return value === undefined || value === null || value === "";
-  });
-};
-
-/* ─────────────── Required-field validation for checklist ─────────────── */
-
-const getEmptyChecklistFields = (structure, answers) => {
-  if (!structure?.questions?.length) return [];
-
-  const missing = [];
-
-  structure.questions.forEach((question) => {
-    const cells = question.data_cells || {};
-
-    Object.keys(cells).forEach((colId) => {
-      const cell = cells[colId];
-      if (cell?.required !== true) return;
-
-      const val = answers?.[question.id]?.[colId];
-
-      const isEmpty =
-        val === undefined ||
-        val === null ||
-        val === "" ||
-        val === false ||
-        (Array.isArray(val) && val.length === 0) ||
-        (typeof val === "object" &&
-          !Array.isArray(val) &&
-          val.checked !== true);
-
-      if (!isEmpty) return;
-
-      const col = (structure.data_columns || []).find(
-        (c) => String(c.id) === String(colId)
-      );
-
-      const questionText =
-        Object.values(question.values || {})
-          .filter(Boolean)
-          .join(" ") || `Question ${question.id}`;
-
-      missing.push({
-        columnName: col?.column_header || `Column ${colId}`,
-        questionText,
-      });
-    });
-  });
-
-  return missing;
-};
-
 /* ─────────────── Saved answers → ChecklistInput answer shape ─────────────── */
 const hydrateChecklistAnswers = (savedChecklist, masterChecklist) => {
   if (!savedChecklist?.questions?.length) return {};
@@ -420,6 +362,11 @@ const AddendumPreventiveChildPanel = () => {
   const [departments, setDepartments] = useState([]);
   const [departmentsLoading, setDepartmentsLoading] = useState(false);
 
+  // Exact equipment DB id + frequency from the saved record's root payload
+  // (same source PreventiveMaintenancePanel uses for the checklist API).
+  const [apiEquipmentId, setApiEquipmentId] = useState("");
+  const [apiFrequency, setApiFrequency] = useState("");
+
   // checklist state
   const [checklistData, setChecklistData] = useState(null);
   const [checklistAnswers, setChecklistAnswers] = useState({});
@@ -450,15 +397,18 @@ const AddendumPreventiveChildPanel = () => {
     ) ||
     null;
 
+  // Prefer the saved record's root equipment_id / frequency (as in
+  // PreventiveMaintenancePanel); fall back to the form / navigation state.
   const equipmentIdForApi =
+    apiEquipmentId ||
     equipmentObj?.id ||
     location.state?.rowData?.equipmentDbId ||
     "";
 
   const frequencyLabel = preventiveFreqWatch || passedFrequency || "";
-  const frequencyCodeForApi = getNormalizedFrequency(
-    frequencyLabel || passedFrequencyCode
-  );
+  const frequencyCodeForApi =
+    apiFrequency ||
+    getNormalizedFrequency(frequencyLabel || passedFrequencyCode);
 
   useEffect(() => {
     equipmentMapRef.current = equipmentMap;
@@ -539,8 +489,10 @@ const AddendumPreventiveChildPanel = () => {
     fetchEquipment();
   }, []);
 
-  // ── Fetch equipment master checklist ──
+  // ── Fetch equipment master checklist when the Checklist tab is opened ──
   useEffect(() => {
+    if (activeTab !== "checklist") return;
+
     if (!equipmentIdForApi || !frequencyCodeForApi) {
       setChecklistData(null);
       return;
@@ -573,7 +525,7 @@ const AddendumPreventiveChildPanel = () => {
     return () => {
       cancelled = true;
     };
-  }, [equipmentIdForApi, frequencyCodeForApi, equipmentNameWatch, frequencyLabel]);
+  }, [activeTab, equipmentIdForApi, frequencyCodeForApi]);
 
   // ── Once master is loaded AND saved answers exist, hydrate once ──
   useEffect(() => {
@@ -613,6 +565,18 @@ const AddendumPreventiveChildPanel = () => {
         setProcessName(responseData?.process?.name || "Addendum Preventive Maintenance");
 
         const processData = responseData?.process_data || [];
+
+        // 👇 EXACT DB ID AND FREQUENCY FROM ROOT LEVEL (same as PreventiveMaintenancePanel)
+        const rootEquipmentId = responseData?.equipment_id;
+        const rootFrequency = responseData?.frequency;
+
+        setApiEquipmentId(rootEquipmentId || getProcessValue(processData, "equipmentDbId") || "");
+        setApiFrequency(
+          getNormalizedFrequency(
+            rootFrequency || getProcessValue(processData, "preventive_frequency")
+          )
+        );
+
         const recordNumber = getProcessValue(processData, "recordNumber");
         const locationCode = getProcessValue(processData, "siteLocationCode");
         const processInitiator = getProcessValue(processData, "initiator");
@@ -927,108 +891,16 @@ const AddendumPreventiveChildPanel = () => {
     },
   ];
 
+  // No validation on save — save whatever is currently entered.
   const handleSave = async () => {
     if (isSaving || isLoading) return;
-
-    const missingFields = validatePreventiveMaintenceForm(
-      form,
-      requiredValuesRef.current
-    );
-    if (missingFields.length > 0) {
-      const missingFieldNames = missingFields
-        .map((field) => field.label)
-        .join(", ");
-      toast.error(`Required fields missing: ${missingFieldNames}`);
-      form.setFields(
-        missingFields.map((field) => ({
-          name: field.name,
-          errors: [`${field.label} is required`],
-        }))
-      );
-      setActiveTab("general");
-      return;
-    }
-
-    if (checklistData) {
-      const missingChecklist = getEmptyChecklistFields(
-        checklistData,
-        checklistAnswers
-      );
-
-      if (missingChecklist.length > 0) {
-        const first = missingChecklist[0];
-        const remaining = missingChecklist.length - 1;
-
-        toast.error(
-          `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
-            (remaining > 0
-              ? ` (+${remaining} more required field${
-                  remaining === 1 ? "" : "s"
-                } missing)`
-              : "")
-        );
-
-        setActiveTab("checklist");
-        return;
-      }
-    }
-
-    form.submit();
+    await handleSubmit(form.getFieldsValue(true));
   };
 
   const handleSaveBeforeActivity = async () => {
     if (isSaving || isLoading || !recordId) return false;
-
-    // 1. Required custom fields
-    const missingFields = validatePreventiveMaintenceForm(
-      form,
-      requiredValuesRef.current
-    );
-    if (missingFields.length > 0) {
-      const names = missingFields.map((f) => f.label).join(", ");
-      toast.error(`Required fields missing: ${names}`);
-      form.setFields(
-        missingFields.map((f) => ({
-          name: f.name,
-          errors: [`${f.label} is required`],
-        }))
-      );
-      setActiveTab("general");
-      return false;
-    }
-
-    // 2. Checklist required cells
-    if (checklistData) {
-      const missingChecklist = getEmptyChecklistFields(
-        checklistData,
-        checklistAnswers
-      );
-      if (missingChecklist.length > 0) {
-        const first = missingChecklist[0];
-        const remaining = missingChecklist.length - 1;
-        toast.error(
-          `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
-            (remaining > 0
-              ? ` (+${remaining} more required field${
-                  remaining === 1 ? "" : "s"
-                } missing)`
-              : "")
-        );
-        setActiveTab("checklist");
-        return false;
-      }
-    }
-
-    // 3. Ant Design field validation → then save
-    try {
-      const values = await form.validateFields();
-      const saved = await handleSubmit(values);
-      return saved === true;
-    } catch (error) {
-      const firstError = error?.errorFields?.[0]?.errors?.[0];
-      if (firstError) toast.error(firstError);
-      return false;
-    }
+    const saved = await handleSubmit(form.getFieldsValue(true));
+    return saved === true;
   };
 
   const handleSubmit = async (values) => {

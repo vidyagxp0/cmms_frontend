@@ -208,62 +208,6 @@ const buildProcessData = (values, systemFields) => [
   { key: "qa_approval_attachment", label: "QA Approval Attachment", value: [] },
 ];
 
-const validatePreventiveMaintenceForm = (form, storedRequired) => {
-  const values = form.getFieldsValue();
-  return REQUIRED_FIELDS.filter((field) => {
-    let value = values?.[field.name];
-    if (value === undefined || value === null || value === "")
-      value = storedRequired[field.name];
-    if (typeof value === "string") return !value.trim();
-    return value === undefined || value === null || value === "";
-  });
-};
-
-const getEmptyChecklistFields = (structure, answers) => {
-  if (!structure?.questions?.length) return [];
-
-  const missing = [];
-
-  structure.questions.forEach((question) => {
-    const cells = question.data_cells || {};
-
-    Object.keys(cells).forEach((colId) => {
-      const cell = cells[colId];
-      if (cell?.required !== true) return;
-
-      const val = answers?.[question.id]?.[colId];
-
-      const isEmpty =
-        val === undefined ||
-        val === null ||
-        val === "" ||
-        val === false ||
-        (Array.isArray(val) && val.length === 0) ||
-        (typeof val === "object" &&
-          !Array.isArray(val) &&
-          val.checked !== true);
-
-      if (!isEmpty) return;
-
-      const col = (structure.data_columns || []).find(
-        (c) => String(c.id) === String(colId)
-      );
-
-      const questionText =
-        Object.values(question.values || {})
-          .filter(Boolean)
-          .join(" ") || `Question ${question.id}`;
-
-      missing.push({
-        columnName: col?.column_header || `Column ${colId}`,
-        questionText,
-      });
-    });
-  });
-
-  return missing;
-};
-
 const hydrateChecklistAnswers = (savedChecklist, masterChecklist) => {
   if (!savedChecklist?.questions?.length) return {};
 
@@ -981,53 +925,10 @@ const PreventiveMaintenancePanel = () => {
     },
   ];
 
+  // No validation on save — save whatever is currently entered.
   const handleSave = async () => {
     if (isSaving || isLoading) return;
-
-    const missingFields = validatePreventiveMaintenceForm(
-      form,
-      requiredValuesRef.current
-    );
-    if (missingFields.length > 0) {
-      const missingFieldNames = missingFields
-        .map((field) => field.label)
-        .join(", ");
-      toast.error(`Required fields missing: ${missingFieldNames}`);
-      form.setFields(
-        missingFields.map((field) => ({
-          name: field.name,
-          errors: [`${field.label} is required`],
-        }))
-      );
-      setActiveTab("general");
-      return;
-    }
-
-    if (checklistData) {
-      const missingChecklist = getEmptyChecklistFields(
-        checklistData,
-        checklistAnswers
-      );
-
-      if (missingChecklist.length > 0) {
-        const first = missingChecklist[0];
-        const remaining = missingChecklist.length - 1;
-
-        toast.error(
-          `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
-            (remaining > 0
-              ? ` (+${remaining} more required field${
-                  remaining === 1 ? "" : "s"
-                } missing)`
-              : "")
-        );
-
-        setActiveTab("checklist");
-        return;
-      }
-    }
-
-    form.submit();
+    await handleSubmit(form.getFieldsValue(true));
   };
 
   const handleSaveBeforeActivity = async () => {
@@ -1163,56 +1064,11 @@ const PreventiveMaintenancePanel = () => {
     if (isSaving) return;
     setShowModal(false);
 
-    // 1. Required text fields (shortDescription)
-    const missingFields = validatePreventiveMaintenceForm(   // ← correct name
-      form,
-      requiredValuesRef.current
-    );
-    if (missingFields.length > 0) {
-      const names = missingFields.map((f) => f.label).join(", ");
-      toast.error(`Required fields missing: ${names}`);
-      form.setFields(
-        missingFields.map((f) => ({
-          name: f.name,
-          errors: [`${f.label} is required`],
-        }))
-      );
-      setActiveTab("general");
-      return;
-    }
-
-    // 2. Checklist required cells (same check as handleSave)
-    if (checklistData) {
-      const missingChecklist = getEmptyChecklistFields(
-        checklistData,
-        checklistAnswers
-      );
-      if (missingChecklist.length > 0) {
-        const first = missingChecklist[0];
-        const remaining = missingChecklist.length - 1;
-        toast.error(
-          `Checklist field "${first.columnName}" is required for: ${first.questionText}` +
-            (remaining > 0
-              ? ` (+${remaining} more required field${remaining === 1 ? "" : "s"} missing)`
-              : "")
-        );
-        setActiveTab("checklist");
-        return;
-      }
-    }
-
-    // 3. antd form rules, then save
-    try {
-      const values = await form.validateFields();
-      const ok = await handleSubmit(values);
-      if (ok === true) {
-        // handleSubmit only refreshes data; we navigate here
-        confirmLeave();
-        navigate("/user/preventive-maintenance-dashboard", { replace: true });
-      }
-    } catch (err) {
-      const firstError = err?.errorFields?.[0]?.errors?.[0];
-      if (firstError) toast.error(firstError);
+    // No validation — save whatever is entered, then leave.
+    const ok = await handleSubmit(form.getFieldsValue(true));
+    if (ok === true) {
+      confirmLeave();
+      navigate("/user/preventive-maintenance-dashboard", { replace: true });
     }
   };
 

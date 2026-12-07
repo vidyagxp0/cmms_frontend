@@ -23,7 +23,7 @@ import FormAttachment from "../../../components/common/Attachment/FormAttachment
 import { addAddendumPreventive } from "../../../services/usersApi/preventive";
 import { getRecordNumber, getAllDepartments } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
-import AddendumPreventivePlannerGrid from "./AddendumPreventivePlannerGrid";
+import AddendumPreventiveGrid from "./AddendumPreventiveGrid";
 
 const TABS = [
   { id: "general", label: "General Information" },
@@ -51,9 +51,10 @@ const normalizeAddendumPreventiveGridRows = (rows = [], equipmentMap = {}) => {
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
 
       if (key === "equipmentInstrumentName") {
-        const id = value;
-        if (id && equipmentMap[id]) value = equipmentMap[id].name;
-        else value = "";
+        // The grid stores the equipment name; older rows may hold the db id.
+        const equipment = value ? equipmentMap[String(value)] : null;
+        if (equipment)
+          value = equipment.equipment_name || equipment.instrument_name || equipment.name || value;
       } else if (key === "previousPreventiveDate" && value) {
         value = formatDate(value);
       } else if (key === "nextPreventiveDate" && value) {
@@ -237,11 +238,14 @@ const AddendumPreventivePlannerCreate = () => {
 
         if (equipmentRes.status === "fulfilled" && equipmentRes.value?.data?.data) {
           const data = equipmentRes.value.data.data || [];
-          const options = data.map((item) => ({ value: item.id, label: item.name }));
+          const options = data.map((item) => ({
+            value: String(item.id),
+            label: item.equipment_name || item.instrument_name || item.name || "",
+          }));
           const map = {};
 
           data.forEach((item) => {
-            map[item.id] = item;
+            map[String(item.id)] = item;
           });
 
           setEquipmentOptions(options);
@@ -568,15 +572,13 @@ const AddendumPreventivePlannerCreate = () => {
                 </Form.Item>
                 </div>
 
-              <AddendumPreventivePlannerGrid
+              <AddendumPreventiveGrid
                 value={preventiveRows}
                 onChange={(rows) => { setPreventiveRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
                 equipmentOptions={equipmentOptions}
                 equipmentMap={equipmentMap}
                 equipmentLoading={equipmentLoading}
-                showAddButton={false}
-                weekDates={headerWeekDates}
-                onWeekDatesChange={setHeaderWeekDates}
+                showAddButton
               />
 
               <Form.Item

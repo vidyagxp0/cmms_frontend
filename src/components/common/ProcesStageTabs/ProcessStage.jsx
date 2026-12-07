@@ -10,7 +10,19 @@ const ProcessStage = ({
     cancelledStageId = 6,
     cancelledStageName = "close - cancelled",
 }) => {
-    if (loading) {
+    // Stages are only ready once BOTH APIs have finished: the stage list
+    // (`loading`) and the record that tells us the current stage
+    // (`activeStageId`). Until then show the skeleton, so the bar never
+    // flashes all stages as "pending" and then jumps to the real stage.
+    const hasActiveStage =
+        activeStageId !== null &&
+        activeStageId !== undefined &&
+        activeStageId !== "";
+    const isStagesReady = !loading && hasActiveStage;
+
+    if (!isStagesReady) {
+        // Match the real stage count when we already know it.
+        const skeletonCount = stages.length > 0 ? stages.length : 5;
         return (
             <div
                 className="
@@ -40,7 +52,7 @@ const ProcessStage = ({
                         scrollbar-thumb-[#C8D8D0]
                     "
                 >
-                    {[1, 2, 3, 4, 5].map((item) => (
+                    {Array.from({ length: skeletonCount }, (_, i) => i + 1).map((item) => (
                         <div
                             key={item}
                             className="

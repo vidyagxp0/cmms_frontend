@@ -728,14 +728,12 @@ const CreateCalibrationPanel = () => {
   };
   const handleActivitySuccess = async () => {
     try {
-      const values = form.getFieldsValue(true);
-      if (canPerformActivity) {
-        await handleSubmit(values);
-      } else {
-        await fetchCalibrationDetail(false);
-        // Independent of each other — fetch together.
-        await Promise.all([fetchPermissions(), fetchActivityLogs()]);
-      }
+      // Record was already saved by handleSaveBeforeActivity before the activity ran,
+      // so only refresh here — saving again caused a duplicate "updated" toast
+      // and re-sent the old stage_id.
+      await fetchCalibrationDetail(false);
+      // Independent of each other — fetch together.
+      await Promise.all([fetchPermissions(), fetchActivityLogs()]);
     } catch (error) { console.error("Failed to save calibration after activity:", error); }
   };
   const handleCancel = () => {

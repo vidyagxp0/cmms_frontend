@@ -15,6 +15,7 @@ export const executePreventiveActivity = (id, payload) =>
 export const getPreventivePlannerSingleReport = (id) => {
     return api.get(`/user/preventive-planner-singleReport/${id}`, {
         responseType: "blob",
+        timeout: 300000,
     });
 };
 

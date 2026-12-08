@@ -350,7 +350,7 @@ const CalibrationChildPanel = () => {
       if (isInitial) setIsLoading(true);
       const response = await getCalibrationChildDetail(recordId);
       const data = response?.data?.data;
-      if (!data) { toast.error("Child calibration record not found."); return; }
+      if (!data) { toast.error("Calibration Management record not found."); return; }
       setProcessId(data?.process_id || null);
       setActiveStageId(data?.stage?.id || data?.stage_id || null);
       setProcessName(data?.process?.name || "");
@@ -483,7 +483,7 @@ const CalibrationChildPanel = () => {
       setFormReady(true);
     } catch (error) {
       console.error("Failed to fetch child detail:", error);
-      toast.error(error?.response?.data?.message || "Failed to load child calibration record.");
+      toast.error(error?.response?.data?.message || "Failed to load calibration management record.");
     } finally {
       setIsLoading(false);
       isFetchingRef.current = false;
@@ -695,17 +695,17 @@ const CalibrationChildPanel = () => {
       };
       const response = await updateCalibrationChild(recordId, payload);
       if (response?.data?.success || response?.data?.status === true) {
-        toast.success("Child calibration updated successfully.");
+        toast.success("Calibration Management updated successfully.");
         await fetchChildDetail();
         // Independent of each other — fetch together.
         await Promise.all([fetchPermissions(), fetchActivityLogs()]);
         return true;
       }
-      toast.error(response?.data?.message || "Failed to update child calibration.");
+      toast.error(response?.data?.message || "Failed to update calibration management.");
       return false;
     } catch (error) {
       console.error("Update failed:", error);
-      toast.error(error?.response?.data?.message || "Failed to update child calibration.");
+      toast.error(error?.response?.data?.message || "Failed to update calibration management.");
       return false;
     } finally {
       setIsSaving(false);

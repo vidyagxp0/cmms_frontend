@@ -333,13 +333,13 @@ useEffect(() => {
       const response = await addCalibrationChild(payload);
       if (response?.data?.success || response?.data?.status === true) {
         setIsDirty(false);
-        toast.success("Child calibration record created successfully.");
+        toast.success("Calibration Management record created successfully.");
         navigate("/user/calibration-management-dashboard");
       } else {
         toast.error(response?.data?.message || "Failed to Create Calibration Management.");
       }
     } catch (error) {
-      console.error("Child calibration creation failed:", error);
+      console.error("Calibration Management creation failed:", error);
       toast.error(error?.response?.data?.message || "Failed to Create Calibration Management.");
     } finally {
       setIsSaving(false);

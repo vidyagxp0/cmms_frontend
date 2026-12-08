@@ -350,7 +350,7 @@ const UnCalibrationChildPanel = () => {
       if (isInitial) setIsLoading(true);
       const response = await getCalibrationChildDetail(recordId);
       const data = response?.data?.data;
-      if (!data) { toast.error("Unplanned Child calibration record not found."); return; }
+      if (!data) { toast.error("Unplanned Calibration Management record not found."); return; }
       setProcessId(data?.process_id || null);
       setActiveStageId(data?.stage?.id || data?.stage_id || null);
       setProcessName(data?.process?.name || "");

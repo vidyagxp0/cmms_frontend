@@ -45,6 +45,7 @@ import {
   updateEquipmentMaster,
   getAllDepartmentEquipmentMaster
 } from "../../../services/usersApi/equipmentApi";
+import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
 /* ───────────────────────── Tabs config ───────────────────────── */
 
@@ -1147,7 +1148,14 @@ const EquipmentMasterPanel = () => {
         <section style={{ display: activeTab === "hod" ? "block" : "none" }}>
           <SectionHeader title="HOD / Designee Review " />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-            <Form.Item name="hodReviewComments" label="Comments" className="!mb-4 md:col-span-2">
+            <Form.Item name="hodReviewComments" 
+             label={
+            <span className="inline-flex items-center">
+              Comments
+              <RequiredAsterisk message="Comments are required to proceed. Please enter your Comments." />
+            </span>
+            }
+             className="!mb-4 md:col-span-2">
               <FormTextArea
                 rows={5}
                 placeholder="Enter comments..."
@@ -1177,7 +1185,16 @@ const EquipmentMasterPanel = () => {
         <section style={{ display: activeTab === "qa-review" ? "block" : "none" }}>
           <SectionHeader title="QA APPROVAL REVIEW" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-            <Form.Item name="qaReviewComments" label="Comments" className="!mb-4 md:col-span-2">
+            <Form.Item 
+            name="qaReviewComments" 
+             label={
+            <span className="inline-flex items-center">
+              Comments
+              <RequiredAsterisk message="Comments are required to proceed. Please enter your Comments." />
+            </span>
+            }
+             className="!mb-4 md:col-span-2"
+             >
               <FormTextArea
                 rows={5}
                 placeholder="Enter comments..."

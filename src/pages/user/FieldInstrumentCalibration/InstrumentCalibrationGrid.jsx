@@ -7,6 +7,7 @@ import CustomScrollContainer from "../../../components/common/CustomScrollbar/Cu
 import { updateCalibration } from "../../../services/usersApi/calibrationApi";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
+import { required } from "zod/mini";
 
 const { TextArea } = Input;
 
@@ -41,7 +42,7 @@ const InstrumentCalibrationGrid = ({
 }) => {
   const mainColumns = [
     /* 👇 widened so full "Name (ID)" is visible inside the cell */
-    { key: "equipmentName", title: "Equipment Name", type: "equipment-select", placeholder: "Select equipment", minWidth: 360 },
+    { key: "equipmentName", title: "Equipment Name", type: "equipment-select", required:true,  placeholder: "Select equipment", minWidth: 360 },
     { key: "instrumentName", title: "Instrument Name", type: "text", placeholder: "Enter name", minWidth: 150 },
     { key: "instrumentId", title: "Instrument ID No.", type: "text", placeholder: "Enter ID", minWidth: 140 },
     { key: "make", title: "Make", type: "text", placeholder: "Enter make", minWidth: 100 },

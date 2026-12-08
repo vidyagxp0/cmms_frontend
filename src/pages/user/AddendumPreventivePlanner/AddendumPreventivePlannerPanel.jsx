@@ -957,7 +957,15 @@ const AddendumPreventivePlannerPanel = () => {
           <div className="my-9 h-px w-full bg-slate-200" />
           <SectionHeader title="ADDENDUM PREVENTIVE INFORMATION" />
               <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-                <Form.Item name="year" label="Year" className="!mb-4">
+                <Form.Item name="year" 
+                 className="!mb-4"
+                  label={
+                <span className="inline-flex items-center">
+                 Year
+                  <RequiredAsterisk message="Year are required to proceed. Please enter your Year." />
+                </span>
+                }
+                 >
               <FormInput
                 placeholder="Enter year"
                 disabled={!isGeneralEditable}
@@ -965,7 +973,15 @@ const AddendumPreventivePlannerPanel = () => {
               />
             </Form.Item>
 
-            <Form.Item name="block" label="Block" className="!mb-4">
+            <Form.Item name="block" 
+                   className="!mb-4"
+                    label={
+                    <span className="inline-flex items-center">
+                    Block
+                      <RequiredAsterisk message="Block are required to proceed. Please enter your Block." />
+                    </span>
+                    }
+                   >
               <FormInput
                 placeholder="Enter block"
                 disabled={!isGeneralEditable}

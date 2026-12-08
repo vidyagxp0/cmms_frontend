@@ -278,13 +278,27 @@ const InstrumentCalibrationGrid = ({
     );
   };
 
-  // 👇 Child button state: enabled only at Closed - Done stage for Executor,
-  //    and only when no child has been created yet for this row (child_count === 0).
+  // 👇 Child button is enabled only when ALL three conditions are met:
+  //    1. Executor at Closed - Done stage (canCreateChild)
+  //    2. can_create_first_child === true for this row
+  //    3. no child has been created yet for this row (child_count === 0)
   const getChildButtonState = (row) => {
     if (!canCreateChild) {
       return {
         enabled: false,
         title: "Child creation is available only to Executor at Closed - Done stage.",
+      };
+    }
+
+    const canCreateFirstChild =
+      row.can_create_first_child === true ||
+      row.can_create_first_child === 1 ||
+      String(row.can_create_first_child).toLowerCase() === "true";
+
+    if (!canCreateFirstChild) {
+      return {
+        enabled: false,
+        title: "Child creation is not allowed for this row.",
       };
     }
 

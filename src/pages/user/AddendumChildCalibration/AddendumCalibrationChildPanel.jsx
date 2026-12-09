@@ -39,6 +39,24 @@ import MasterInstrumentsGrid from "../CalibrationPlanner/MasterInstrumentsGrid";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 
+/** Same codes as CalibrationChildPanel's Category dropdown. */
+const CATEGORY_OPTIONS = [
+  { label: "NC", value: "NC" },
+  { label: "C", value: "C" },
+  { label: "Indicative", value: "Indicative" },
+];
+
+/** Older records may hold critical / non-critical / indicative; map to NC / C / Indicative. */
+const toCategoryCode = (raw) => {
+  if (raw === undefined || raw === null) return "";
+  const s = String(raw).trim().toLowerCase();
+  if (!s) return "";
+  if (["nc", "non-critical", "non critical", "noncritical"].includes(s)) return "NC";
+  if (["c", "critical"].includes(s)) return "C";
+  if (["i", "indicative", "ind"].includes(s)) return "Indicative";
+  return String(raw);
+};
+
 const TABS = [
   { id: "management", label: "General Information", stageId: 18 },
   { id: "implementor", label: "HOD / Designee Review", stageId: 19 },
@@ -139,7 +157,7 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     "envTemperature", "envHumidity", "previousCalibrationDate", "nextCalibrationDate", "remarks",
     "comments", "attachment",
     "implementorComments", "implementorAttachment",
-    "qaReviewComments", "qaReviewAttachment",
+    "qaReviewComments", "qaReviewAttachment", "category",
   ];
   const labelMap = {
     shortDescription: "Short Description",
@@ -155,6 +173,7 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     operatingRange: "Operating Range",
     envTemperature: "Environmental Condition Temperature",
     envHumidity: "Environmental Condition Relative Humidity",
+    category: "Category",
     previousCalibrationDate: "Previous Calibration Date",
     nextCalibrationDate: "Next Calibration Date",
     remarks: "Remarks",
@@ -369,6 +388,7 @@ const AddendumCalibrationChildPanel = () => {
       const prevCalDate = getProcessValue(processData, "previousCalibrationDate");
       const nextCalDate = getProcessValue(processData, "nextCalibrationDate");
       const remarks = getProcessValue(processData, "remarks");
+      const category = getProcessValue(processData, "category");
       const comments = getProcessValue(processData, "comments");
       const attachment = getProcessValue(processData, "attachment");
       const implementorComments = getProcessValue(processData, "implementorComments") || getProcessValue(processData, "implementor_review_comments");
@@ -407,6 +427,7 @@ const AddendumCalibrationChildPanel = () => {
         previousCalibrationDate: toDayjs(prevCalDate),
         nextCalibrationDate: toDayjs(nextCalDate),
         remarks: remarks || null,
+        category: toCategoryCode(category),
         hod: "",
         qaReviewer: "",
         qaApproval: "",
@@ -877,6 +898,13 @@ const AddendumCalibrationChildPanel = () => {
             </Form.Item>
             <Form.Item name="envHumidity" label="Environmental Condition Relative Humidity" className="!mb-4">
               <SymbolicInput placeholder="e.g. 45% RH ± 5%" defaultDiscipline="Relative Humidity" fixedUnit="%RH" disabled={!isManagementEditable} />
+            </Form.Item>
+            <Form.Item name="category" label="Category" className="!mb-4">
+              <FormSelect
+                placeholder="Select Category"
+                options={CATEGORY_OPTIONS}
+                disabled={!isManagementEditable}
+              />
             </Form.Item>
           </div>
 

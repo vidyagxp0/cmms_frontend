@@ -66,9 +66,28 @@ const FIELD_LABELS = {
   operatingRange: "Operating Range",
   envTemperature: "Environmental Condition Temperature",
   envHumidity: "Environmental Condition Relative Humidity",
+  category: "Category",
   remarks: "Remarks",
   comments: "Remarks",
   attachment: "Attachment",
+};
+
+/** Same codes as CalibrationChildPanel's Category dropdown. */
+const CATEGORY_OPTIONS = [
+  { label: "NC", value: "NC" },
+  { label: "C", value: "C" },
+  { label: "Indicative", value: "Indicative" },
+];
+
+/** Grid stores critical / non-critical / indicative; map to NC / C / Indicative. */
+const toCategoryCode = (raw) => {
+  if (raw === undefined || raw === null) return "";
+  const s = String(raw).trim().toLowerCase();
+  if (!s) return "";
+  if (["nc", "non-critical", "non critical", "noncritical"].includes(s)) return "NC";
+  if (["c", "critical"].includes(s)) return "C";
+  if (["i", "indicative", "ind"].includes(s)) return "Indicative";
+  return String(raw);
 };
 
 /** Safe array coercion. */
@@ -148,6 +167,7 @@ const buildChildProcessData = (values, systemValues) => {
     "operatingRange",
     "envTemperature",
     "envHumidity",
+    "category",
     "previousCalibrationDate",
     "nextCalibrationDate",
     "remarks",
@@ -343,6 +363,7 @@ const AddendumCalibrationChildCreate = () => {
             rowData?.operatingRange || rowData?.operatingrange || "",
           envTemperature: rowData?.envTemperature || "",
           envHumidity: rowData?.envHumidity || "",
+          category: toCategoryCode(rowData?.category),
 
           previousCalibrationDate: toDayjs(
             rowData?.calibrationDoneDate || rowData?.previousCalibrationDate
@@ -699,6 +720,13 @@ const AddendumCalibrationChildCreate = () => {
                   placeholder="e.g. 45% RH ± 5%"
                   defaultDiscipline="Relative Humidity"
                   fixedUnit="%RH"
+                  disabled
+                />
+              </Form.Item>
+              <Form.Item name="category" label="Category" className="!mb-4">
+                <FormSelect
+                  placeholder="Category"
+                  options={CATEGORY_OPTIONS}
                   disabled
                 />
               </Form.Item>

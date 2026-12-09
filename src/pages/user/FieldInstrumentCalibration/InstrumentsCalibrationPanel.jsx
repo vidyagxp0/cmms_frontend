@@ -576,7 +576,7 @@ const InstrumentCalibrationPanel = () => {
     const rowId = rowData?.row_id ?? rowIndex + 1;
     navigate(`/user/addendum-calibration-management-create/4`, {
       state: {
-        rowData,
+        rowData: { ...rowData, category: rowData?.category ?? "" },
         shortDescription: shortDesc,
         processId: 4,
         parentId: recordId,

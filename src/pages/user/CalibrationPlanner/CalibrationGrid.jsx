@@ -62,6 +62,14 @@ const CALIBRATION_COLUMNS = [
   { key: "remark", title: "Remarks", type: "textarea", placeholder: "Enter remarks", minWidth: 200 },
 ];
 
+// Shown only for Field Instruments (placed right after Instrument Name).
+const EQUIPMENT_NAME_COLUMN = { key: "equipmentName", title: "Equipment Name", type: "text", placeholder: "", minWidth: 180, disabled: true };
+const CALIBRATION_COLUMNS_WITH_EQUIPMENT = [
+  CALIBRATION_COLUMNS[0],
+  EQUIPMENT_NAME_COLUMN,
+  ...CALIBRATION_COLUMNS.slice(1),
+];
+
 const SELECT_CLASS =
   "!w-full [&_.ant-select-selector]:!h-8 [&_.ant-select-selector]:!rounded-none [&_.ant-select-selector]:!border-transparent [&_.ant-select-selector]:!bg-transparent [&_.ant-select-selector]:!px-2 [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-item]:!flex [&_.ant-select-selection-item]:!items-center [&_.ant-select-selection-item]:!text-[11px] [&_.ant-select-selection-item]:!font-medium [&_.ant-select-selection-item]:!text-[#263B35] [&_.ant-select-selection-placeholder]:!flex [&_.ant-select-selection-placeholder]:!items-center [&_.ant-select-selection-placeholder]:!text-[11px] [&_.ant-select-selection-placeholder]:!text-[#9AA6A1]";
 
@@ -240,6 +248,7 @@ const renderCalibrationField = (column, row, rowIndex, ctx) => {
    instead of every row on the page. Markup/logic unchanged.
    ───────────────────────────────────────────────────────── */
 const CalibrationRow = React.memo(function CalibrationRow({
+  columns,
   row,
   rowIndex,
   isSelected,
@@ -310,7 +319,7 @@ const CalibrationRow = React.memo(function CalibrationRow({
       <td className="border border-[#D5DFDB] px-2 py-1 text-center align-top">
         <span className="inline-flex h-6 min-w-6 items-center justify-center text-[11px] font-medium text-[#263B35]">{rowIndex + 1}.</span>
       </td>
-      {CALIBRATION_COLUMNS.map((column) => (
+      {columns.map((column) => (
         <td key={column.key} className="border border-[#D5DFDB] p-0 align-top">
           {renderCalibrationField(column, row, rowIndex, ctx)}
         </td>
@@ -377,8 +386,10 @@ const CalibrationGrid = ({
   disableDoneDates = false,
   // Lock the "Next Planned date" picker.
   disableNextPlannedDate = false,
+  // Show the "Equipment Name" column (Field Instrument only).
+  showEquipmentName = false,
 }) => {
-  const columns = CALIBRATION_COLUMNS;
+  const columns = showEquipmentName ? CALIBRATION_COLUMNS_WITH_EQUIPMENT : CALIBRATION_COLUMNS;
 
   const rows = Array.isArray(value) ? value : [];
 
@@ -766,6 +777,7 @@ const handleCancelDelete = () => {
         row.equipmentInstrumentName =
           eq.instrument_name || eq.equipment_name || eq.name || "";
         row.equipmentInstrumentId = eq.instrument_id_no || eq.equipment_id || "";
+        row.equipmentName = eq.equipment_name || "";
         row.make = eq.make || "";
         row.model = eq.sr_no_model_no || eq.model || "";
         row.location = eq.location || "";
@@ -778,6 +790,7 @@ const handleCancelDelete = () => {
         row.equipmentDbId = "";
         row.equipmentInstrumentName = "";
         row.equipmentInstrumentId = "";
+        row.equipmentName = "";
         row.make = "";
         row.model = "";
         row.location = "";
@@ -997,6 +1010,7 @@ const handleCancelDelete = () => {
                 visibleRows.map(({ row, index: rowIndex }) => (
                   <CalibrationRow
                     key={rowIndex}
+                    columns={columns}
                     row={row}
                     rowIndex={rowIndex}
                     isSelected={selectedRowSet.has(rowIndex)}

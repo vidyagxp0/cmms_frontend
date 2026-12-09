@@ -143,6 +143,7 @@ const buildRowFromInstrument = (item = {}) => ({
   equipmentInstrumentName: item.instrument_name || "",
   equipmentDbId: item.id ?? "",
   equipmentInstrumentId: item.instrument_id_no || "",
+  equipmentName: item.equipment_name || "",
   make: item.make || "",
   model: item.sr_no_model_no || "",
   location: item.location || "",
@@ -259,20 +260,30 @@ const CreateCalibrationPanel = () => {
       let changed = false;
       const next = prev.map((row) => {
         const current = row.equipmentInstrumentName;
-        if (!current || row.equipmentDbId) return row;
+        if (!current) return row;
+        // Rows saved before the Equipment Name column existed: fill it in.
+        const withEquipmentName = (r, eq) =>
+          !r.equipmentName && eq?.equipment_name
+            ? { ...r, equipmentName: eq.equipment_name }
+            : r;
+        if (row.equipmentDbId) {
+          const next = withEquipmentName(row, equipmentMap[row.equipmentDbId]);
+          if (next !== row) changed = true;
+          return next;
+        }
         const byId = equipmentMap[current];
         if (byId) {
           changed = true;
-          return {
+          return withEquipmentName({
             ...row,
             equipmentInstrumentName: byId.instrument_name || current,
             equipmentDbId: byId.id,
-          };
+          }, byId);
         }
         const match = byName.get(current);
         if (!match) return row;
         changed = true;
-        return { ...row, equipmentDbId: match.id };
+        return withEquipmentName({ ...row, equipmentDbId: match.id }, match);
       });
       return changed ? next : prev;
     });
@@ -989,6 +1000,7 @@ const handleSaveAndExit = async () => {
               lockApiFields
               disableDoneDates
               disableNextPlannedDate
+              showEquipmentName={selectedInstrumentType === "Field Instrument"}
             />
           </div>
           <Form.Item

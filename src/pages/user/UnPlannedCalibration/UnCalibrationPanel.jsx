@@ -189,7 +189,16 @@ const UnCreateCalibrationPanel = () => {
       const next = prev.map((row) => {
         const current = row.equipmentInstrumentName;
         if (!current) return row;
-        if (equipmentMap[current]) return row;
+        // Rows saved before the Equipment Name column existed: fill it in.
+        const withEquipmentName = (r, eq) =>
+          !r.equipmentName && eq?.equipment_name
+            ? { ...r, equipmentName: eq.equipment_name }
+            : r;
+        if (equipmentMap[current]) {
+          const filled = withEquipmentName(row, equipmentMap[current]);
+          if (filled !== row) changed = true;
+          return filled;
+        }
 
         const match = Object.values(equipmentMap).find(
           (eq) => eq.instrument_name === current
@@ -197,7 +206,7 @@ const UnCreateCalibrationPanel = () => {
         if (!match) return row;
 
         changed = true;
-        return { ...row, equipmentInstrumentName: match.id };
+        return withEquipmentName({ ...row, equipmentInstrumentName: match.id }, match);
       });
       return changed ? next : prev;
     });
@@ -970,6 +979,7 @@ const handleSaveAndExit = async () => {
               disabled={!isGeneralEditable}
               canCreateChild={canCreateChild}
               showAddButton={isGeneralEditable}
+              showEquipmentName={selectedInstrumentType === "Field Instrument"}
             />
           </div>
           <Form.Item

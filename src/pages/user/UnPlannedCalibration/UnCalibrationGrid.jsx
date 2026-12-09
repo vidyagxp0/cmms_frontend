@@ -61,9 +61,14 @@ const UnCalibrationGrid = ({
   canCreateChild = false,
   showAddButton = true,
   pageSize = DEFAULT_PAGE_SIZE, // NEW
+  // Show the "Equipment Name" column (Field Instrument only).
+  showEquipmentName = false,
 }) => {
   const columns = [
     { key: "equipmentInstrumentName", title: "Instrument Name.", type: "select", placeholder: "Select instrument", required: true, minWidth: 300 },
+    ...(showEquipmentName
+      ? [{ key: "equipmentName", title: "Equipment Name", type: "text", placeholder: "", minWidth: 180, disabled: true }]
+      : []),
     { key: "equipmentInstrumentId", title: "Instrument ID No.", type: "text", placeholder: "", required: true, minWidth: 150, disabled: true },
     { key: "make", title: "Make", type: "text", placeholder: "", minWidth: 120, disabled: true },
     { key: "model", title: "Sr. No / Model No", type: "text", placeholder: "", minWidth: 140, disabled: true },
@@ -225,6 +230,7 @@ const UnCalibrationGrid = ({
       if (equipmentId && equipmentMap[equipmentId]) {
         const eq = equipmentMap[equipmentId];
         row.equipmentInstrumentId = eq.instrument_id_no || eq.equipment_id || "";
+        row.equipmentName = eq.equipment_name || "";
         row.make = eq.make || "";
         row.model = eq.sr_no_model_no || eq.model || "";
         row.location = eq.location || "";
@@ -236,6 +242,7 @@ const UnCalibrationGrid = ({
         row.category = normalizeCategory(eq.category) || row.category || "";
       } else {
         row.equipmentInstrumentId = "";
+        row.equipmentName = "";
         row.make = "";
         row.model = "";
         row.location = "";

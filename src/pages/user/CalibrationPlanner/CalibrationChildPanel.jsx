@@ -599,6 +599,16 @@ const CalibrationChildPanel = () => {
     if (current && current.isSame(gridNextDue, "day")) return;
     form.setFieldsValue({ nextCalibrationDate: gridNextDue });
   }, [calibrationResultTest, form]);
+  // Same for "Calibration Done Date": grid column -> form field.
+  useEffect(() => {
+    const gridDoneDate = asArray(calibrationResultTest)
+      .map((row) => toDayjs(row?.calibrationdoneDATE))
+      .find(Boolean);
+    if (!gridDoneDate) return;
+    const current = toDayjs(form.getFieldValue("previousCalibrationDate"));
+    if (current && current.isSame(gridDoneDate, "day")) return;
+    form.setFieldsValue({ previousCalibrationDate: gridDoneDate });
+  }, [calibrationResultTest, form]);
   const systemValues = {
     documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
     documentType: "Formats",

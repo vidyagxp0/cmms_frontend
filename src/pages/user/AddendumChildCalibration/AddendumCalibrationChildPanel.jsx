@@ -136,7 +136,7 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
   const otherFields = [
     "shortDescription", "instrumentName", "instrumentId", "location", "make", "model",
     "instrumentRange", "leastCount", "accuracy", "calibrationTestPoints", "operatingRange",
-    "envTemperature", "envHumidity", "previousCalibrationDate", "nextCalibrationDate",
+    "envTemperature", "envHumidity", "previousCalibrationDate", "nextCalibrationDate", "remarks",
     "comments", "attachment",
     "implementorComments", "implementorAttachment",
     "qaReviewComments", "qaReviewAttachment",
@@ -157,6 +157,7 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     envHumidity: "Environmental Condition Relative Humidity",
     previousCalibrationDate: "Previous Calibration Date",
     nextCalibrationDate: "Next Calibration Date",
+    remarks: "Remarks",
     comments: "Comments",
     attachment: "Attachment",
     implementorComments: "HOD / Designee Review Comments",
@@ -233,6 +234,7 @@ const AddendumCalibrationChildPanel = () => {
     useUnsavedChanges(isDirty);
 
   const isFetchingRef = useRef(false);
+  const remarksValue = Form.useWatch("remarks", form);
 
   useEffect(() => { equipmentMapRef.current = equipmentMap; }, [equipmentMap]);
 
@@ -366,6 +368,7 @@ const AddendumCalibrationChildPanel = () => {
       const envHumidity = getProcessValue(processData, "envHumidity");
       const prevCalDate = getProcessValue(processData, "previousCalibrationDate");
       const nextCalDate = getProcessValue(processData, "nextCalibrationDate");
+      const remarks = getProcessValue(processData, "remarks");
       const comments = getProcessValue(processData, "comments");
       const attachment = getProcessValue(processData, "attachment");
       const implementorComments = getProcessValue(processData, "implementorComments") || getProcessValue(processData, "implementor_review_comments");
@@ -403,6 +406,7 @@ const AddendumCalibrationChildPanel = () => {
         envHumidity: envHumidity || "",
         previousCalibrationDate: toDayjs(prevCalDate),
         nextCalibrationDate: toDayjs(nextCalDate),
+        remarks: remarks || null,
         hod: "",
         qaReviewer: "",
         qaApproval: "",
@@ -914,6 +918,32 @@ const AddendumCalibrationChildPanel = () => {
 
           <div className="my-9 h-px w-full bg-slate-200" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+            {/* REMARKS FIELD */}
+            <Form.Item
+              name="remarks"
+              label="Remarks"
+              className="!mb-4 md:col-span-2"
+              extra={
+                remarksValue === "Pass" ? (
+                  <span className="text-[12px] font-medium text-slate-600 mt-1 block">
+                    Remarks: The Calibration Results found within of specified accuracy and calibration of instruments
+                  </span>
+                ) : remarksValue === "Fail" ? (
+                  <span className="text-[12px] font-medium text-slate-600 mt-1 block">
+                    Remarks: The Calibration Results found out of specified accuracy and calibration of instruments
+                  </span>
+                ) : null
+              }
+            >
+              <FormSelect
+                placeholder="PASS/FAIL"
+                options={[
+                  { value: "Pass", label: "PASS" },
+                  { value: "Fail", label: "FAIL" },
+                ]}
+                disabled={!isManagementEditable}
+              />
+            </Form.Item>
             <Form.Item
               name="comments"
               label={

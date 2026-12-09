@@ -10,6 +10,7 @@ import ProcessTabs from "../../../components/common/ProcesStageTabs/ProcessTabs"
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";
 import FormInput from "../../../components/common/Form/FormInput";
 import FormTextArea from "../../../components/common/Form/FormTextArea";
+import FormSelect from "../../../components/common/Form/FormSelect";
 import FormDisabledInput from "../../../components/common/Form/FormDisabledInput";
 import FloatingActionButtons from "../../../components/ui/FloatingActionButtons";
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
@@ -65,6 +66,7 @@ const FIELD_LABELS = {
   operatingRange: "Operating Range",
   envTemperature: "Environmental Condition Temperature",
   envHumidity: "Environmental Condition Relative Humidity",
+  remarks: "Remarks",
   comments: "Remarks",
   attachment: "Attachment",
 };
@@ -148,6 +150,7 @@ const buildChildProcessData = (values, systemValues) => {
     "envHumidity",
     "previousCalibrationDate",
     "nextCalibrationDate",
+    "remarks",
     "comments",
     "attachment",
   ];
@@ -167,6 +170,7 @@ const AddendumCalibrationChildCreate = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [form] = Form.useForm();
+  const remarksValue = Form.useWatch("remarks", form);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -736,7 +740,32 @@ const AddendumCalibrationChildCreate = () => {
 
             <div className="my-9 h-px w-full bg-slate-200" />
             <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-              <Form.Item name="comments" label="Remarks" className="!mb-4 md:col-span-2">
+              {/* REMARKS FIELD (PASS / FAIL) */}
+              <Form.Item
+                name="remarks"
+                label="Remarks"
+                className="!mb-4 md:col-span-2"
+                extra={
+                  remarksValue === "Pass" ? (
+                    <span className="text-[12px] font-medium text-slate-600 mt-1 block">
+                      Remarks: The Calibration Results found within of specified accuracy and calibration of instruments
+                    </span>
+                  ) : remarksValue === "Fail" ? (
+                    <span className="text-[12px] font-medium text-slate-600 mt-1 block">
+                      Remarks: The Calibration Results found out of specified accuracy and calibration of instruments
+                    </span>
+                  ) : null
+                }
+              >
+                <FormSelect
+                  placeholder="PASS/FAIL"
+                  options={[
+                    { value: "Pass", label: "PASS" },
+                    { value: "Fail", label: "FAIL" },
+                  ]}
+                />
+              </Form.Item>
+              <Form.Item name="comments" label="Comments" className="!mb-4 md:col-span-2">
                 <FormTextArea rows={4} placeholder="Additional remarks..." disabled />
               </Form.Item>
               <Form.Item

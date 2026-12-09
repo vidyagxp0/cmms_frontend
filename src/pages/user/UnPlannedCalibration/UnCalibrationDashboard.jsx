@@ -9,6 +9,7 @@ import DashboardActionBar from "../../../components/common/DashboardActionBar/Da
 import DataTable from "../../../components/common/DataTable/DataTable";
 import {
     getCalibrationSingleReport,
+    getUnPlannedCalibrationSingleReport,
 } from "../../../services/usersApi/calibrationApi";
 import { getAllUnPlannedCalibrationRecords } from "../../../services/usersApi/dashboardAllApi";
 import { useAuthStore } from "../../../store/authStore";
@@ -133,7 +134,7 @@ const UnPlannedCalibrationDashboard = () => {
 
             reportWindow.document.close();
 
-            const response = await getCalibrationSingleReport(recordId);
+            const response = await getUnPlannedCalibrationSingleReport(recordId);
             const blob = new Blob([response.data], { type: "application/pdf" });
             const pdfUrl = window.URL.createObjectURL(blob);
 

@@ -11,7 +11,7 @@ import DataTable from "../../../components/common/DataTable/DataTable";
 import {
     getAllPreventiveManagementRecords,
 } from "../../../services/usersApi/dashboardAllApi";
-import { getPreventiveMaintenanceSingleReport, getAddendumPreventivePlannerSingleReport, getUnPreventiveMaintenanceSingleReport } from "../../../services/usersApi/preventive";
+import { getPreventiveMaintenanceSingleReport, getAddendumPreventivePlannerSingleReport, getUnPreventiveMaintenanceSingleReport, getAddendumPreventivePlannerSingleReportChild } from "../../../services/usersApi/preventive";
 import { buildReportLoaderHtml } from "../../../components/ui/reportLoaderHtml";
 
 const { RangePicker } = DatePicker;
@@ -135,7 +135,7 @@ const PreventiveMaintenanceDashboard = () => {
     const getReportApiByChildType = (childType) => {
         switch (childType) {
             case "addendum-preventive-management":
-                return getAddendumPreventivePlannerSingleReport;
+                return getAddendumPreventivePlannerSingleReportChild;
             case "unplanned-preventive-child":
                 return getUnPreventiveMaintenanceSingleReport;
             case "preventive-child":

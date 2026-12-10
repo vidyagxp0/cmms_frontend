@@ -3,6 +3,7 @@ import { ChevronDown,ShieldCheck} from "lucide-react";
 import ProfileMenu from "../UserLayout/ProfileMenu";
 import { useAuthStore } from "../../../store/authStore";
 import SessionTimer from "../../common/SessionTimer/SessionTimer";
+import AdminProfileMenu from "../UserLayout/AdminProfileMenu";
 
 
 const AdminHeader = () => {
@@ -123,7 +124,7 @@ const AdminHeader = () => {
                         </button>
 
                         {/* PROFILE MENU */}
-                        <ProfileMenu
+                        <AdminProfileMenu
                             isOpen={showProfile}
                             userName={userName}
                             userRole={userRole}

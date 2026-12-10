@@ -771,16 +771,16 @@ const AddendumCalibrationChildCreate = () => {
               {/* REMARKS FIELD (PASS / FAIL) */}
               <Form.Item
                 name="remarks"
-                label="Remarks"
+                label="Result"
                 className="!mb-4 md:col-span-2"
                 extra={
                   remarksValue === "Pass" ? (
                     <span className="text-[12px] font-medium text-slate-600 mt-1 block">
-                      Remarks: The Calibration Results found within of specified accuracy and calibration of instruments
+                      Result: The Calibration Results found within of specified accuracy and calibration of instruments
                     </span>
                   ) : remarksValue === "Fail" ? (
                     <span className="text-[12px] font-medium text-slate-600 mt-1 block">
-                      Remarks: The Calibration Results found out of specified accuracy and calibration of instruments
+                      Result: The Calibration Results found out of specified accuracy and calibration of instruments
                     </span>
                   ) : null
                 }

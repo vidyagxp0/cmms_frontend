@@ -40,8 +40,8 @@ const REQUIRED_FIELDS = [
     { name: "instrument_range", label: "Instrument Range" },
     { name: "operating_range", label: "Operating Range" },
     { name: "calibration_test_points", label: "Calibration Test Points" },
-    { name: "asset_code", label: "Asset Code" },
-    { name: "capacity", label: "Capacity" },
+    // { name: "asset_code", label: "Asset Code" },
+    // { name: "capacity", label: "Capacity" },
     { name: "category", label: "Category" },
 ];
 
@@ -282,8 +282,8 @@ const SpareInstrumentCreate = () => {
                 instrument_range: values.instrument_range.trim(),
                 operating_range: values.operating_range.trim(),
                 calibration_test_points: values.calibration_test_points.trim(),
-                asset_code: values.asset_code.trim(),
-                capacity: values.capacity.trim(),
+                asset_code: null,
+                capacity: null,
                 category: values.category?.trim() || "",
                 checklist_config: cleanedChecklistConfig,
                 stage_id: 78 || null,
@@ -611,7 +611,7 @@ const SpareInstrumentCreate = () => {
                                 <SymbolicInput placeholder="Enter calibration test points" defaultDiscipline="Test Points" />
                             </Form.Item>
 
-                            <Form.Item
+                            {/* <Form.Item
                                 name="asset_code"
                                 label={
                                 <span className="inline-flex items-center">
@@ -649,7 +649,7 @@ const SpareInstrumentCreate = () => {
                                 className="!mb-4"
                             >
                                 <SymbolicInput placeholder="Enter Capacity" defaultDiscipline="Capacity" />
-                            </Form.Item>
+                            </Form.Item> */}
                             {/* 👆 SYMBOLIC INPUT REPLACEMENTS END 👆 */}
 
                             {/* CATEGORY */}

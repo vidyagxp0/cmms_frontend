@@ -39,8 +39,8 @@ const REQUIRED_FIELDS = [
     { name: "instrument_range", label: "Instrument Range" },
     { name: "operating_range", label: "Operating Range" },
     { name: "calibration_test_points", label: "Calibration Test Points" },
-    { name: "asset_code", label: "Asset Code" },
-    { name: "capacity", label: "Capacity" },
+    // { name: "asset_code", label: "Asset Code" },
+    // { name: "capacity", label: "Capacity" },
     { name: "category", label: "Category" },
 ];
 
@@ -285,9 +285,9 @@ const CreateEquipment = () => {
                 calibration_test_points:
                     values.calibration_test_points.trim(),
                 asset_code:
-                    values.asset_code.trim(),
+                    null,
                 capacity:
-                    values.capacity.trim(),
+                    null,
                 category: values.category.trim(),
                 checklist_config: cleanedChecklistConfig,
                 stage_id: 68 || null,
@@ -627,7 +627,7 @@ const CreateEquipment = () => {
                             </Form.Item>
 
                             {/* Asset Code */}
-                            <Form.Item
+                            {/* <Form.Item
                                 name="asset_code"
                                 label={
                                 <span className="inline-flex items-center">
@@ -646,10 +646,10 @@ const CreateEquipment = () => {
                                 className="!mb-4"
                             >
                                 <SymbolicInput placeholder="Enter Asset Code" defaultDiscipline="Asset Code" />
-                            </Form.Item>
+                            </Form.Item> */}
 
                             {/* Capacity */}
-                            <Form.Item
+                            {/* <Form.Item
                                 name="capacity"
                                 label={
                                 <span className="inline-flex items-center">
@@ -668,7 +668,7 @@ const CreateEquipment = () => {
                                 className="!mb-4"
                             >
                                 <SymbolicInput placeholder="Enter Capacity" defaultDiscipline="Capacity" />
-                            </Form.Item>
+                            </Form.Item> */}
 
                             {/* CATEGORY */}
                             {/* <Form.Item

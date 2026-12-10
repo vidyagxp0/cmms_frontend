@@ -322,7 +322,7 @@ const AddendumPreventivePlannerGrid = ({
     },
     {
       key: "equipmentInstrumentId",
-      title: "Equipment Code",
+      title: "Equipment ID",
       type: "text",
       minWidth: 180,
     },

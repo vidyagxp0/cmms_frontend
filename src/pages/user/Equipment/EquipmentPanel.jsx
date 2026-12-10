@@ -316,8 +316,8 @@ const EquipmentPanel = () => {
           instrument_range: data.instrument_range || "",
           operating_range: data.operating_range || "",
           calibration_test_points: data.calibration_test_points || "",
-          asset_code: data.asset_code || "",
-          capacity: data.capacity || "",
+          asset_code: null,
+          capacity: null,
           category: data.category || data.equipment_type || "",
           certificateAttachment: data.certificate_attachment || [],
           stage_id: data.stage_id?.id || data.stage_id || null,
@@ -610,9 +610,9 @@ const EquipmentPanel = () => {
         calibration_test_points:
           values.calibration_test_points?.trim() || "",
         asset_code:
-          values.asset_code?.trim() || "",
+          null,
         capacity:
-          values.capacity?.trim() || "",
+          null,
         category: values.category?.trim() || "",
         checklist_config: cleanedChecklistConfig,
 
@@ -928,7 +928,7 @@ const EquipmentPanel = () => {
               <SymbolicInput placeholder="e.g. 0, 50, 100" defaultDiscipline="Test Points" disabled={!isInstrumentEditable} />
             </Form.Item>
 
-            <Form.Item
+            {/* <Form.Item
               name="asset_code"
               label={
                 <span className="flex items-center gap-1.5">
@@ -954,7 +954,7 @@ const EquipmentPanel = () => {
               className="!mb-4"
             >
               <SymbolicInput placeholder="Enter Capacity" defaultDiscipline="Capacity" disabled={!isInstrumentEditable} />
-            </Form.Item>
+            </Form.Item> */}
 
             {/* <Form.Item
               name="category"

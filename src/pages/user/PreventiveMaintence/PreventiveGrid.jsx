@@ -278,7 +278,7 @@ const PreventiveGrid = ({
 }) => {
   const mainColumns = [
     { key: "equipmentInstrumentName", title: "Equipment Name", type: "select", placeholder: "Select equipment name", required: true, minWidth: 240 },
-    { key: "equipmentInstrumentId", title: "Equipment Code", type: "text", minWidth: 180 },
+    { key: "equipmentInstrumentId", title: "Equipment ID", type: "text", minWidth: 180 },
     { key: "location", title: "Location", type: "text", placeholder: "Enter location", minWidth: 180 },
   ];
 

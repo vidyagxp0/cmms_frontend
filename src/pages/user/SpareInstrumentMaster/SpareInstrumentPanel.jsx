@@ -315,8 +315,8 @@ const SpareInstrumentPanel = () => {
           instrument_range: data.instrument_range || "",
           operating_range: data.operating_range || "",
           calibration_test_points: data.calibration_test_points || "",
-          asset_code: data.asset_code || "",
-          capacity: data.capacity || "",
+          asset_code: null,
+          capacity:  null, 
           category: data.category || null,
           stage_id: data.stage_id?.id || data.stage_id || null,
           process_id: data.process_id || null,
@@ -619,9 +619,9 @@ const SpareInstrumentPanel = () => {
         calibration_test_points:
           values.calibration_test_points?.trim() || "",
         asset_code:
-          values.asset_code?.trim() || "",
+          null,
         capacity:
-          values.capacity?.trim() || "",
+          null,
         category: values.category?.trim() || "",
         checklist_config: cleanedChecklistConfig,
 
@@ -945,7 +945,7 @@ const SpareInstrumentPanel = () => {
               <SymbolicInput placeholder="Enter calibration test points" defaultDiscipline="Test Points" disabled={!isInstrumentEditable} />
             </Form.Item>
 
-            <Form.Item
+            {/* <Form.Item
               name="asset_code"
               label={
                 <span className="flex items-center gap-1.5">
@@ -971,7 +971,7 @@ const SpareInstrumentPanel = () => {
               className="!mb-4"
             >
               <SymbolicInput placeholder="Enter Capacity" defaultDiscipline="Capacity" disabled={!isInstrumentEditable} />
-            </Form.Item>
+            </Form.Item> */}
             {/* 👆 SYMBOLIC INPUT REPLACEMENTS END 👆 */}
 
             {/* CATEGORY */}

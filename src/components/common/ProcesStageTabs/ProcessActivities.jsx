@@ -18,12 +18,26 @@ const ProcessActivities = ({
     auditRoute = "/user/new-audit",
     canPerformActivity = false,
     permissionsLoading = true,
+    // Opt-in "Is Workflow Required?" choice (used by Equipment Master only).
+    // workflowRequired: null = not chosen yet, true = Yes, false = No.
+    showWorkflowToggle = false,
+    workflowRequired = null,
+    onWorkflowRequiredChange,
 }) => {
     const navigate = useNavigate();
 
     const [selectedActivity, setSelectedActivity] = useState(null);
     const [isESignOpen, setIsESignOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isWorkflowChoiceOpen, setIsWorkflowChoiceOpen] = useState(false);
+
+    const handleWorkflowChoice = (required) => {
+        setIsWorkflowChoiceOpen(false);
+        onWorkflowRequiredChange?.(required);
+    };
+
+    // With the toggle on, activities only show once the user picked "Yes".
+    const showActivities = !showWorkflowToggle || workflowRequired === true;
 
     const handleActivityClick = (activity) => {
         setSelectedActivity(activity);
@@ -126,7 +140,48 @@ const ProcessActivities = ({
             <div className="flex min-h-[52px] w-full items-center gap-3 rounded-[12px] border border-[#D8E2DD] bg-[#F8FAF8] px-3 shadow-[0_2px_9px_rgba(36,50,56,0.035)]">
                 {/* ACTIVITIES */}
                 <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 custom-scrollbar">
-                    {permissionsLoading
+                    {/* WORKFLOW REQUIRED? (opt-in) */}
+                    {showWorkflowToggle && (
+                        <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => setIsWorkflowChoiceOpen((open) => !open)}
+                                disabled={isSubmitting}
+                                className="flex h-[31px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[#C7D8D1] bg-white px-3 text-[10px] font-bold text-[#56766D] shadow-[0_1px_5px_rgba(36,50,56,0.035)] transition-all duration-200 hover:border-[#AFC5BC] hover:bg-[#EAF1EE] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <span className="whitespace-nowrap">
+                                    Is Workflow Required?
+                                    {workflowRequired === true && " (Yes)"}
+                                    {workflowRequired === false && " (No)"}
+                                </span>
+                            </button>
+                            {isWorkflowChoiceOpen && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleWorkflowChoice(true)}
+                                        className="flex h-[31px] shrink-0 items-center rounded-[8px] border border-[#BFCFC8] bg-[#EAF1EE] px-3 text-[10px] font-bold text-[#4D6C61] hover:bg-[#DEEAE5]"
+                                    >
+                                        Yes
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleWorkflowChoice(false)}
+                                        className="flex h-[31px] shrink-0 items-center rounded-[8px] border border-[#E2CCCC] bg-white px-3 text-[10px] font-bold text-[#A45353] hover:bg-[#FBF0F0]"
+                                    >
+                                        No
+                                    </button>
+                                </>
+                            )}
+                            {showActivities && (
+                                <div className="mx-1 h-6 w-px shrink-0 bg-[#D9E3DE]" />
+                            )}
+                        </div>
+                    )}
+
+                    {!showActivities
+                        ? null
+                        : permissionsLoading
                         ? null
                         : canPerformActivity
                         ? loading

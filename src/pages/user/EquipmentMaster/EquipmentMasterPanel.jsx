@@ -9,6 +9,7 @@ import {
   MapPin,
   Gauge,
   ClipboardList,
+  Info,
 } from "lucide-react";
 import { Form, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
@@ -232,10 +233,6 @@ const EquipmentMasterPanel = () => {
   const [userRoles, setUserRoles] = useState([]);
   const [processName, setProcessName] = useState("Equipment Master");
 
-  /* ── is_imported tracking ── */
-  const [isImported, setIsImported] = useState(false);
-  const isImportedRef = useRef(false);
-
   const isFetchingRef = useRef(false);
 
   /* ── Unsaved changes ── */
@@ -401,15 +398,40 @@ const EquipmentMasterPanel = () => {
     return base;
   }, [departments, currentDeptFallback]);
 
-  /* ───────── Stage-based editability (with is_imported override) ───────── */
+  /* ───────── "Is Workflow Required?" choice (frontend only, kept per record in localStorage) ───────── */
+  // null = not chosen yet (workflow hidden), true = Yes (show workflow), false = No (no workflow).
+  const workflowChoiceKey = `equipmentMaster:workflowRequired:${id}`;
+  const [savedWorkflowChoice, setSavedWorkflowChoice] = useState(() => {
+    const saved = window.localStorage.getItem(workflowChoiceKey);
+    if (saved === "yes") return true;
+    if (saved === "no") return false;
+    return null;
+  });
+  const handleWorkflowRequiredChange = (required) => {
+    setSavedWorkflowChoice(required);
+    window.localStorage.setItem(workflowChoiceKey, required ? "yes" : "no");
+  };
+
+  // The choice can only be made at the first stage (83 = General Information).
+  // Once the record has moved past it, the workflow is running: the choice is
+  // locked to "Yes" and the "Is Workflow Required?" button is hidden.
+  const FIRST_STAGE_ID = 83;
+  const isPastFirstStage =
+    activeStageId != null && Number(activeStageId) !== FIRST_STAGE_ID;
+  const workflowRequired = isPastFirstStage ? true : savedWorkflowChoice;
+  const canChooseWorkflow = !isPastFirstStage;
+
+  /* ───────── Stage-based editability ───────── */
   const isStageEditable = (stageId) =>
     Number(activeStageId) === Number(stageId) &&
     canPerformActivity === true &&
     permissionsLoading === false;
 
-  const isInstrumentEditable = isImported || isStageEditable(83);
-  const isHodEditable = isImported || isStageEditable(84);
-  const isQaReviewEditable = isImported || isStageEditable(85);
+  // With "No" there is no workflow, so the data can be edited directly.
+  const noWorkflow = workflowRequired === false;
+  const isInstrumentEditable = noWorkflow || isStageEditable(83);
+  const isHodEditable = noWorkflow || isStageEditable(84);
+  const isQaReviewEditable = noWorkflow || isStageEditable(85);
 
   /* ───────── Profile ───────── */
   useEffect(() => {
@@ -449,15 +471,6 @@ const EquipmentMasterPanel = () => {
           navigate(-1);
           return;
         }
-
-        /* ── NEW: capture is_imported before downstream effects run ── */
-        const imported =
-          data.is_imported === 1 ||
-          data.is_imported === true ||
-          data.is_imported === "1";
-        isImportedRef.current = imported;
-        setIsImported(imported);
-        /* ──────────────────────────────────────────────────────────── */
 
         /* Resolve department info for Select display */
         const deptId =
@@ -528,9 +541,9 @@ const EquipmentMasterPanel = () => {
     fetchDetail(true);
   }, [fetchDetail]);
 
-  /* ───────── Workflow stages (skip if imported) ───────── */
+  /* ───────── Workflow stages ───────── */
   useEffect(() => {
-    if (!processId || isImported) return;
+    if (!processId) return;
     const fetchStages = async () => {
       try {
         setWorkflowLoading(true);
@@ -551,11 +564,11 @@ const EquipmentMasterPanel = () => {
       }
     };
     fetchStages();
-  }, [processId, isImported]);
+  }, [processId]);
 
-  /* ───────── Activities (skip if imported) ───────── */
+  /* ───────── Activities ───────── */
   useEffect(() => {
-    if (!activeStageId || isImported) {
+    if (!activeStageId) {
       setActivities([]);
       setActivitiesLoading(false);
       return;
@@ -579,7 +592,7 @@ const EquipmentMasterPanel = () => {
       }
     };
     fetchActivities();
-  }, [activeStageId, isImported]);
+  }, [activeStageId]);
 
   /* ───────── Permissions ───────── */
   const fetchPermissions = useCallback(async () => {
@@ -610,14 +623,9 @@ const EquipmentMasterPanel = () => {
     fetchPermissions();
   }, [fetchPermissions]);
 
-  /* ───────── Activity logs (skip if imported) ───────── */
+  /* ───────── Activity logs ───────── */
   const fetchActivityLogs = useCallback(async () => {
     if (isLoading) return;
-    if (isImportedRef.current) {
-      setActivityLogs([]);
-      setActivityLogsLoading(false);
-      return;
-    }
 
     if (!id) {
       setActivityLogs([]);
@@ -645,9 +653,6 @@ const EquipmentMasterPanel = () => {
   /* ───────── Auto-switch tab based on active stage ───────── */
   useEffect(() => {
     if (!activeStageId) return;
-
-    /* don't auto-select the Activity tab when imported */
-    if (isImportedRef.current && Number(activeStageId) === 53) return;
 
     const matchingTab = TABS.find(
       (tab) => Number(tab.stageId) === Number(activeStageId)
@@ -807,7 +812,7 @@ const EquipmentMasterPanel = () => {
       setIsDirty(false);
       toast.success("Equipment Master updated successfully.");
 
-      // Detail first: permissions/logs read refs (e.g. isImportedRef) it sets.
+      // Refresh detail first, then permissions and logs.
       await fetchDetail(false);
       await Promise.all([fetchPermissions(), fetchActivityLogs()]);
       return true;
@@ -830,7 +835,7 @@ const EquipmentMasterPanel = () => {
         const values = form.getFieldsValue(true);
         await handleSubmit(values);
       } else {
-        // Detail first: permissions/logs read refs (e.g. isImportedRef) it sets.
+        // Refresh detail first, then permissions and logs.
         await fetchDetail(false);
         await Promise.all([fetchPermissions(), fetchActivityLogs()]);
       }
@@ -875,12 +880,7 @@ const EquipmentMasterPanel = () => {
   };
 
   /* ───────── Visible tabs ───────── */
-  let visibleTabs = TABS;
-
-  /* Hide Activity tab when imported */
-  if (isImported) {
-    visibleTabs = visibleTabs.filter((tab) => tab.id !== "activity");
-  }
+  const visibleTabs = TABS;
 
   /* ───────── Loading state ───────── */
   if (isLoading) {
@@ -895,31 +895,43 @@ const EquipmentMasterPanel = () => {
   /* ───────── Render ───────── */
   return (
     <div className="w-full">
-      {/* ═══════════════ WORKFLOW: STAGES + ACTIVITIES (or Imported banner) ═══════════════ */}
-      {isImported ? (
-        <div className="mb-6 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F59E0B]/10 text-[#B45309]">
-              <ClipboardList size={20} />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-[#B45309]">
-                Imported Equipment / Instrument
-              </h3>
-              <p className="text-xs font-medium text-[#D97706]">
-                This is an imported Equipment / Instrument. The workflow (Stages &amp; Activities) is not available for this record. You can edit the data directly.
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : (
+      {/* ═══════════════ WORKFLOW: STAGES + ACTIVITIES ═══════════════ */}
         <div className="mb-2 space-y-2">
-          <ProcessStage
-            stages={workflowStages}
-            activeStageId={activeStageId}
-            loading={workflowLoading}
-            cancelledStageId={87}
-          />
+          {workflowRequired === true && (
+            <>
+              <ProcessStage
+                stages={workflowStages}
+                activeStageId={activeStageId}
+                loading={workflowLoading}
+                cancelledStageId={87}
+              />
+              <div className="flex items-start gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2">
+                <Info size={14} strokeWidth={2} className="mt-0.5 shrink-0 text-[#B45309]" />
+                <p className="text-[11px] font-medium leading-relaxed text-[#92400E]">
+                  <span className="font-bold">Note:</span> The Checklist can only be configured
+                  while the record is in the <span className="font-bold">Opened</span> stage.
+                  Please make sure the checklist is set up before moving the record to the next stage.
+                </p>
+              </div>
+            </>
+          )}
+          {workflowRequired === false && (
+            <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F59E0B]/10 text-[#B45309]">
+                  <ClipboardList size={20} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#B45309]">
+                    Imported Equipment / Instrument
+                  </h3>
+                  <p className="text-xs font-medium text-[#D97706]">
+                    This is an imported Equipment / Instrument. The workflow (Stages &amp; Activities) is not available for this record. You can edit the data directly.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-2 rounded-xl border border-[#DCE8E2] bg-white p-2 shadow-[0_3px_14px_rgba(21,44,32,0.04)] lg:flex-row lg:items-center">
             <div className="flex min-w-0 shrink-0 items-center gap-4 rounded-lg bg-[#F7FAF8] px-3 py-2 lg:w-[40%]">
@@ -946,11 +958,13 @@ const EquipmentMasterPanel = () => {
                 permissionsLoading={permissionsLoading}
                 auditRoute={"/user/equipment-master-audit"}
                 onExit={handleCancel}
+                showWorkflowToggle={canChooseWorkflow}
+                workflowRequired={workflowRequired}
+                onWorkflowRequiredChange={handleWorkflowRequiredChange}
               />
             </div>
           </div>
         </div>
-      )}
 
       {/* ═══════════════ TABS ═══════════════ */}
       <div className="mb-6">
@@ -1010,11 +1024,7 @@ const EquipmentMasterPanel = () => {
                   Equipment / Instrument Name
                 </span>
               }
-              rules={
-                isImported
-                  ? []
-                  : [{ required: true, whitespace: true, message: "Please enter equipment / instrument name" }]
-              }
+              rules={[{ required: true, whitespace: true, message: "Please enter equipment / instrument name" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter equipment / instrument name" disabled={!isInstrumentEditable} />
@@ -1029,11 +1039,7 @@ const EquipmentMasterPanel = () => {
                   Equipment / Instrument Code Number
                 </span>
               }
-              rules={
-                isImported
-                  ? []
-                  : [{ required: true, whitespace: true, message: "Please enter equipment / instrument code number" }]
-              }
+              rules={[{ required: true, whitespace: true, message: "Please enter equipment / instrument code number" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter equipment / instrument code number" disabled={!isInstrumentEditable} />
@@ -1048,11 +1054,7 @@ const EquipmentMasterPanel = () => {
                   Location
                 </span>
               }
-              rules={
-                isImported
-                  ? []
-                  : [{ required: true, whitespace: true, message: "Please enter location" }]
-              }
+              rules={[{ required: true, whitespace: true, message: "Please enter location" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter location" disabled={!isInstrumentEditable} />
@@ -1067,11 +1069,7 @@ const EquipmentMasterPanel = () => {
                   Asset Code
                 </span>
               }
-              rules={
-                isImported
-                  ? []
-                  : [{ required: true, whitespace: true, message: "Please enter Asset Code" }]
-              }
+              rules={[{ required: true, whitespace: true, message: "Please enter Asset Code" }]}
               className="!mb-4"
             >
               <SymbolicInput
@@ -1090,11 +1088,7 @@ const EquipmentMasterPanel = () => {
                   Make
                 </span>
               }
-              rules={
-                isImported
-                  ? []
-                  : [{ required: true, whitespace: true, message: "Please enter make" }]
-              }
+              rules={[{ required: true, whitespace: true, message: "Please enter make" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter make" disabled={!isInstrumentEditable} />
@@ -1109,11 +1103,7 @@ const EquipmentMasterPanel = () => {
                   Model
                 </span>
               }
-              rules={
-                isImported
-                  ? []
-                  : [{ required: true, whitespace: true, message: "Please enter model" }]
-              }
+              rules={[{ required: true, whitespace: true, message: "Please enter model" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter model" disabled={!isInstrumentEditable} />
@@ -1128,11 +1118,7 @@ const EquipmentMasterPanel = () => {
                   Capacity
                 </span>
               }
-              rules={
-                isImported
-                  ? []
-                  : [{ required: true, whitespace: true, message: "Please enter capacity" }]
-              }
+              rules={[{ required: true, whitespace: true, message: "Please enter capacity" }]}
               className="!mb-4"
             >
               <SymbolicInput

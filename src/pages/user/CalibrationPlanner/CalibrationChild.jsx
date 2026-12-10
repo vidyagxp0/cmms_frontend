@@ -248,8 +248,9 @@ useEffect(() => {
         operatingRange: rowData?.operatingrange || rowData?.operatingRange || "",
         envTemperature: rowData?.envTemperature || "",
         envHumidity: rowData?.envHumidity || "",
-        previousCalibrationDate: toDayjs(rowData?.previousCalibrationDate || rowData?.plannedDate),
-        nextCalibrationDate: toDayjs(rowData?.nextCalibrationDate || rowData?.calibrationDoneDate),
+        // Dates are filled later in CalibrationChildPanel from the Master Instruments grid.
+        previousCalibrationDate: null,
+        nextCalibrationDate: null,
         comments: rowData?.comments || "",
         attachment: rowData?.attachment || [],
       };

@@ -594,8 +594,11 @@ const UnCalibrationChildPanel = () => {
     const gridNextDue = asArray(calibrationResultTest)
       .map((row) => toDayjs(row?.calibrationNextDueDate))
       .find(Boolean);
-    if (!gridNextDue) return;
     const current = toDayjs(form.getFieldValue("nextCalibrationDate"));
+    if (!gridNextDue) {
+      if (current) form.setFieldsValue({ nextCalibrationDate: null });
+      return;
+    }
     if (current && current.isSame(gridNextDue, "day")) return;
     form.setFieldsValue({ nextCalibrationDate: gridNextDue });
   }, [calibrationResultTest, form]);
@@ -604,8 +607,11 @@ const UnCalibrationChildPanel = () => {
     const gridDoneDate = asArray(calibrationResultTest)
       .map((row) => toDayjs(row?.calibrationdoneDATE))
       .find(Boolean);
-    if (!gridDoneDate) return;
     const current = toDayjs(form.getFieldValue("previousCalibrationDate"));
+    if (!gridDoneDate) {
+      if (current) form.setFieldsValue({ previousCalibrationDate: null });
+      return;
+    }
     if (current && current.isSame(gridDoneDate, "day")) return;
     form.setFieldsValue({ previousCalibrationDate: gridDoneDate });
   }, [calibrationResultTest, form]);

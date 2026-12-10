@@ -365,12 +365,9 @@ const AddendumCalibrationChildCreate = () => {
           envHumidity: rowData?.envHumidity || "",
           category: toCategoryCode(rowData?.category),
 
-          previousCalibrationDate: toDayjs(
-            rowData?.calibrationDoneDate || rowData?.previousCalibrationDate
-          ),
-          nextCalibrationDate: toDayjs(
-            rowData?.calibrationNextDueDate || rowData?.nextCalibrationDate
-          ),
+          // Dates are filled later in the child panel from the Master Instruments grid.
+          previousCalibrationDate: null,
+          nextCalibrationDate: null,
 
           comments: "",
           attachment: asArray(rowData?.attachment),

@@ -26,9 +26,6 @@ export const getInstrumentCalibrationReport = (id) => {
     });
 };
 
-export const getInstrumentCalibrationAudit = (id, params = {}) => {
-    return api.get(`/user/addendum-field-instrument-planner-audit/${id}`, {params});
-};
 
 export const getAllFieldsInstrumentMasters = () => {
     return api.get("/user/all-fields-instrument-masters");

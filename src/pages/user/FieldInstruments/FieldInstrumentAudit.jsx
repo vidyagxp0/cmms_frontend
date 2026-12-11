@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Activity, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { getFieldInstrumentAuditTrail } from "../../../services/usersApi/equipmentApi";
+import { getFieldInstrumentMasterAuditTrail } from "../../../services/usersApi/auditTrailApi";
 
 /* ───────────────────────── Constants ───────────────────────── */
 
@@ -134,7 +134,7 @@ const FieldInstrumentAudit = () => {
       if (fromDate) params.from_date = fromDate;
       if (toDate) params.to_date = toDate;
 
-      const response = await getFieldInstrumentAuditTrail(id, params);
+      const response = await getFieldInstrumentMasterAuditTrail(id, params);
 
       /* ignore stale responses */
       if (requestId !== requestRef.current) return;

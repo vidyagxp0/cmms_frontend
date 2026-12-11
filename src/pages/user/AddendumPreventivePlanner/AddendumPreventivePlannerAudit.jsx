@@ -9,8 +9,8 @@ import { getCalibrationAuditRecord } from "../../../services/usersApi/calibratio
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
+import { getAddendumPreventiveAuditListing } from "../../../services/usersApi/auditTrailApi";
 
-import { getAddendumPreventiveAuditListing } from "../../../services/usersApi/preventive";
 
 const AddendumPreventivePlannerAudit = () => {
   const navigate = useNavigate();
@@ -577,7 +577,7 @@ const AddendumPreventivePlannerAudit = () => {
         {/* Exit Button */}
 
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate(`/user/addendum-preventive-planner-panel/${recordId}`)}
           type="button"
           className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-4 text-[12px] font-semibold text-[#475467] shadow-sm transition-all duration-200 hover:border-[#2F6FB0] hover:bg-[#F5F9FD] hover:text-[#2F6FB0] active:scale-95">
           Exit

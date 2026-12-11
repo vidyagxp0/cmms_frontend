@@ -9,6 +9,8 @@ import UnPreventiveMaintenanceCreate from "../pages/user/UnPlannedPreventive/UnP
 import UnPreventiveMaintenancePanel from "../pages/user/UnPlannedPreventive/UnPreventiveMaintenancePanel";
 import UnPreventivePlannerAudit from "../pages/user/UnPlannedPreventive/UnPreventivePlannerAudit";
 import UnPreventiveMaintenanceAudit from "../pages/user/UnPlannedPreventive/UnPreventiveMaintenanceAudit";
+import UnCalibrationAudit from "../pages/user/UnPlannedCalibration/UnCalibrationAudit";
+import UnCalibrationManagementAudit from "../pages/user/UnPlannedCalibration/UnCalibrationManagementAudit";
 const UserDashboard = lazyPage(() => import("../pages/user/UserDashboard/UserDashboard"));
 const ProcessPage = lazyPage(() => import("../pages/user/ProcessPage/ProcessPage"));
 const EquipDashboard = lazyPage(() => import("../pages/user/Equipment/EquipDashboard"));
@@ -177,8 +179,13 @@ function UserRoutes() {
         <Route path="unplanned-calibration-dashboard" element={<UnPlannedCalibrationDashboard />} />
         <Route path="unplanned-calibration-create/:processId" element={<UnCreateCalibration />} />
         <Route path="unplanned-calibration-panel/:recordId" element={<UnCreateCalibrationPanel />} /> 
+        <Route path="unplanned-calibration-planner-audit/:recordId" element={<UnCalibrationAudit />} />
+
+        {/*  Unplanned Calibration Management Routes*/}
         <Route path="unplanned-calibration-management-create/:processId/:recordId" element={<UnCalibrationChild />} />
         <Route path="unplanned-calibration-management-panel/:recordId" element={<UnCalibrationChildPanel />} />
+        <Route path="unplanned-calibration-management-audit/:recordId" element={<UnCalibrationManagementAudit />} />
+
         {/* <Route path="unplanned-calibration-management-dashboard" element={<ManagementDashboard />} /> */}
         {/* <Route path="unplanned-calibration-audit/:recordId" element={<UnPlannedCalibrationAudit />} />  */}
 

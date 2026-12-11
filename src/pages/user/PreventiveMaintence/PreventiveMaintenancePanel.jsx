@@ -1047,7 +1047,7 @@ const PreventiveMaintenancePanel = () => {
       setShowModal(true);
       return;
     }
-    navigate(-1);
+    navigate("/user/preventive-maintenance-dashboard");
   };
 
 

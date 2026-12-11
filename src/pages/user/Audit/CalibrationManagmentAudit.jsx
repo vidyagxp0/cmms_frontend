@@ -2,10 +2,9 @@ import React, { useEffect, useState } from "react";
 import { Activity, ArrowUpDown, Search, X } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 
-import { getCalibrationAuditRecord, getCalibrationManagementAudit } from "../../../services/usersApi/calibrationApi";
-
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
+import { getCalibrationManagementAudit } from "../../../services/usersApi/auditTrailApi";
 
 const Audit = () => {
   const navigate = useNavigate();
@@ -537,7 +536,8 @@ const Audit = () => {
 
         {/* Exit Button */}
         <button
-          onClick={() => navigate(-1)}
+          // onClick={() => navigate(-1)}
+          onClick={() => navigate(`/user/calibration-management-panel/${recordId}`)}
           type="button"
           className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-4 text-[12px] font-semibold text-[#475467] shadow-sm transition-all duration-200 hover:border-[#2F6FB0] hover:bg-[#F5F9FD] hover:text-[#2F6FB0] active:scale-95"
         >

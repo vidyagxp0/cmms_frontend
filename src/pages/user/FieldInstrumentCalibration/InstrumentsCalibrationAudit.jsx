@@ -6,7 +6,7 @@ import { getCalibrationAuditRecord } from "../../../services/usersApi/calibratio
 
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
-import { getInstrumentCalibrationAudit } from "../../../services/usersApi/instrumentCalibration";
+import { getAddendumCalibrationAudit } from "../../../services/usersApi/auditTrailApi";
 
 const InstrumentsCalibrationAudit = () => {
   const navigate = useNavigate();
@@ -68,7 +68,7 @@ const InstrumentsCalibrationAudit = () => {
         params.to_date = toDateValue;
       }
 
-      const response = await getInstrumentCalibrationAudit(recordId, params);
+      const response = await getAddendumCalibrationAudit(recordId, params);
 
       const apiData = response?.data?.data;
 
@@ -393,7 +393,7 @@ const InstrumentsCalibrationAudit = () => {
             </span>
 
             <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-[#1D2939]">
-              Field Instruments Planner Audit History
+              Addendum Calibration Planner Audit History
             </h2>
           </div>
 
@@ -403,7 +403,8 @@ const InstrumentsCalibrationAudit = () => {
         </div>
         {/* Exit Button */}
         <button
-          onClick={() => navigate(-1)}
+          // onClick={() => navigate(-1)}
+            onClick={() => navigate(`/user/field-instrument-calibration-addendum-panel/${recordId}`)}
           type="button"
           className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-4 text-[12px] font-semibold text-[#475467] shadow-sm transition-all duration-200 hover:border-[#2F6FB0] hover:bg-[#F5F9FD] hover:text-[#2F6FB0] active:scale-95"
         >

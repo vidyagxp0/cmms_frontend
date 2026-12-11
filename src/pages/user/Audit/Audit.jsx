@@ -4,9 +4,9 @@ import { useParams, useNavigate } from "react-router-dom";
 
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
-import { getPreventiveAuditListing } from "../../../services/usersApi/preventive";
 import { getCalibrationAuditReport } from "../../../services/usersApi/calibrationApi";
 import { buildReportLoaderHtml } from "../../../components/ui/reportLoaderHtml";
+import { getCalibrationAuditRecord } from "../../../services/usersApi/auditTrailApi";
 
 const Audit = () => {
   const navigate = useNavigate();
@@ -69,7 +69,7 @@ const Audit = () => {
         params.to_date = toDateValue;
       }
 
-      const response = await getPreventiveAuditListing(recordId, params);
+      const response = await getCalibrationAuditRecord(recordId, params);
       const apiData = response?.data?.data;
 
       setRecord(apiData?.record || null);

@@ -830,7 +830,7 @@ const handleSaveAndExit = async () => {
             <ProcessActivities
               activities={activities}
               loading={activitiesLoading}
-              auditRoute={"/user/audit-calibration-management"}
+              auditRoute={"/user/unplanned-calibration-management-audit"}
               recordId={recordId}
               userId={loginUserId}
               activityApi={executeUnPlannedCalibrationChildActivity}

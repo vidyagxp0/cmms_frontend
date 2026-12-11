@@ -6,7 +6,7 @@ import { getCalibrationAuditRecord } from "../../../services/usersApi/calibratio
 
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
-import { getUnPrevemtiveMaintenanceAuditListing } from "../../../services/usersApi/preventive";
+import { getUnPrevemtiveMaintenanceAuditListing } from "../../../services/usersApi/auditTrailApi";
 
 const UnPreventiveMaintenanceAudit = () => {
   const navigate = useNavigate();
@@ -393,7 +393,7 @@ const UnPreventiveMaintenanceAudit = () => {
             </span>
 
             <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-[#1D2939]">
-              Preventive Maintenance Audit History
+              Unplanned Preventive Maintenance Audit History
             </h2>
           </div>
 
@@ -403,7 +403,8 @@ const UnPreventiveMaintenanceAudit = () => {
         </div>
         {/* Exit Button */}
         <button
-          onClick={() => navigate(-1)}
+          // onClick={() => navigate(-1)}
+          onClick={() => navigate(`/user/unplanned-preventive-maintenance-panel/${recordId}`)}
           type="button"
           className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-4 text-[12px] font-semibold text-[#475467] shadow-sm transition-all duration-200 hover:border-[#2F6FB0] hover:bg-[#F5F9FD] hover:text-[#2F6FB0] active:scale-95"
         >

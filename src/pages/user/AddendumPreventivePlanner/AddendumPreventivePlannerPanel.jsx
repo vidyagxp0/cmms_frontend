@@ -888,7 +888,7 @@ const AddendumPreventivePlannerPanel = () => {
               activityApi={executeAddendumPreventiveActivity}
               onBeforeActivity={handleSaveBeforeActivity}
               onActivitySuccess={handleActivitySuccess}
-              auditRoute={"/user/preventive-planner-audit"}
+              auditRoute={"/user/addendum-preventive-planner-audit"}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
               onExit={handleCancel}

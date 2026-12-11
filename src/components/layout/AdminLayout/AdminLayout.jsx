@@ -4,16 +4,14 @@ import AdminHeader from "./AdminHeader";
 import AdminSidebar from "./AdminSidebar";
 import PageLoader from "../../common/PageLoader/PageLoader";
 import ErrorBoundary from "../../common/ErrorBoundary/ErrorBoundary";
-import { prefetchAllPages } from "../../../routes/lazyPage";
+import { cancelPrefetch } from "../../../routes/lazyPage";
 
 function AdminLayout() {
     const [collapsed, setCollapsed] = useState(false);
     const location = useLocation();
 
-    useEffect(() => {
-        const timer = setTimeout(prefetchAllPages, 2000);
-        return () => clearTimeout(timer);
-    }, []);
+    // Pages prefetch their likely next screens themselves (routes/lazyPage.js).
+    useEffect(() => cancelPrefetch, []);
 
     return (
         <div className="min-h-screen overflow-x-hidden bg-[#F5F8F6]">

@@ -1,16 +1,15 @@
 import { Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
-import { lazyPage } from "./lazyPage";
 import ProtectedRoute from "./ProtectedRoute";
 import SessionTimeout from "../components/common/SessionTimeout/SessionTimeout";
-
-// Split by area: a logged-in user never downloads the login animation code,
-// and an admin never downloads the user-module pages (and vice versa).
-const AdminRoutes = lazyPage(() => import("./AdminRoutes"), { prefetch: false });
-const UserRoutes = lazyPage(() => import("./UserRoutes"), { prefetch: false });
-const Login = lazyPage(() => import("../pages/auth/Login/Login"), { prefetch: false });
-const NotFound = lazyPage(() => import("../pages/NotFound/NotFound"), { prefetch: false });
+// Area-split route chunks; see workspaces.js (also used for preloading).
+import {
+    AdminWorkspace as AdminRoutes,
+    UserWorkspace as UserRoutes,
+    LoginPage as Login,
+    NotFoundPage as NotFound,
+} from "./workspaces";
 
 function AppRoutes() {
     return (

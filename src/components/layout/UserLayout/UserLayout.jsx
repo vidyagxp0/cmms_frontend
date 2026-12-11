@@ -5,7 +5,7 @@ import UserHeader from "./UserHeader";
 import UserNav from "./UserNav";
 import PageLoader from "../../common/PageLoader/PageLoader";
 import ErrorBoundary from "../../common/ErrorBoundary/ErrorBoundary";
-import { prefetchAllPages } from "../../../routes/lazyPage";
+import { cancelPrefetch } from "../../../routes/lazyPage";
 
 
 import "../../ui/disabledFields.css";
@@ -14,12 +14,10 @@ import "../../common/ProcesStageTabs/Scrollerbar.css";
 function UserLayout() {
     const location = useLocation();
 
-    // After the first screen is up, quietly download the other pages so
-    // navigating between modules is instant.
-    useEffect(() => {
-        const timer = setTimeout(prefetchAllPages, 2000);
-        return () => clearTimeout(timer);
-    }, []);
+    // Pages prefetch their likely next screens themselves once the current
+    // screen has loaded (routes/lazyPage.js). Leaving the workspace (logout)
+    // drops any queued background downloads.
+    useEffect(() => cancelPrefetch, []);
 
     const showNav =
         location.pathname === "/user/cmms-dashboard" ||

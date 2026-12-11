@@ -1,16 +1,16 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { lazyPage } from "./lazyPage";
 import AdminLayout from "../components/layout/AdminLayout/AdminLayout";
-const AdminDashboard = lazyPage(() => import("../pages/admin/AdminDashboard/Dashboard"));
-const UserManagementList = lazyPage(() => import("../pages/admin/UserManage/UserManagementList"));
-const RolesManagementList = lazyPage(() => import("../pages/admin/RolesManage/RolesManagementList"));
-const DepartmentManagelist = lazyPage(() => import("../pages/admin/DepartmentManage/DepartmentManagelist"));
-const AuditHistory = lazyPage(() => import("../pages/admin/AuditHistory/AuditHistory"));
-const AddRole = lazyPage(() => import("../pages/admin/RolesManage/AddRole"));
-const EditRole = lazyPage(() => import("../pages/admin/RolesManage/EditRole"));
-const AddUser = lazyPage(() => import("../pages/admin/UserManage/AddUser"));
-const EditUser = lazyPage(() => import("../pages/admin/UserManage/EditUser"));
-const UserMonitoring = lazyPage(() => import("../pages/admin/UserMonitoring/UserMonitoring"));
+const AdminDashboard = lazyPage(() => import("../pages/admin/AdminDashboard/Dashboard"), { group: "admin", kind: "dashboard" });
+const UserManagementList = lazyPage(() => import("../pages/admin/UserManage/UserManagementList"), { group: "admin" });
+const RolesManagementList = lazyPage(() => import("../pages/admin/RolesManage/RolesManagementList"), { group: "admin" });
+const DepartmentManagelist = lazyPage(() => import("../pages/admin/DepartmentManage/DepartmentManagelist"), { group: "admin" });
+const AuditHistory = lazyPage(() => import("../pages/admin/AuditHistory/AuditHistory"), { group: "admin" });
+const AddRole = lazyPage(() => import("../pages/admin/RolesManage/AddRole"), { group: "admin" });
+const EditRole = lazyPage(() => import("../pages/admin/RolesManage/EditRole"), { group: "admin" });
+const AddUser = lazyPage(() => import("../pages/admin/UserManage/AddUser"), { group: "admin" });
+const EditUser = lazyPage(() => import("../pages/admin/UserManage/EditUser"), { group: "admin" });
+const UserMonitoring = lazyPage(() => import("../pages/admin/UserMonitoring/UserMonitoring"), { group: "admin" });
 
 function AdminRoutes() {
   return (

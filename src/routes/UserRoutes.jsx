@@ -86,7 +86,7 @@ function UserRoutes() {
 
         <Route path="cmms-dashboard" element={<UserDashboard />} />
         <Route path="create-record" element={<ProcessPage />} />
-        <Route path="new-audit/:recordId" element={<Audit />} />
+        <Route path="calibration-planner-audit/:recordId" element={<Audit />} />
         <Route path="audit-calibration-management/:recordId" element={<CalibrationManagmentAudit />} />
 
         {/* Equipment Routes*/}

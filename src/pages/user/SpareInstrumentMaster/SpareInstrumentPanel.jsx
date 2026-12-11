@@ -772,7 +772,7 @@ const SpareInstrumentPanel = () => {
                 onActivitySuccess={handleActivitySuccess}
                 canPerformActivity={canPerformActivity}
                 permissionsLoading={permissionsLoading}
-                auditRoute={"/user/instrument-master-audit"}
+                auditRoute={"/user/spare-instrument-calibration-master-audit"}
                 onExit={handleCancel}
               />
             </div>

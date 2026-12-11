@@ -14,9 +14,6 @@ export const addSpareInstrumentMaster = (payload) =>
 export const updateSpareInstrumentMaster = (id, payload) =>
     api.put(`/user/update-master-spare-instrument/${id}`, payload);
 
-export const getSpareInstrumentAuditRecord = (id, params = {}) => {
-    return api.get(`/user/spare-instruments/audit-trail/${id}`, {params});
-};
 
 export const getAllPermissionsSpareInstrument = (recordId) => {
     return api.post(`/user/spare-instrument-record-permission/${recordId}`);

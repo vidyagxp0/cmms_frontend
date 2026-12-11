@@ -19,9 +19,6 @@ export const getPreventivePlannerSingleReport = (id) => {
     });
 };
 
-export const getPreventiveAuditListing = (id, params = {}) => {
-    return api.get(`/user/preventive-planner-audit-listing/${id}`, {params});
-};
 
 // export const deleteRole = (id) =>
 //     api.delete(`/admin/delete-role/${id}`);
@@ -46,9 +43,6 @@ export const getEquipmentMasterChecklist = (equipmentId, frequency) => {
   );
 };
 
-export const getPrevemtiveMaintenanceAuditListing = (id, params = {}) => {
-    return api.get(`/user/preventive-maintenance-audit-listing/${id}`, {params});
-};
 
 export const getPreventiveMaintenanceSingleReport = (id) => {
     return api.get(`/user/preventive-maintenance-singleReport/${id}`, {
@@ -77,10 +71,6 @@ export const getAddendumPreventivePlannerSingleReport = (id) => {
     });
 };
 
-export const getAddendumPreventiveAuditListing = (id, params = {}) => {
-    return api.get(`/user/preventive-addendum/audit-trail/${id}`, {params});
-};
-
 // All Addendum Preventive Child APIs
 
 export const getAddendumPreventiveChildDetail = (id) =>
@@ -101,9 +91,6 @@ export const getAddendumPreventivePlannerSingleReportChild = (id) => {
     });
 };
 
-export const getAddendumPreventiveAuditListingChild = (id, params = {}) => {
-    return api.get(`/user/addendum-peventive-management-audit/${id}`, {params});
-};
 
 // Checklist esign verification  Api
 
@@ -131,9 +118,6 @@ export const getUnPreventivePlannerSingleReport = (id) => {
     });
 };
 
-export const getUnPreventiveAuditListing = (id, params = {}) => {
-    return api.get(`/user/unplanned-preventive-planner-audit/${id}`, {params});
-};
 
 //Unplanned Preventive Child Apis
 export const getUnPreventiveMaintenceDetail = (id) =>
@@ -154,9 +138,6 @@ export const getUnEquipmentMasterChecklist = (equipmentId, frequency) => {
   );
 };
 
-export const getUnPrevemtiveMaintenanceAuditListing = (id, params = {}) => {
-    return api.get(`/user/unplanned-preventive-maintenance-audit/${id}`, {params});
-};
 
 export const getUnPreventiveMaintenanceSingleReport = (id) => {
     return api.get(`/user/unplanned-preventive-maintenance-report/${id}`, {

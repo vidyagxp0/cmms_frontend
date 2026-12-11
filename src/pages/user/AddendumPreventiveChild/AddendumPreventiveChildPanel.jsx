@@ -1106,7 +1106,7 @@ const AddendumPreventiveChildPanel = () => {
               onBeforeActivity={handleSaveBeforeActivity}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
-              auditRoute={"/user/addendum-preventive-planner-audit"}
+              auditRoute={"/user/addendum-preventive-management-audit"}
               onExit={handleCancel}
             />
           </div>

@@ -62,10 +62,6 @@ export const getCalibrationChildSingleReport = (id) => {
     });
 };
 
-export const getCalibrationManagementAudit = (id, params = {}) => {
-    return api.get(`/user/calibration-management-audit/${id}`, {params});
-};
-
 
 // Calibration Addendum Child  API
 
@@ -136,6 +132,3 @@ export const getUnPlannedCalibrationChildSingleReport = (id) => {
     });
 };
 
-export const getUnPlannedCalibrationManagementChildAudit = (id, params = {}) => {
-    return api.get(`/user/unplanned-calibration-management-audit/${id}`, {params});
-};

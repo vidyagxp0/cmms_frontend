@@ -823,6 +823,7 @@ const handleSaveAndExit = async () => {
               onBeforeActivity={handleSaveBeforeActivity}
               canPerformActivity={canPerformActivity}
               permissionsLoading={permissionsLoading}
+              auditRoute = {"/user/calibration-planner-audit"}
               // onExit={() => navigate("/user/engineering-dashboard")}
               onExit={handleCancel}
             />

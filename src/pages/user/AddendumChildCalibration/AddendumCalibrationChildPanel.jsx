@@ -806,7 +806,7 @@ const AddendumCalibrationChildPanel = () => {
             <ProcessActivities
               activities={activities}
               loading={activitiesLoading}
-              auditRoute={"/user/field-instrument-calibration-addendum-audit"}
+              auditRoute={"/user/addendum-calibration-management-audit"}
               recordId={recordId}
               userId={loginUserId}
               activityApi={executeAddendumActivityChild}

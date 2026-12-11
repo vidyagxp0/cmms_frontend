@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Activity, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { getMasterInstrumentAuditTrail } from "../../../services/usersApi/auditTrailApi";
 
-import { getInstrumentAuditTrail } from "../../../services/usersApi/equipmentApi";
 
 /* ───────────────────────── Constants ───────────────────────── */
 
@@ -130,7 +130,7 @@ const EquipmentAudit = () => {
     try {
       setIsLoading(true);
 
-      const response = await getInstrumentAuditTrail(id, {
+      const response = await getMasterInstrumentAuditTrail(id, {
         page,
         per_page: PER_PAGE,
         search: search.trim(),

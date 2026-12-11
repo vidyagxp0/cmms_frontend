@@ -1,100 +1,57 @@
 import React, { useEffect, useState } from "react";
-
 import { Activity, ArrowUpDown, Search, X } from "lucide-react";
-
 import { useParams, useNavigate } from "react-router-dom";
-
 import { getCalibrationAuditRecord } from "../../../services/usersApi/calibrationApi";
-
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
-
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
-
-import { getUnPreventiveAuditListing } from "../../../services/usersApi/preventive";
+import { getUnPlannedPreventiveAuditListing } from "../../../services/usersApi/auditTrailApi";
 
 const UnPreventivePlannerAudit = () => {
   const navigate = useNavigate();
-
   const { recordId } = useParams();
-
   const [audits, setAudits] = useState([]);
-
   const [record, setRecord] = useState(null);
-
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState("");
 
-  /* pagnations */
-
+  /* paginations */
   const [pagination, setPagination] = useState({
     current_page: 1,
-
     per_page: 10,
-
     total: 0,
-
     last_page: 1,
-
     from: 0,
-
     to: 0,
   });
 
   /* filters */
-
   const [search, setSearch] = useState("");
-
   const [fromDate, setFromDate] = useState("");
-
   const [toDate, setToDate] = useState("");
 
   useEffect(() => {
-    if (!recordId) {
-      return;
-    }
-
+    if (!recordId) return;
     fetchAudits(pagination.current_page, search, fromDate, toDate);
   }, [recordId, pagination.current_page, search, fromDate, toDate]);
 
   const fetchAudits = async (
     page = 1,
-
     searchValue = search,
-
     fromDateValue = fromDate,
-
     toDateValue = toDate,
   ) => {
     try {
       setLoading(true);
-
       setError("");
+      const params = { page, per_page: 10 };
+      if (searchValue.trim()) params.search = searchValue.trim();
+      if (fromDateValue) params.from_date = fromDateValue;
+      if (toDateValue) params.to_date = toDateValue;
 
-      const params = {
-        page: page,
-
-        per_page: 10,
-      };
-
-      if (searchValue.trim()) {
-        params.search = searchValue.trim();
-      }
-
-      if (fromDateValue) {
-        params.from_date = fromDateValue;
-      }
-
-      if (toDateValue) {
-        params.to_date = toDateValue;
-      }
-
-      const response = await getUnPreventiveAuditListing(recordId, params);
-
+      const response = await getUnPlannedPreventiveAuditListing(recordId, params);
       const apiData = response?.data?.data;
 
       /* record data */
-
       if (apiData?.record) {
         setRecord(apiData.record);
       } else {
@@ -102,7 +59,6 @@ const UnPreventivePlannerAudit = () => {
       }
 
       /* audits */
-
       if (Array.isArray(apiData?.audits)) {
         setAudits(apiData.audits);
       } else {
@@ -110,43 +66,29 @@ const UnPreventivePlannerAudit = () => {
       }
 
       /* paginations */
-
       if (apiData?.pagination) {
         setPagination({
           current_page: Number(apiData.pagination.current_page) || 1,
-
           per_page: Number(apiData.pagination.per_page) || 10,
-
           total: Number(apiData.pagination.total) || 0,
-
           last_page: Number(apiData.pagination.last_page) || 1,
-
           from: Number(apiData.pagination.from) || 0,
-
           to: Number(apiData.pagination.to) || 0,
         });
       } else {
         setPagination({
           current_page: page,
-
           per_page: 10,
-
           total: apiData?.audits?.length || 0,
-
           last_page: 1,
-
           from: apiData?.audits?.length ? 1 : 0,
-
           to: apiData?.audits?.length || 0,
         });
       }
     } catch (err) {
       console.error("USER AUDIT ERROR:", err);
-
       console.error("USER AUDIT ERROR RESPONSE:", err?.response?.data);
-
       setError("Failed to load audit history.");
-
       setAudits([]);
     } finally {
       setLoading(false);
@@ -154,26 +96,15 @@ const UnPreventivePlannerAudit = () => {
   };
 
   /* clear filters */
-
   const handleClearFilters = () => {
     setSearch("");
-
     setFromDate("");
-
     setToDate("");
-
-    setPagination((prev) => ({
-      ...prev,
-
-      current_page: 1,
-    }));
+    setPagination((prev) => ({ ...prev, current_page: 1 }));
   };
 
   const goToPage = (page) => {
-    if (loading) {
-      return;
-    }
-
+    if (loading) return;
     if (
       page < 1 ||
       page > pagination.last_page ||
@@ -181,18 +112,11 @@ const UnPreventivePlannerAudit = () => {
     ) {
       return;
     }
-
-    setPagination((prev) => ({
-      ...prev,
-
-      current_page: page,
-    }));
+    setPagination((prev) => ({ ...prev, current_page: page }));
   };
 
   const goToPreviousPage = () => {
-    if (pagination.current_page > 1) {
-      goToPage(pagination.current_page - 1);
-    }
+    if (pagination.current_page > 1) goToPage(pagination.current_page - 1);
   };
 
   const goToNextPage = () => {
@@ -203,7 +127,6 @@ const UnPreventivePlannerAudit = () => {
 
   const getPageNumbers = () => {
     const totalPages = pagination.last_page;
-
     const currentPage = pagination.current_page;
 
     if (totalPages <= 7) {
@@ -211,27 +134,13 @@ const UnPreventivePlannerAudit = () => {
     }
 
     const pages = [];
-
     pages.push(1);
-
-    if (currentPage > 4) {
-      pages.push("...");
-    }
-
+    if (currentPage > 4) pages.push("...");
     const start = Math.max(2, currentPage - 1);
-
     const end = Math.min(totalPages - 1, currentPage + 1);
-
-    for (let page = start; page <= end; page++) {
-      pages.push(page);
-    }
-
-    if (currentPage < totalPages - 3) {
-      pages.push("...");
-    }
-
+    for (let page = start; page <= end; page++) pages.push(page);
+    if (currentPage < totalPages - 3) pages.push("...");
     pages.push(totalPages);
-
     return pages;
   };
 
@@ -239,48 +148,23 @@ const UnPreventivePlannerAudit = () => {
     switch (action) {
       case "Created":
         return "border-[#BBE5C8] bg-[#EAFBF0] text-[#1F8A55]";
-
       case "Updated":
         return "border-[#F0DFA8] bg-[#FDF7E7] text-[#B4860B]";
-
       case "Deleted":
         return "border-[#F3C6C6] bg-[#FDEEEE] text-[#C23B3B]";
-
       case "Activity Performed":
         return "border-[#C7DBF2] bg-[#EEF4FC] text-[#2F6FB0]";
-
       case "Cancelled":
         return "border-[#F3C6C6] bg-[#FDEEEE] text-[#C23B3B]";
-
       default:
         return "border-[#DCE3EA] bg-[#F5F7FA] text-[#5A6472]";
     }
   };
 
   const MONTH_NAMES = {
-    Jan: "January",
-
-    Feb: "February",
-
-    Mar: "March",
-
-    Apr: "April",
-
-    May: "May",
-
-    Jun: "June",
-
-    Jul: "July",
-
-    Aug: "August",
-
-    Sep: "September",
-
-    Oct: "October",
-
-    Nov: "November",
-
-    Dec: "December",
+    Jan: "January", Feb: "February", Mar: "March", Apr: "April",
+    May: "May", Jun: "June", Jul: "July", Aug: "August",
+    Sep: "September", Oct: "October", Nov: "November", Dec: "December",
   };
 
   const formatWeeklyPreventiveAudit = (value) => {
@@ -339,6 +223,7 @@ const UnPreventivePlannerAudit = () => {
 
     return result.length ? result : null;
   };
+
   const renderAuditValue = (value) => {
     const weeklyData = formatWeeklyPreventiveAudit(value);
 
@@ -348,7 +233,8 @@ const UnPreventivePlannerAudit = () => {
           {weeklyData.map((item) => (
             <div
               key={item.id}
-              className="rounded-md border border-[#E3E8EF] bg-[#F9FAFC] p-2">
+              className="rounded-md border border-[#E3E8EF] bg-[#F9FAFC] p-2"
+            >
               <div className="mb-1 text-[11px] font-semibold text-[#2F6FB0]">
                 {item.month} — Week {item.weekNumber}
                 {item.date ? ` — ${item.date}` : ""}
@@ -383,47 +269,25 @@ const UnPreventivePlannerAudit = () => {
   };
 
   const formatValue = (value) => {
-    if (value === null || value === undefined || value === "") {
-      return "-";
-    }
-
-    if (typeof value === "boolean") {
-      return value ? "Yes" : "No";
-    }
-
-    if (typeof value === "object") {
-      return value;
-    }
-
+    if (value === null || value === undefined || value === "") return "-";
+    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (typeof value === "object") return value;
     return String(value);
   };
 
   /* parse attachment audit value */
-
   const parseAttachmentValue = (value) => {
-    if (!value) {
-      return [];
-    }
+    if (!value) return [];
 
     /* already parsed array */
-
-    if (Array.isArray(value)) {
-      return value;
-    }
+    if (Array.isArray(value)) return value;
 
     /* JSON string from backend */
-
     if (typeof value === "string") {
       try {
         const parsedValue = JSON.parse(value);
-
-        if (Array.isArray(parsedValue)) {
-          return parsedValue;
-        }
-
-        if (Array.isArray(parsedValue?.attachments)) {
-          return parsedValue.attachments;
-        }
+        if (Array.isArray(parsedValue)) return parsedValue;
+        if (Array.isArray(parsedValue?.attachments)) return parsedValue.attachments;
       } catch (error) {
         return [];
       }
@@ -434,44 +298,27 @@ const UnPreventivePlannerAudit = () => {
 
   const isAttachmentValue = (value) => {
     const attachments = parseAttachmentValue(value);
-
-    if (!Array.isArray(attachments) || attachments.length === 0) {
-      return false;
-    }
+    if (!Array.isArray(attachments) || attachments.length === 0) return false;
 
     return attachments.some(
       (item) =>
         item &&
         typeof item === "object" &&
-        (item.name ||
-          item.Name ||
-          item.path ||
-          item.Path ||
-          item.url ||
-          item.Url),
+        (item.name || item.Name || item.path || item.Path || item.url || item.Url),
     );
   };
 
   /* build attachment URL on frontend */
-
   const getAttachmentUrl = (attachment) => {
     const path = attachment?.path || attachment?.Path || "";
-
     const backendUrl = "https://cmms-api.mydemosoftware.com";
-
-    if (path) {
-      return `${backendUrl}/${path.replace(/^\/+/, "")}`;
-    }
-
+    if (path) return `${backendUrl}/${path.replace(/^\/+/, "")}`;
     return attachment?.url || attachment?.Url || "";
   };
 
   const renderAttachmentValue = (value) => {
     const attachments = parseAttachmentValue(value);
-
-    if (!Array.isArray(attachments) || attachments.length === 0) {
-      return "-";
-    }
+    if (!Array.isArray(attachments) || attachments.length === 0) return "-";
 
     return (
       <div className="flex flex-col gap-1.5">
@@ -492,11 +339,10 @@ const UnPreventivePlannerAudit = () => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => {
-                if (!attachmentUrl) {
-                  e.preventDefault();
-                }
+                if (!attachmentUrl) e.preventDefault();
               }}
-              className="block break-words text-[12px] font-medium text-[#2F6FB0] underline decoration-[#B8CCE0] underline-offset-2 hover:text-[#1D4F80] hover:decoration-[#2F6FB0]">
+              className="block break-words text-[12px] font-medium text-[#2F6FB0] underline decoration-[#B8CCE0] underline-offset-2 hover:text-[#1D4F80] hover:decoration-[#2F6FB0]"
+            >
               {attachmentName}
             </a>
           );
@@ -510,47 +356,13 @@ const UnPreventivePlannerAudit = () => {
   };
 
   const columns = [
-    {
-      label: "Action",
-
-      width: "w-[150px]",
-    },
-
-    {
-      label: "Module / Field",
-
-      width: "w-[190px]",
-    },
-
-    {
-      label: "Old Value",
-
-      width: "w-[270px]",
-    },
-
-    {
-      label: "New Value",
-
-      width: "w-[270px]",
-    },
-
-    {
-      label: "Comment / Reason",
-
-      width: "w-[230px]",
-    },
-
-    {
-      label: "Responsible Person",
-
-      width: "w-[170px]",
-    },
-
-    {
-      label: "Date & Time",
-
-      width: "w-[170px]",
-    },
+    { label: "Action", width: "w-[150px]" },
+    { label: "Module / Field", width: "w-[190px]" },
+    { label: "Old Value", width: "w-[270px]" },
+    { label: "New Value", width: "w-[270px]" },
+    { label: "Comment / Reason", width: "w-[230px]" },
+    { label: "Responsible Person", width: "w-[170px]" },
+    { label: "Date & Time", width: "w-[170px]" },
   ];
 
   const recordInfo = record || {};
@@ -563,23 +375,22 @@ const UnPreventivePlannerAudit = () => {
             <span className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#D8E1EA] bg-[#F0F5FA]">
               <Activity size={18} strokeWidth={2} className="text-[#2F6FB0]" />
             </span>
-
             <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-[#1D2939]">
-              Preventive Planner Audit History
+              Unplanned Preventive Planner Audit History
             </h2>
           </div>
-
           <p className="pl-[46px] text-[12.5px] text-[#66707C]">
             View and track all changes made to this record.
           </p>
         </div>
 
         {/* Exit Button */}
-
         <button
-          onClick={() => navigate(-1)}
+          // onClick={() => navigate(-1)}
+          onClick={() => navigate(`/user/unplanned-preventive-planner-panel/${recordId}`)}
           type="button"
-          className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-4 text-[12px] font-semibold text-[#475467] shadow-sm transition-all duration-200 hover:border-[#2F6FB0] hover:bg-[#F5F9FD] hover:text-[#2F6FB0] active:scale-95">
+          className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-4 text-[12px] font-semibold text-[#475467] shadow-sm transition-all duration-200 hover:border-[#2F6FB0] hover:bg-[#F5F9FD] hover:text-[#2F6FB0] active:scale-95"
+        >
           Exit
         </button>
       </div>
@@ -601,7 +412,6 @@ const UnPreventivePlannerAudit = () => {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8A94A3]">
                     Process
                   </p>
-
                   <p className="mt-1 text-[12px] font-semibold text-[#1D2939]">
                     {recordInfo.process || "-"}
                   </p>
@@ -611,7 +421,6 @@ const UnPreventivePlannerAudit = () => {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8A94A3]">
                     Department
                   </p>
-
                   <p className="mt-1 text-[12px] font-semibold text-[#1D2939]">
                     {recordInfo.department || "-"}
                   </p>
@@ -621,7 +430,6 @@ const UnPreventivePlannerAudit = () => {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8A94A3]">
                     Initiator
                   </p>
-
                   <p className="mt-1 text-[12px] font-semibold text-[#1D2939]">
                     {recordInfo.initiator || "-"}
                   </p>
@@ -631,7 +439,6 @@ const UnPreventivePlannerAudit = () => {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8A94A3]">
                     Initiation Date
                   </p>
-
                   <p className="mt-1 text-[12px] font-semibold text-[#1D2939]">
                     {recordInfo.initiation_date || "-"}
                   </p>
@@ -642,29 +449,21 @@ const UnPreventivePlannerAudit = () => {
             <div className="mb-5 rounded-2xl border border-[#E3E8EF] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
                 {/* SEARCH */}
-
                 <div className="lg:col-span-2">
                   <label className="mb-1.5 block text-[11px] font-semibold text-[#475467]">
                     Search
                   </label>
-
                   <div className="relative">
                     <Search
                       size={15}
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-[#98A2B3]"
                     />
-
                     <input
                       type="text"
                       value={search}
                       onChange={(e) => {
                         setSearch(e.target.value);
-
-                        setPagination((prev) => ({
-                          ...prev,
-
-                          current_page: 1,
-                        }));
+                        setPagination((prev) => ({ ...prev, current_page: 1 }));
                       }}
                       placeholder="Search module, field or username..."
                       className="h-10 w-full rounded-lg border border-[#D0D5DD] bg-white pl-9 pr-3 text-[12px] text-[#344054] outline-none transition focus:border-[#2F6FB0] focus:ring-1 focus:ring-[#2F6FB0]"
@@ -673,46 +472,32 @@ const UnPreventivePlannerAudit = () => {
                 </div>
 
                 {/* from date */}
-
                 <div>
                   <label className="mb-1.5 block text-[11px] font-semibold text-[#475467]">
                     From Date
                   </label>
-
                   <input
                     type="date"
                     value={fromDate}
                     onChange={(e) => {
                       setFromDate(e.target.value);
-
-                      setPagination((prev) => ({
-                        ...prev,
-
-                        current_page: 1,
-                      }));
+                      setPagination((prev) => ({ ...prev, current_page: 1 }));
                     }}
                     className="h-10 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 text-[12px] text-[#344054] outline-none transition focus:border-[#2F6FB0] focus:ring-1 focus:ring-[#2F6FB0]"
                   />
                 </div>
 
                 {/* to date */}
-
                 <div>
                   <label className="mb-1.5 block text-[11px] font-semibold text-[#475467]">
                     To Date
                   </label>
-
                   <input
                     type="date"
                     value={toDate}
                     onChange={(e) => {
                       setToDate(e.target.value);
-
-                      setPagination((prev) => ({
-                        ...prev,
-
-                        current_page: 1,
-                      }));
+                      setPagination((prev) => ({ ...prev, current_page: 1 }));
                     }}
                     className="h-10 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 text-[12px] text-[#344054] outline-none transition focus:border-[#2F6FB0] focus:ring-1 focus:ring-[#2F6FB0]"
                   />
@@ -720,12 +505,12 @@ const UnPreventivePlannerAudit = () => {
               </div>
 
               {/* FILTER BUTTONS */}
-
               <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-4 text-[11.5px] font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-4 text-[11.5px] font-semibold text-[#475467] transition hover:bg-[#F9FAFB]"
+                >
                   <X size={14} />
                   Clear
                 </button>
@@ -733,22 +518,18 @@ const UnPreventivePlannerAudit = () => {
             </div>
 
             <div className="w-full overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-              <CustomScrollContainer
-                maxHeight="640px"
-                direction="both"
-                className="w-full">
+              <CustomScrollContainer maxHeight="640px" direction="both" className="w-full">
                 <table className="w-full min-w-[1300px] border-collapse">
                   {/* HEADER */}
-
                   <thead className="sticky top-0 z-10">
                     <tr className="border-b border-[#D7E3EE] bg-[#EAF1F8]">
                       {columns.map((col) => (
                         <th
                           key={col.label}
-                          className={`${col.width} px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-[0.04em] text-[#1B3A5C]`}>
+                          className={`${col.width} px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-[0.04em] text-[#1B3A5C]`}
+                        >
                           <span className="inline-flex items-center gap-1.5">
                             {col.label}
-
                             <ArrowUpDown
                               size={11}
                               strokeWidth={2.25}
@@ -773,12 +554,14 @@ const UnPreventivePlannerAudit = () => {
                       audits.map((audit, index) => (
                         <tr
                           key={`${audit.id}-${audit.module}-${index}`}
-                          className="group border-l-4 border-l-transparent bg-white transition-colors hover:border-l-[#2F6FB0] hover:bg-[#EDF4FC]">
+                          className="group border-l-4 border-l-transparent bg-white transition-colors hover:border-l-[#2F6FB0] hover:bg-[#EDF4FC]"
+                        >
                           <td className="px-4 py-3.5 align-top">
                             <span
                               className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-semibold ${getActionStyle(
                                 audit.action,
-                              )}`}>
+                              )}`}
+                            >
                               {audit.action || "-"}
                             </span>
                           </td>
@@ -795,7 +578,8 @@ const UnPreventivePlannerAudit = () => {
                                 isMultiline(audit.old_value)
                                   ? "rounded-md bg-[#F9FAFC] px-2 py-1.5 font-mono text-[10.5px] leading-4"
                                   : "text-[12px] leading-5"
-                              }`}>
+                              }`}
+                            >
                               {isAttachmentValue(audit.old_value)
                                 ? renderAttachmentValue(audit.old_value)
                                 : renderAuditValue(audit.old_value)}
@@ -808,7 +592,8 @@ const UnPreventivePlannerAudit = () => {
                                 isMultiline(audit.new_value)
                                   ? "rounded-md bg-[#F9FAFC] px-2 py-1.5 font-mono text-[10.5px] leading-4"
                                   : "text-[12px] font-medium leading-5"
-                              }`}>
+                              }`}
+                            >
                               {isAttachmentValue(audit.new_value)
                                 ? renderAttachmentValue(audit.new_value)
                                 : renderAuditValue(audit.new_value)}
@@ -816,7 +601,6 @@ const UnPreventivePlannerAudit = () => {
                           </td>
 
                           {/* COMMENT / REASON */}
-
                           <td className="px-4 py-3.5 align-top">
                             <div className="max-w-[230px] whitespace-pre-wrap break-words text-[12px] leading-5 text-[#66707C]">
                               {formatValue(audit.comment)}
@@ -830,7 +614,6 @@ const UnPreventivePlannerAudit = () => {
                           </td>
 
                           {/* DATE */}
-
                           <td className="px-4 py-3.5 align-top">
                             <div className="whitespace-nowrap text-[11.5px] text-[#66707C]">
                               {audit.created_at || "-"}
@@ -866,7 +649,8 @@ const UnPreventivePlannerAudit = () => {
                       type="button"
                       disabled={pagination.current_page === 1 || loading}
                       onClick={goToPreviousPage}
-                      className="h-8 rounded-md border border-[#D0D5DD] bg-white px-3 text-[11px] font-medium text-[#475467] transition hover:bg-[#F2F4F7] disabled:cursor-not-allowed disabled:opacity-40">
+                      className="h-8 rounded-md border border-[#D0D5DD] bg-white px-3 text-[11px] font-medium text-[#475467] transition hover:bg-[#F2F4F7] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
                       Previous
                     </button>
 
@@ -875,7 +659,8 @@ const UnPreventivePlannerAudit = () => {
                         return (
                           <span
                             key={`dots-${index}`}
-                            className="flex h-8 w-8 items-center justify-center text-[11px] text-[#667085]">
+                            className="flex h-8 w-8 items-center justify-center text-[11px] text-[#667085]"
+                          >
                             ...
                           </span>
                         );
@@ -891,7 +676,8 @@ const UnPreventivePlannerAudit = () => {
                             pagination.current_page === page
                               ? "border-[#2F6FB0] bg-[#2F6FB0] text-white"
                               : "border-[#D0D5DD] bg-white text-[#475467] hover:bg-[#F2F4F7]"
-                          }`}>
+                          }`}
+                        >
                           {page}
                         </button>
                       );
@@ -900,11 +686,11 @@ const UnPreventivePlannerAudit = () => {
                     <button
                       type="button"
                       disabled={
-                        pagination.current_page === pagination.last_page ||
-                        loading
+                        pagination.current_page === pagination.last_page || loading
                       }
                       onClick={goToNextPage}
-                      className="h-8 rounded-md border border-[#D0D5DD] bg-white px-3 text-[11px] font-medium text-[#475467] transition hover:bg-[#F2F4F7] disabled:cursor-not-allowed disabled:opacity-40">
+                      className="h-8 rounded-md border border-[#D0D5DD] bg-white px-3 text-[11px] font-medium text-[#475467] transition hover:bg-[#F2F4F7] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
                       Next
                     </button>
                   </div>

@@ -1,8 +1,8 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { lazyPage } from "./lazyPage";
-import AdminLayout from "../components/layout/AdminLayout/AdminLayout";
-import AdminInfo from "../pages/admin/AdminInfo/AdminInfo";
-import AdminSettings from "../pages/admin/AdminSettings/AdminSettings";
+const AdminLayout = lazyPage(() => import ("../components/layout/AdminLayout/AdminLayout"));
+const AdminInfo = lazyPage(() => import("../pages/admin/AdminInfo/AdminInfo"));
+const AdminSettings = lazyPage(() => import("../pages/admin/AdminSettings/AdminSettings"));
 const AdminDashboard = lazyPage(() => import("../pages/admin/AdminDashboard/Dashboard"));
 const UserManagementList = lazyPage(() => import("../pages/admin/UserManage/UserManagementList"));
 const RolesManagementList = lazyPage(() => import("../pages/admin/RolesManage/RolesManagementList"));
@@ -13,6 +13,7 @@ const EditRole = lazyPage(() => import("../pages/admin/RolesManage/EditRole"));
 const AddUser = lazyPage(() => import("../pages/admin/UserManage/AddUser"));
 const EditUser = lazyPage(() => import("../pages/admin/UserManage/EditUser"));
 const UserMonitoring = lazyPage(() => import("../pages/admin/UserMonitoring/UserMonitoring"));
+
 
 function AdminRoutes() {
   return (

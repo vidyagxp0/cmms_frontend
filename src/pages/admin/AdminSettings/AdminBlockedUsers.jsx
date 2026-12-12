@@ -37,18 +37,27 @@ const AdminBlockedUsers = () => {
 
     const [searchTerm, setSearchTerm] = useState("");
 
-    // Remove a user from the blocked users list
-    const handleUnblock = (userId) => {
-        const confirmUnblock = window.confirm(
-            "Are you sure you want to unblock this user?"
-        );
+    // Store the selected user for unblock confirmation
+const [selectedUserId, setSelectedUserId] = useState(null);
 
-        if (confirmUnblock) {
-            setBlockedUsers((prevUsers) =>
-                prevUsers.filter((user) => user.id !== userId)
-            );
-        }
-    };
+    // Open confirmation modal for selected user
+const handleUnblock = (userId) => {
+    setSelectedUserId(userId);
+};
+
+// Confirm unblock action
+const confirmUnblock = () => {
+    setBlockedUsers((prevUsers) =>
+        prevUsers.filter((user) => user.id !== selectedUserId)
+    );
+
+    setSelectedUserId(null);
+};
+
+// Cancel unblock action
+const cancelUnblock = () => {
+    setSelectedUserId(null);
+};
 
     // Filter users based on search input
     const filteredUsers = blockedUsers.filter((user) =>
@@ -59,6 +68,57 @@ const AdminBlockedUsers = () => {
 
     return (
         <div className="w-full space-y-6">
+
+            {/* Unblock Confirmation Modal */}
+{selectedUserId !== null && (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 px-4">
+
+        <div className="w-full max-w-md rounded-2xl border border-[#DCE5F2] bg-white p-6 shadow-2xl">
+
+            {/* Modal Heading */}
+            <div className="mb-5 flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF2FF] text-[#3976D2]">
+                    <Unlock size={24} />
+                </div>
+
+                <div>
+                    <h3 className="text-lg font-bold text-[#1E293B]">
+                        Confirm Unblock
+                    </h3>
+                    <p className="mt-1 text-xs text-[#64748B]">
+                        User Account Action
+                    </p>
+                </div>
+            </div>
+
+            {/* Confirmation Message */}
+            <p className="text-sm leading-6 text-[#475569]">
+                Are you sure you want to unblock this user?
+            </p>
+
+            {/* Action Buttons */}
+            <div className="mt-7 flex justify-end gap-3">
+
+                <button
+                    type="button"
+                    onClick={cancelUnblock}
+                    className="rounded-lg border border-[#CBD5E1] bg-white px-5 py-2.5 text-sm font-semibold text-[#475569] transition hover:bg-[#F1F5F9]"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    onClick={confirmUnblock}
+                    className="rounded-lg bg-[#3976D2] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#285EAE]"
+                >
+                    OK
+                </button>
+
+            </div>
+        </div>
+    </div>
+)}
 
             {/* Page Heading */}
             <div>

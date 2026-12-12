@@ -1037,7 +1037,14 @@ const AddendumPreventivePlannerPanel = () => {
               viewChildLabel="Child"
             />
           </div>
-          <Form.Item name="comments" label="Comments" className="!mb-4 md:col-span-2">
+          <Form.Item name="comments" 
+          label={
+                <span className="inline-flex items-center mt-5">
+                 Comments
+                  <RequiredAsterisk message="Comments are required to proceed. Please enter your Comments." />
+                </span>
+              } 
+          className="!mb-4 md:col-span-2">
             <FormTextArea
               rows={5}
               placeholder="Enter comments..."

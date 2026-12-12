@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, User, LockKeyhole, ArrowRight, ShieldCheck } from "lucide-react";
 
-import { login } from "../../../services/authApi";
+import { getProfile, login } from "../../../services/authApi";
+import { LANDING_ROUTE, preloadWorkspace } from "../../../routes/workspaces";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -30,18 +31,70 @@ function useGoogleFonts() {
   }, []);
 }
 
+/* =========================================================
+   WORKSPACE PRELOAD
+   The workspace code (layout + landing dashboard) is downloaded while the
+   user types, and again on submit, so the dashboard can appear as soon as
+   authentication succeeds. Only code is fetched; nothing protected renders
+   before the route guards run. The last workspace type is remembered (not
+   sensitive) to pick which code to preload.
+========================================================= */
+
+const LAST_WORKSPACE_KEY = "cmms_last_workspace";
+const NAVIGATION_WAIT_CAP_MS = 8000;
+
+const rememberedWorkspace = () => {
+  try {
+    return localStorage.getItem(LAST_WORKSPACE_KEY) === "Admin" ? "Admin" : "User";
+  } catch {
+    return "User";
+  }
+};
+
+const canPreloadInBackground = () => {
+  const conn = typeof navigator !== "undefined" ? navigator.connection : undefined;
+  if (!conn) return true;
+  return !conn.saveData && conn.effectiveType !== "2g" && conn.effectiveType !== "slow-2g";
+};
+
 const Login = () => {
   const [loginErrors, setLoginErrors] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [focusField, setFocusField] = useState(null);
   const [loading, setLoading] = useState(false);
+  // "auth": waiting for the login API; "workspace": authenticated, opening the dashboard.
+  const [phase, setPhase] = useState("auth");
+  const submittingRef = useRef(false);
+  const loginSucceededRef = useRef(false);
 
   const setUser = useAuthStore((state) => state.setUser);
 
   useGoogleFonts();
 
   const navigate = useNavigate();
+
+  // Preload the likely workspace while the user is typing.
+  useEffect(() => {
+    if (!canPreloadInBackground()) return undefined;
+    const run = () => preloadWorkspace(rememberedWorkspace(), { landing: true });
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(run, { timeout: 3000 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const timer = setTimeout(run, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // The success toast is shown when the workspace has actually replaced the
+  // login screen (this component unmounting after a successful login), so it
+  // never appears over a login page that is still visible.
+  useEffect(
+    () => () => {
+      if (loginSucceededRef.current) toast.success("Login successful");
+    },
+    []
+  );
 
   /* =========================================================
      LOGIN FUNCTIONALITY
@@ -51,6 +104,10 @@ const Login = () => {
   const handleLogin = async (event) => {
     event.preventDefault();
 
+    // Ignore repeated submits (double click / Enter) while one is running.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+
     const formData = new FormData(event.currentTarget);
 
     const payload = {
@@ -59,7 +116,12 @@ const Login = () => {
     };
 
     setLoginErrors(false);
+    setPhase("auth");
     setLoading(true);
+
+    // Start (or continue) downloading the likely workspace in parallel with
+    // the login request.
+    preloadWorkspace(rememberedWorkspace(), { landing: true });
 
     try {
       const response = await login(payload);
@@ -68,6 +130,7 @@ const Login = () => {
       if (response.status !== 200 || !response.data?.data?.token) {
         setLoginErrors(true);
         setLoading(false);
+        submittingRef.current = false;
         return;
       }
 
@@ -101,16 +164,43 @@ const Login = () => {
         } catch (_) {
           /* ignore */
         }
-      toast.success("Login successful");
 
-      navigate(isAdmin ? "/admin/dashboard" : "/user/engineering-dashboard", {
-        replace: true,
-      });
+      const workspace = isAdmin ? "Admin" : "User";
+      try {
+        localStorage.setItem(LAST_WORKSPACE_KEY, workspace);
+      } catch {
+        /* ignore */
+      }
+
+      // Authenticated: keep the button busy ("Opening workspace…") until the
+      // workspace code is ready, then switch screens in one step. Capped so a
+      // slow network never holds the user here; the route then finishes
+      // loading with its normal loading state.
+      setPhase("workspace");
+      await Promise.race([
+        preloadWorkspace(workspace, { landing: true }),
+        new Promise((resolve) => setTimeout(resolve, NAVIGATION_WAIT_CAP_MS)),
+      ]);
+
+      // Warm the shared profile cache with the same request the first record
+      // page would make, after the dashboard has had time to load, so opening
+      // a record does not wait for it. (The login payload is not used to fill
+      // this cache: pages such as My Profile read fields it may not contain.)
+      setTimeout(() => {
+        // Only for the session that just logged in (skip after a quick logout).
+        if (sessionStorage.getItem(isAdmin ? "admin_token" : "user_token") === token) {
+          getProfile().catch(() => {});
+        }
+      }, 3000);
+
+      loginSucceededRef.current = true;
+      navigate(LANDING_ROUTE[workspace], { replace: true });
+      // Leave `loading` on: this screen is about to be replaced.
     } catch (error) {
       setLoginErrors(true);
       toast.error(error.response?.data?.message || "Invalid username or password");
-    } finally {
       setLoading(false);
+      submittingRef.current = false;
     }
   };
 
@@ -432,7 +522,7 @@ const Login = () => {
                   {loading ? (
                     <div className="relative flex items-center gap-3">
                       <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/25 border-t-white" />
-                      <span>Log in...</span>
+                      <span>{phase === "workspace" ? "Opening workspace..." : "Log in..."}</span>
                     </div>
                   ) : (
                     <div className="relative flex items-center gap-2">

@@ -1,5 +1,8 @@
 import { Component } from "react";
 import { AlertTriangle, RotateCcw, Home } from "lucide-react";
+import { resetFailedPages } from "../../../routes/lazyPage";
+import { reloadToLatest } from "../../../app/update/appVersion";
+import { isSafeToReload } from "../../../app/update/activityGuard";
 
 /**
  * Catches render / lifecycle errors so a single broken component never
@@ -20,8 +23,27 @@ const isChunkLoadError = (error) => {
     const msg = String(error?.message || "");
     return (
         error?.name === "ChunkLoadError" ||
-        /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk .* failed/i.test(msg)
+        /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk .* failed|error loading dynamically imported module/i.test(msg)
     );
+};
+
+// ChunkLoadError.kind from routes/lazyPage.js: "update" | "offline" | "network".
+// A raw import error without a kind is treated as a possible update.
+const chunkKind = (error) => error?.kind || "update";
+
+const CHUNK_TEXT = {
+    update: {
+        title: "A new version is available",
+        message: "This screen belongs to a newer version of CMMS that was just deployed. Reload to continue. Unsaved changes on other screens are not affected until you reload.",
+    },
+    offline: {
+        title: "You are offline",
+        message: "This screen could not be downloaded because there is no network connection. Reconnect, then try again.",
+    },
+    network: {
+        title: "This screen could not be loaded",
+        message: "A temporary network problem interrupted the download. Try again in a moment.",
+    },
 };
 
 class ErrorBoundary extends Component {
@@ -46,11 +68,15 @@ class ErrorBoundary extends Component {
     }
 
     handleRetry = () => {
+        // React.lazy caches a failed download; give failed pages a fresh one.
+        resetFailedPages();
         this.setState({ error: null });
     };
 
-    handleReload = () => {
-        window.location.reload();
+    handleReload = async () => {
+        // Refreshes the cached HTML first and refuses while a save is running.
+        const started = await reloadToLatest();
+        if (!started && isSafeToReload()) window.location.reload();
     };
 
     handleHome = () => {
@@ -66,11 +92,13 @@ class ErrorBoundary extends Component {
 
         const { variant = "page" } = this.props;
         const chunkError = isChunkLoadError(error);
+        const kind = chunkError ? chunkKind(error) : null;
+        const canRetry = !chunkError || kind !== "update";
         const isApp = variant === "app";
 
-        const title = chunkError ? "A new version is available" : "Something went wrong";
+        const title = chunkError ? CHUNK_TEXT[kind].title : "Something went wrong";
         const message = chunkError
-            ? "This screen could not be loaded, usually because the application was just updated. Reload to get the latest version."
+            ? CHUNK_TEXT[kind].message
             : isApp
                 ? "The application hit an unexpected error. Your saved data is safe. Please reload the page."
                 : "This section hit an unexpected error. Your saved data is safe. You can try again, or use the navigation to open another page.";
@@ -95,7 +123,7 @@ class ErrorBoundary extends Component {
                     )}
 
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                        {!isApp && !chunkError && (
+                        {(!isApp || chunkError) && canRetry && (
                             <button
                                 type="button"
                                 onClick={this.handleRetry}

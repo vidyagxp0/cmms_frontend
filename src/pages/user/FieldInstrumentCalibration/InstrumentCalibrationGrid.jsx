@@ -7,7 +7,6 @@ import CustomScrollContainer from "../../../components/common/CustomScrollbar/Cu
 import { updateCalibration } from "../../../services/usersApi/calibrationApi";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
-import { required } from "zod/mini";
 
 const { TextArea } = Input;
 

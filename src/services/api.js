@@ -2,6 +2,8 @@ import axios from "axios";
 import { appConfig } from "../config/appConfig";
 import { useAuthStore } from "../store/authStore";
 import { invalidateRequest } from "./requestCache";
+import { writeStarted, writeFinished } from "../app/update/activityGuard";
+import { networkStarted, networkFinished } from "../app/prefetch/networkActivity";
 
 const api = axios.create({
     baseURL: appConfig.apiUrl,
@@ -19,8 +21,30 @@ const getActiveToken = () => {
     return null;
 };
 
+const isWrite = (config) => (config?.method || "get").toLowerCase() !== "get";
+
+// Activity tracking, counted once per logical request (a retry included):
+//  - every request delays background page prefetching until the current
+//    screen has finished loading;
+//  - every write (save, workflow move, e-sign, upload) blocks app-update
+//    reloads until it has finished.
+const trackStart = (config) => {
+    if (config.__tracked) return;
+    config.__tracked = true;
+    networkStarted();
+    if (isWrite(config)) writeStarted();
+};
+
+const trackEnd = (config) => {
+    if (!config?.__tracked || config.__trackEnded) return;
+    config.__trackEnded = true;
+    networkFinished();
+    if (isWrite(config)) writeFinished();
+};
+
 api.interceptors.request.use(
     (config) => {
+        trackStart(config);
         const token = getActiveToken();
 
         // Remember which session sent this request (see 401 handling below).
@@ -56,10 +80,14 @@ const isTransientGetFailure = (error) => {
 
 api.interceptors.response.use(
     (response) => {
+        trackEnd(response.config);
         // Any successful write may have changed master data, so drop the
         // short-lived master-list cache used by the planner grids.
-        const method = (response.config?.method || "get").toLowerCase();
-        if (method !== "get") invalidateRequest("master-data:");
+        // `skipCacheInvalidation` marks confirmed read-only endpoints that
+        // happen to use POST (e.g. a record-permission lookup).
+        if (isWrite(response.config) && !response.config?.skipCacheInvalidation) {
+            invalidateRequest("master-data:");
+        }
         return response;
     },
     async (error) => {
@@ -68,6 +96,8 @@ api.interceptors.response.use(
             await new Promise((resolve) => setTimeout(resolve, 600));
             return api.request(error.config);
         }
+
+        trackEnd(error.config);
 
         // A 401 for a request sent by a session that has already ended (e.g.
         // user A's slow request returning after user B logged in) must not

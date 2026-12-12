@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
+import React, { useCallback, useMemo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Plus, Trash2, Table2, Loader2 } from "lucide-react";
 import {toast} from "sonner"
 import { Input, InputNumber, Select, DatePicker, Switch } from "antd";
@@ -157,6 +157,235 @@ const GridSymbolicInput = ({ value, onCommit, ...rest }) => {
         />
     );
 };
+// ---- Visibility and disabled checks ----
+const isColumnVisible = (column, row, rowIndex) => {
+    if (typeof column.visible === "function") {
+        return column.visible({ row, rowIndex });
+    }
+    if (column.visible === false) return false;
+    return true;
+};
+const isColumnDisabled = (column, row, rowIndex, ctx) => {
+    if (ctx.isReadOnly || ctx.isDeleting) return true;
+    if (typeof column.disabled === "function") {
+        return column.disabled({ row, rowIndex });
+    }
+    return Boolean(column.disabled);
+};
+// ---- Render field ----
+const renderField = (column, row, rowIndex, ctx) => {
+    const { isCalibrationGrid, columnToggles, activeUnits } = ctx;
+    const getActiveUnit = (fieldKey) => activeUnits[fieldKey] ?? "";
+    const fieldValue = isCalibrationGrid && ["errorIn", "errorIn1", "errorIn2"].includes(column.key)
+        ? computeCalibrationErrors(row, columnToggles)[column.key]
+        : row[column.key];
+    const disabled = isColumnDisabled(column, row, rowIndex, ctx);
+    const toggleOn = column.toggleable && columnToggles[column.key];
+    // ---- Toggle ON: render two inputs (each can be symbolic) ----
+    if (toggleOn && column.splitFields) {
+        return (
+            <div className="flex gap-2">
+                {column.splitFields.map((field) => {
+                    const val = row[field.key] ?? "";
+                    const useSymbolic = field.symbolic ?? column.symbolic;
+                    if (useSymbolic && (!column.headerSymbolic || getActiveUnit(field.key))) {
+                        return (
+                            <GridSymbolicInput
+                                key={field.key}
+                                value={val}
+                                fixedUnit={column.headerSymbolic ? getActiveUnit(field.key) : ""}
+                                disabled={disabled}
+                                placeholder={field.placeholder || `Enter ${field.key}`}
+                                defaultDiscipline={
+                                    field.defaultDiscipline ||
+                                    column.defaultDiscipline ||
+                                    ""
+                                }
+                                onCommit={(next) =>
+                                    ctx.onSplitChange(rowIndex, field.key, next)
+                                }
+                            />
+                        );
+                    }
+                    return (
+                        <Input
+                            key={field.key}
+                            value={val}
+                            disabled={disabled}
+                            readOnly={column.readOnly}
+                            placeholder={field.placeholder || `Enter ${field.key}`}
+                            onChange={(e) =>
+                                ctx.onSplitChange(rowIndex, field.key, e.target.value)
+                            }
+                            className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
+                        />
+                    );
+                })}
+            </div>
+        );
+    }
+    // ---- Normal rendering (single field) ----
+    const handleChange = (newValue) => {
+        ctx.onCellChange(rowIndex, column.key, newValue);
+    };
+    if (column.render) {
+        return column.render({
+            value: fieldValue,
+            row,
+            rowIndex,
+            disabled,
+            onChange: handleChange,
+        });
+    }
+    if (column.symbolic && (!column.headerSymbolic || getActiveUnit(column.key))) {
+        return (
+            <GridSymbolicInput
+                value={fieldValue ?? ""}
+                fixedUnit={column.headerSymbolic ? getActiveUnit(column.key) : ""}
+                disabled={disabled}
+                placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
+                defaultDiscipline={column.defaultDiscipline || ""}
+                onCommit={handleChange}
+            />
+        );
+    }
+    if (column.type === "text" || !column.type) {
+        return (
+            <Input
+                value={fieldValue}
+                disabled={disabled}
+                readOnly={column.readOnly}
+                placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
+                onChange={(event) => handleChange(event.target.value)}
+                className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
+            />
+        );
+    }
+    if (column.type === "textarea") {
+        return (
+            <TextArea
+                value={fieldValue}
+                disabled={disabled}
+                readOnly={column.readOnly}
+                placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
+                autoSize={{ minRows: 1, maxRows: 3 }}
+                onChange={(event) => handleChange(event.target.value)}
+                className="!min-h-[40px] !w-full !resize-none !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !py-2 !text-[12px] !font-medium !leading-5 !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!bg-[#F3F6F4]"
+            />
+        );
+    }
+    if (column.type === "number") {
+        return (
+            <InputNumber
+                value={fieldValue}
+                disabled={disabled}
+                min={column.min}
+                max={column.max}
+                step={column.step}
+                placeholder={column.placeholder}
+                onChange={handleChange}
+                className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !text-[12px] !font-medium !text-[#263B35] !shadow-none hover:!border-[#A8B9B2] focus:!border-[#4E7585]"
+            />
+        );
+    }
+    if (column.type === "select") {
+        return (
+            <Select
+                value={fieldValue || undefined}
+                disabled={disabled}
+                placeholder={column.placeholder || `Select ${column.title.toLowerCase()}`}
+                options={column.options || []}
+                onChange={handleChange}
+                className="!w-full [&_.ant-select-selector]:!h-10 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-[#D1DBD7] [&_.ant-select-selector]:!bg-white [&_.ant-select-selector]:!px-3 [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-item]:!flex [&_.ant-select-selection-item]:!items-center [&_.ant-select-selection-item]:!text-[12px] [&_.ant-select-selection-item]:!font-medium [&_.ant-select-selection-item]:!text-[#263B35] [&_.ant-select-selection-placeholder]:!flex [&_.ant-select-selection-placeholder]:!items-center [&_.ant-select-selection-placeholder]:!text-[#9AA6A1] hover:[&_.ant-select-selector]:!border-[#A8B9B2] [&.ant-select-focused_.ant-select-selector]:!border-[#4E7585]"
+            />
+        );
+    }
+    if (column.type === "date") {
+        const dateValue = fieldValue ? dayjs(fieldValue) : null;
+        return (
+            <DatePicker
+                value={dateValue?.isValid() ? dateValue : null}
+                disabled={disabled}
+                format={column.format || "DD/MM/YYYY"}
+                placeholder={column.placeholder || "Select date"}
+                onChange={handleChange}
+                className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !text-[12px] !font-medium !text-[#263B35] !shadow-none hover:!border-[#A8B9B2] focus:!border-[#4E7585]"
+            />
+        );
+    }
+    return null;
+};
+
+// PERF: one memoised component per row. Editing a cell creates a new object
+// only for that row (other rows keep their identity), and every other prop is
+// stable or value-stable, so only the edited row re-renders.
+const GridRow = React.memo(function GridRow({ row, rowIndex, columns, ctx, canDelete, deletingThisRow }) {
+    const { isDeleting, showDelete } = ctx;
+    return (
+        <tr
+            className="group bg-white transition-colors duration-150 hover:bg-[#FAFCFB]"
+        >
+            <td className="sticky left-0 z-[1] border-b border-r border-[#E0E7E4] bg-white px-3 py-3 text-center align-top group-hover:bg-[#FAFCFB]">
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#EDF2F0] px-1.5 text-[10px] font-bold text-[#60716A]">
+                    {String(rowIndex + 1).padStart(2, "0")}
+                </span>
+            </td>
+            {columns.map((column) => {
+                if (!isColumnVisible(column, row, rowIndex)) {
+                    return (
+                        <td
+                            key={column.key}
+                            className="border-b border-r border-[#E0E7E4] bg-[#F8FAF9]"
+                        />
+                    );
+                }
+                return (
+                    <td
+                        key={column.key}
+                        className="border-b border-r border-[#E0E7E4] px-3 py-2.5 align-top"
+                    >
+                        {renderField(column, row, rowIndex, ctx)}
+                    </td>
+                );
+            })}
+            {showDelete && (
+                <td className="border-b border-[#E0E7E4] px-2 py-2.5 text-center align-top">
+                    <button
+                        type="button"
+                        onClick={() => ctx.onDeleteRow(rowIndex)}
+                        disabled={isDeleting || !canDelete}
+                        className={`
+                            inline-flex h-8 w-8 items-center justify-center
+                            rounded-lg transition-all duration-200
+                            disabled:cursor-not-allowed
+                            ${
+                                deletingThisRow
+                                    ? "bg-red-50 text-[#F52F3E]"
+                                    : "text-[#9AA6A1] hover:bg-[#FFF1F1] hover:text-[#DF5B5B] active:scale-90 disabled:opacity-25"
+                            }
+                        `}
+                        aria-label={
+                            deletingThisRow
+                                ? "Deleting row"
+                                : "Delete row"
+                        }
+                    >
+                        {deletingThisRow ? (
+                            <Loader2
+                                size={15}
+                                strokeWidth={2}
+                                className="animate-spin"
+                            />
+                        ) : (
+                            <Trash2 size={14} strokeWidth={1.8} />
+                        )}
+                    </button>
+                </td>
+            )}
+        </tr>
+    );
+});
+
 const UserDynamicGrid = ({
     name = "Grid",
     description,
@@ -513,173 +742,25 @@ const handleConfirmToggleOff = () => {
     const handleCancelToggleOff = () => {
         setToggleModalState({ open: false, columnKey: null });
     };
-    // ---- Visibility and disabled checks ----
-    const isColumnVisible = (column, row, rowIndex) => {
-        if (typeof column.visible === "function") {
-            return column.visible({ row, rowIndex });
-        }
-        if (column.visible === false) return false;
-        return true;
-    };
-    const isColumnDisabled = (column, row, rowIndex) => {
-        if (isReadOnly || isDeleting) return true;
-        if (typeof column.disabled === "function") {
-            return column.disabled({ row, rowIndex });
-        }
-        return Boolean(column.disabled);
-    };
-    // ---- Render field ----
-    const renderField = (column, row, rowIndex) => {
-        const fieldValue = isCalibrationGrid && ["errorIn", "errorIn1", "errorIn2"].includes(column.key)
-            ? computeCalibrationErrors(row, columnToggles)[column.key]
-            : row[column.key];
-        const disabled = isColumnDisabled(column, row, rowIndex);
-        const toggleOn = column.toggleable && columnToggles[column.key];
-        // ---- Toggle ON: render two inputs (each can be symbolic) ----
-        if (toggleOn && column.splitFields) {
-            return (
-                <div className="flex gap-2">
-                    {column.splitFields.map((field) => {
-                        const val = row[field.key] ?? "";
-                        const useSymbolic = field.symbolic ?? column.symbolic;
-                        if (useSymbolic && (!column.headerSymbolic || getActiveUnit(column, field.key))) {
-                            return (
-                                <GridSymbolicInput
-                                    key={field.key}
-                                    value={val}
-                                    fixedUnit={column.headerSymbolic ? getActiveUnit(column, field.key) : ""}
-                                    disabled={disabled}
-                                    placeholder={field.placeholder || `Enter ${field.key}`}
-                                    defaultDiscipline={
-                                        field.defaultDiscipline ||
-                                        column.defaultDiscipline ||
-                                        ""
-                                    }
-                                    onCommit={(next) =>
-                                        handleSplitChange(rowIndex, field.key, next)
-                                    }
-                                />
-                            );
-                        }
-                        return (
-                            <Input
-                                key={field.key}
-                                value={val}
-                                disabled={disabled}
-                                readOnly={column.readOnly}
-                                placeholder={field.placeholder || `Enter ${field.key}`}
-                                onChange={(e) =>
-                                    handleSplitChange(rowIndex, field.key, e.target.value)
-                                }
-                                className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
-                            />
-                        );
-                    })}
-                </div>
-            );
-        }
-        // ---- Normal rendering (single field) ----
-        const handleChange = (newValue) => {
-            handleCellChange(rowIndex, column.key, newValue);
-        };
-        if (column.render) {
-            return column.render({
-                value: fieldValue,
-                row,
-                rowIndex,
-                disabled,
-                onChange: handleChange,
-            });
-        }
-        if (column.symbolic && (!column.headerSymbolic || getActiveUnit(column))) {
-            return (
-                <GridSymbolicInput
-                    value={fieldValue ?? ""}
-                    fixedUnit={column.headerSymbolic ? getActiveUnit(column) : ""}
-                    disabled={disabled}
-                    placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
-                    defaultDiscipline={column.defaultDiscipline || ""}
-                    onCommit={handleChange}
-                />
-            );
-        }
-        if (column.type === "text" || !column.type) {
-            return (
-                <Input
-                    value={fieldValue}
-                    disabled={disabled}
-                    readOnly={column.readOnly}
-                    placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
-                    onChange={(event) => handleChange(event.target.value)}
-                    className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
-                />
-            );
-        }
-        if (column.type === "textarea") {
-            return (
-                <TextArea
-                    value={fieldValue}
-                    disabled={disabled}
-                    readOnly={column.readOnly}
-                    placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
-                    autoSize={{ minRows: 1, maxRows: 3 }}
-                    onChange={(event) => handleChange(event.target.value)}
-                    className="!min-h-[40px] !w-full !resize-none !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !py-2 !text-[12px] !font-medium !leading-5 !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!bg-[#F3F6F4]"
-                />
-            );
-        }
-        if (column.type === "number") {
-            return (
-                <InputNumber
-                    value={fieldValue}
-                    disabled={disabled}
-                    min={column.min}
-                    max={column.max}
-                    step={column.step}
-                    placeholder={column.placeholder}
-                    onChange={handleChange}
-                    className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !text-[12px] !font-medium !text-[#263B35] !shadow-none hover:!border-[#A8B9B2] focus:!border-[#4E7585]"
-                />
-            );
-        }
-        if (column.type === "select") {
-            return (
-                <Select
-                    value={fieldValue || undefined}
-                    disabled={disabled}
-                    placeholder={column.placeholder || `Select ${column.title.toLowerCase()}`}
-                    options={column.options || []}
-                    onChange={handleChange}
-                    className="!w-full [&_.ant-select-selector]:!h-10 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-[#D1DBD7] [&_.ant-select-selector]:!bg-white [&_.ant-select-selector]:!px-3 [&_.ant-select-selector]:!shadow-none [&_.ant-select-selection-item]:!flex [&_.ant-select-selection-item]:!items-center [&_.ant-select-selection-item]:!text-[12px] [&_.ant-select-selection-item]:!font-medium [&_.ant-select-selection-item]:!text-[#263B35] [&_.ant-select-selection-placeholder]:!flex [&_.ant-select-selection-placeholder]:!items-center [&_.ant-select-selection-placeholder]:!text-[#9AA6A1] hover:[&_.ant-select-selector]:!border-[#A8B9B2] [&.ant-select-focused_.ant-select-selector]:!border-[#4E7585]"
-                />
-            );
-        }
-        if (column.type === "date") {
-            const dateValue = fieldValue ? dayjs(fieldValue) : null;
-            return (
-                <DatePicker
-                    value={dateValue?.isValid() ? dateValue : null}
-                    disabled={disabled}
-                    format={column.format || "DD/MM/YYYY"}
-                    placeholder={column.placeholder || "Select date"}
-                    onChange={handleChange}
-                    className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !text-[12px] !font-medium !text-[#263B35] !shadow-none hover:!border-[#A8B9B2] focus:!border-[#4E7585]"
-                />
-            );
-        }
-        return null;
-    };
+    // PERF: the column list (and its "Error in <unit>" titles) only changes
+    // when toggles, columns or the reading units change, not on every
+    // keystroke, so memoised rows below are not invalidated by typing.
+    const readingUnits = {};
+    if (isCalibrationGrid) {
+        [
+            "masterInstrumentReadings", "masterInstrumentReadings1", "masterInstrumentReadings2",
+            "unitUnderCalibrationReading", "unitUnderCalibrationReading1", "unitUnderCalibrationReading2",
+        ].forEach((fieldKey) => {
+            // Get the selected or saved symbol for a reading field
+            const config = columnSymbols[fieldKey] ?? getSavedSymbolOnce(fieldKey);
+            readingUnits[fieldKey] = config.enabled ? normalizeUnit(config.unit) : "";
+        });
+    }
+    const readingUnitsKey = JSON.stringify(readingUnits);
 
 const visibleColumns = useMemo(() => {
-    // Get the selected or saved symbol fo a reading field
-    const getReadingUnit = (fieldKey) => {
-        const config =
-            columnSymbols[fieldKey] ??
-            getSavedSymbol(fieldKey, rows);
-        return config.enabled
-            ? normalizeUnit(config.unit)
-            : "";
-    };
+    const units = JSON.parse(readingUnitsKey);
+    const getReadingUnit = (fieldKey) => units[fieldKey] ?? "";
     // Only show a symbol when both reading units match
     const getErrorUnit = (masterKey, uucKey) => {
         const masterUnit = getReadingUnit(masterKey);
@@ -747,9 +828,45 @@ const visibleColumns = useMemo(() => {
     columns,
     isCalibrationGrid,
     columnToggles,
-    columnSymbols,
-    rows,
+    readingUnitsKey,
 ]);
+
+    // Units fixed by the header symbol selectors, per field key. Value-stable
+    // (only changes when a unit actually changes), like the column list.
+    const activeUnitMap = {};
+    visibleColumns.forEach((column) => {
+        if (!column.symbolic || !column.headerSymbolic) return;
+        [column.key, ...(column.splitFields || []).map((field) => field.key)].forEach((fieldKey) => {
+            activeUnitMap[fieldKey] = getActiveUnit(column, fieldKey);
+        });
+    });
+    const activeUnitsKey = JSON.stringify(activeUnitMap);
+    const activeUnits = useMemo(() => JSON.parse(activeUnitsKey), [activeUnitsKey]);
+
+    // Rows call the latest handlers through a ref, so their callbacks are
+    // stable and an edit re-renders only the edited row.
+    const cellHandlersRef = useRef(null);
+    useLayoutEffect(() => {
+        cellHandlersRef.current = {
+            onCellChange: handleCellChange,
+            onSplitChange: handleSplitChange,
+            onDeleteRow: handleDeleteRow,
+        };
+    });
+    const stableHandlers = useMemo(() => ({
+        onCellChange: (...args) => cellHandlersRef.current?.onCellChange(...args),
+        onSplitChange: (...args) => cellHandlersRef.current?.onSplitChange(...args),
+        onDeleteRow: (...args) => cellHandlersRef.current?.onDeleteRow(...args),
+    }), []);
+    const rowContext = useMemo(() => ({
+        ...stableHandlers,
+        isCalibrationGrid,
+        columnToggles,
+        activeUnits,
+        isReadOnly,
+        isDeleting,
+        showDelete: effectiveAllowDelete,
+    }), [stableHandlers, isCalibrationGrid, columnToggles, activeUnits, isReadOnly, isDeleting, effectiveAllowDelete]);
 
     return (
         <div className={`w-full overflow-hidden rounded-xl border border-[#CCD8D3] bg-white shadow-[0_5px_20px_rgba(38,53,46,0.055)] ${className}`}>
@@ -830,68 +947,15 @@ const visibleColumns = useMemo(() => {
                     <tbody>
                         {rows.length > 0 ? (
                             rows.map((row, rowIndex) => (
-                                <tr
+                                <GridRow
                                     key={row[rowKey] || rowIndex}
-                                    className="group bg-white transition-colors duration-150 hover:bg-[#FAFCFB]"
-                                >
-                                    <td className="sticky left-0 z-[1] border-b border-r border-[#E0E7E4] bg-white px-3 py-3 text-center align-top group-hover:bg-[#FAFCFB]">
-                                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#EDF2F0] px-1.5 text-[10px] font-bold text-[#60716A]">
-                                            {String(rowIndex + 1).padStart(2, "0")}
-                                        </span>
-                                    </td>
-                                    {visibleColumns.map((column) => {
-                                        if (!isColumnVisible(column, row, rowIndex)) {
-                                            return (
-                                                <td
-                                                    key={column.key}
-                                                    className="border-b border-r border-[#E0E7E4] bg-[#F8FAF9]"
-                                                />
-                                            );
-                                        }
-                                        return (
-                                            <td
-                                                key={column.key}
-                                                className="border-b border-r border-[#E0E7E4] px-3 py-2.5 align-top"
-                                            >
-                                                {renderField(column, row, rowIndex)}
-                                            </td>
-                                        );
-                                    })}
-                                    {effectiveAllowDelete && (
-                                        <td className="border-b border-[#E0E7E4] px-2 py-2.5 text-center align-top">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteRow(rowIndex)}
-                                                disabled={isDeleting || rows.length <= minRows}
-                                                className={`
-                                                    inline-flex h-8 w-8 items-center justify-center
-                                                    rounded-lg transition-all duration-200
-                                                    disabled:cursor-not-allowed
-                                                    ${
-                                                        isDeleting && deleteRowIndex === rowIndex
-                                                            ? "bg-red-50 text-[#F52F3E]"
-                                                            : "text-[#9AA6A1] hover:bg-[#FFF1F1] hover:text-[#DF5B5B] active:scale-90 disabled:opacity-25"
-                                                    }
-                                                `}
-                                                aria-label={
-                                                    isDeleting && deleteRowIndex === rowIndex
-                                                        ? "Deleting row"
-                                                        : "Delete row"
-                                                }
-                                            >
-                                                {isDeleting && deleteRowIndex === rowIndex ? (
-                                                    <Loader2
-                                                        size={15}
-                                                        strokeWidth={2}
-                                                        className="animate-spin"
-                                                    />
-                                                ) : (
-                                                    <Trash2 size={14} strokeWidth={1.8} />
-                                                )}
-                                            </button>
-                                        </td>
-                                    )}
-                                </tr>
+                                    row={row}
+                                    rowIndex={rowIndex}
+                                    columns={visibleColumns}
+                                    ctx={rowContext}
+                                    canDelete={rows.length > minRows}
+                                    deletingThisRow={isDeleting && deleteRowIndex === rowIndex}
+                                />
                             ))
                         ) : (
                             <tr>

@@ -4,6 +4,7 @@ import { User, Lock, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "../../../store/authStore";
 import { eSignChecklist } from "../../../services/usersApi/esignApi";
+import { useActivityBlocker } from "../../../app/update/activityGuard";
 
 const CheckboxEsignModal = ({
   isOpen,
@@ -17,6 +18,9 @@ const CheckboxEsignModal = ({
   const [isVerifying, setIsVerifying] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const user = useAuthStore((s) => s.user);
+
+  // An open signature dialog blocks app-update reloads.
+  useActivityBlocker(isOpen, "e-signature");
 
   const isSimple = mode === "simple";
 

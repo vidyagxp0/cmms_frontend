@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Eye, EyeOff, LockKeyhole, MessageSquare, ShieldCheck, User, X } from "lucide-react";
+import { useActivityBlocker } from "../../../app/update/activityGuard";
 
 const fieldBase =
     "flex items-center rounded-[10px] border bg-white transition-all duration-150";
@@ -16,6 +17,9 @@ const ESignModal = ({ isOpen = false, activity = null, onClose, onConfirm, loadi
     const [errors, setErrors] = useState({});
     const [isVisible, setIsVisible] = useState(false);
     const usernameRef = useRef(null);
+
+    // An open signature dialog blocks app-update reloads.
+    useActivityBlocker(isOpen, "e-signature");
 
     // Reset + enter animation
     useEffect(() => {

@@ -16,7 +16,11 @@ export const updateSpareInstrumentMaster = (id, payload) =>
 
 
 export const getAllPermissionsSpareInstrument = (recordId) => {
-    return api.post(`/user/spare-instrument-record-permission/${recordId}`);
+    // Read-only permission check that uses POST (verified in the backend
+    // service: no writes), so it must not clear the master-data cache.
+    return api.post(`/user/spare-instrument-record-permission/${recordId}`, undefined, {
+        skipCacheInvalidation: true,
+    });
 };
 
 export const getSpareInstrumentReport = (id) => {

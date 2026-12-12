@@ -1,4 +1,5 @@
 import api from "../api";
+import { getAllInstrumentMasters } from "./workflowCommonApi";
 
 export const getAllRecords = (params = {}) => {
     return api.get("/user/get-engineering-records", {
@@ -26,9 +27,8 @@ export const getCalibrationAuditRecord = (id, params = {}) => {
     return api.get(`/user/calibration-audit-listing/${id}`, {params});
 };
 
-export const getAllEquipmentData = () => {
-    return api.get("/user/all-equipment-masters");
-};
+// Cached and shared with getAllMasterDepartments (see workflowCommonApi.js).
+export const getAllEquipmentData = () => getAllInstrumentMasters();
 
 export const getCalibrationSingleReport = (id) => {
     return api.get(`/user/calibration-planner-singleReport/${id}`, {

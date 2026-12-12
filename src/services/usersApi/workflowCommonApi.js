@@ -63,6 +63,17 @@ export const getRecordNotifications = (params = {}) => {
     );
 };
 
+// Full instrument master list (/user/all-equipment-masters). Read-only and the
+// same for every user (backend: imported or "Closed - Done" instruments,
+// unpaginated, so it can be large). Opened by ~19 create/panel pages, so it
+// shares the master-data cache: de-duplicated, kept 60 s, and dropped by any
+// successful write (services/api.js) so an edited instrument is never stale.
+export const getAllInstrumentMasters = () =>
+    cachedRequest(
+        "master-data:all-equipment-masters",
+        () => api.get("/user/all-equipment-masters"),
+        MASTER_DATA_TTL_MS
+    );
+
 //Fetch Master Deprtment APi
-export const getAllMasterDepartments = () =>
-    api.get("/user/all-equipment-masters");
+export const getAllMasterDepartments = () => getAllInstrumentMasters();

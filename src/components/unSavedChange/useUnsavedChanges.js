@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useActivityBlocker } from "../../app/update/activityGuard";
 
 /**
  * Warns the user when they try to leave a page with unsaved changes.
@@ -10,11 +11,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 export const useUnsavedChanges = (isDirty) => {
   const [showModal, setShowModal] = useState(false);
+  const [leaveConfirmed, setLeaveConfirmed] = useState(false);
   const isDirtyRef = useRef(isDirty);
   const bypassRef = useRef(false);
   const sentinelPushedRef = useRef(false);
 
   useEffect(() => { isDirtyRef.current = isDirty; }, [isDirty]);
+
+  // While this form is dirty, an app update must not reload the page.
+  // Each mounted form holds its own blocker.
+  useActivityBlocker(Boolean(isDirty) && !leaveConfirmed, "unsaved-changes");
 
   // Sentinel history entry for back-button interception
   useEffect(() => {
@@ -57,6 +63,7 @@ export const useUnsavedChanges = (isDirty) => {
   const confirmLeave = useCallback(() => {
     bypassRef.current = true;
     sentinelPushedRef.current = false;
+    setLeaveConfirmed(true);
     setShowModal(false);
   }, []);
 

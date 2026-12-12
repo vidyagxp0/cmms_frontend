@@ -17,6 +17,7 @@ import {
 import { Form, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { clearMissingFieldErrors, findMissingFields, reportMissingFields } from "../../../utils/requiredFields";
 
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";
 import FormInput from "../../../components/common/Form/FormInput";
@@ -56,6 +57,24 @@ const TABS = [
   { id: "hod",          label: "HOD / Designee Review ",  stageId: 74 },
   { id: "qa-review",    label: "QA Approval Review",                        stageId: 75 },
   { id: "activity",     label: "Activity Log",                              stageId: 76 },
+];
+
+// First-tab fields that must be filled before the record can be forwarded
+// with an activity. The Save/Update button saves without this check.
+const REQUIRED_FIELDS = [
+  { name: "department_id", label: "Department", message: "Please select a department" },
+  { name: "equipment_name", label: "Equipment Name", message: "Please enter equipment name" },
+  { name: "instrument_name", label: "Instrument Name", message: "Please enter instrument name" },
+  { name: "instrument_id_no", label: "Instrument ID No.", message: "Please enter instrument ID No." },
+  { name: "make", label: "Make", message: "Please enter make" },
+  { name: "sr_no_model_no", label: "Sr. No. / Model No.", message: "Please enter Sr. No. / Model No." },
+  { name: "least_count", label: "Least Count", message: "Please enter least count" },
+  { name: "location", label: "Location", message: "Please enter location" },
+  { name: "accuracy", label: "Accuracy", message: "Please enter accuracy" },
+  { name: "instrument_range", label: "Instrument Range", message: "Please enter instrument range" },
+  { name: "operating_range", label: "Operating Range", message: "Please enter operating range" },
+  { name: "calibration_test_points", label: "Calibration Test Points", message: "Please enter calibration test points" },
+  { name: "category", label: "Category", message: "Please select category" },
 ];
 
 const FIELD_INSTRUMENT_PROCESS_ID = 14;
@@ -734,21 +753,32 @@ const FIeldInstrumentsPanel = () => {
     }
   };
 
+  // Save the record BEFORE the activity runs (same flow as Calibration Planner).
+  // ProcessActivities calls this first and executes the activity only when it
+  // returns true, so the data is saved at the current stage, by the user who
+  // has permission there, and a failed save stops the activity.
+  const handleSaveBeforeActivity = async () => {
+    if (isSaving) return false;
+
+    // Mandatory first-tab fields are enforced only when forwarding the record.
+    const missing = isImported ? [] : findMissingFields(form, REQUIRED_FIELDS);
+    if (reportMissingFields(form, missing)) {
+      toast.error(`Required fields missing: ${missing.map((field) => field.label).join(", ")}`);
+      setActiveTab(TABS[0].id);
+      return false;
+    }
+
+    return (await handleSubmit(form.getFieldsValue(true))) === true;
+  };
+
   const handleActivitySuccess = async () => {
     try {
-      if (canPerformActivity) {
-        const values = form.getFieldsValue(true);
-        await handleSubmit(values);
-      } else {
-        // Detail first: permissions/logs read refs (e.g. isImportedRef) it sets.
-        await fetchDetail(false);
-        await Promise.all([fetchPermissions(), fetchActivityLogs()]);
-      }
+      // The record was already saved by handleSaveBeforeActivity, so only
+      // refresh here. Detail first: permissions/logs read refs it sets.
+      await fetchDetail(false);
+      await Promise.all([fetchPermissions(), fetchActivityLogs()]);
     } catch (error) {
-      console.error(
-        "Failed to save field instrument after activity:",
-        error
-      );
+      console.error("Failed to refresh field instrument after activity:", error);
     }
   };
 
@@ -849,6 +879,7 @@ const FIeldInstrumentsPanel = () => {
                 userId={loginUserId}
                 activityApi={executeFieldInstrumentActivity}
                 onActivitySuccess={handleActivitySuccess}
+                onBeforeActivity={handleSaveBeforeActivity}
                 canPerformActivity={canPerformActivity}
                 permissionsLoading={permissionsLoading}
                 auditRoute={"/user/field-instruments-audit"}
@@ -873,7 +904,10 @@ const FIeldInstrumentsPanel = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
-        onValuesChange={() => setIsDirty(true)}
+        onValuesChange={(changedValues) => {
+          setIsDirty(true);
+          clearMissingFieldErrors(form, changedValues);
+        }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
       >
         {/* ─── TAB 1: FIELD INSTRUMENT INFORMATION ─── */}
@@ -889,7 +923,6 @@ const FIeldInstrumentsPanel = () => {
                   Select Department
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, message: "Please select a department" }]}
               className="!mb-4"
             >
               <Select
@@ -912,7 +945,6 @@ const FIeldInstrumentsPanel = () => {
                   Equipment Name
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter equipment name" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter equipment name" disabled={!isInstrumentEditable} />
@@ -926,7 +958,6 @@ const FIeldInstrumentsPanel = () => {
                   Instrument Name
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter instrument name" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter instrument name" disabled={!isInstrumentEditable} />
@@ -940,7 +971,6 @@ const FIeldInstrumentsPanel = () => {
                   Instrument ID No.
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter instrument ID No." }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter instrument ID No." disabled={!isInstrumentEditable} />
@@ -954,7 +984,6 @@ const FIeldInstrumentsPanel = () => {
                   Make
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter make" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter make" disabled={!isInstrumentEditable} />
@@ -968,7 +997,6 @@ const FIeldInstrumentsPanel = () => {
                   Sr. No. / Model No.
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter Sr. No. / Model No." }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter Sr. No. / Model No." disabled={!isInstrumentEditable} />
@@ -983,7 +1011,6 @@ const FIeldInstrumentsPanel = () => {
                   Least Count
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter least count" }]}
               className="!mb-4"
             >
               <SymbolicInput placeholder="Enter least count" defaultDiscipline="Least Count" disabled={!isInstrumentEditable} />
@@ -997,7 +1024,6 @@ const FIeldInstrumentsPanel = () => {
                   Location
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter location" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter location" disabled={!isInstrumentEditable} />
@@ -1011,7 +1037,6 @@ const FIeldInstrumentsPanel = () => {
                   Accuracy
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter accuracy" }]}
               className="!mb-4"
             >
               <SymbolicInput placeholder="Enter accuracy" defaultDiscipline="Accuracy" disabled={!isInstrumentEditable} />
@@ -1025,7 +1050,6 @@ const FIeldInstrumentsPanel = () => {
                   Instrument Range
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter instrument range" }]}
               className="!mb-4"
             >
               <SymbolicInput placeholder="Enter instrument range" defaultDiscipline="Range" disabled={!isInstrumentEditable} />
@@ -1039,7 +1063,6 @@ const FIeldInstrumentsPanel = () => {
                   Operating Range
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter operating range" }]}
               className="!mb-4"
             >
               <SymbolicInput placeholder="Enter operating range" defaultDiscipline="Operating Range" disabled={!isInstrumentEditable} />
@@ -1053,7 +1076,6 @@ const FIeldInstrumentsPanel = () => {
                   Calibration Test Points
                 </span>
               }
-              rules={isImported ? [] : [{ required: true, whitespace: true, message: "Please enter calibration test points" }]}
               className="!mb-4"
             >
               <SymbolicInput placeholder="Enter calibration test points" defaultDiscipline="Test Points" disabled={!isInstrumentEditable} />
@@ -1115,16 +1137,6 @@ const FIeldInstrumentsPanel = () => {
                         />
                         Category
                     </span>
-                }
-                rules={
-                    isImported
-                        ? []
-                        : [
-                              {
-                                  required: true,
-                                  message: "Please select category",
-                              },
-                          ]
                 }
                 className="!mb-0">
                 <Select

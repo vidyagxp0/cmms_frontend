@@ -16,10 +16,23 @@
 
 const store = new Map();
 
+// Short, non-reversible fingerprint of the session token, so entries can only
+// ever be served to the session that fetched them, even if a cache clear on
+// login/logout were missed.
+const fingerprint = (value) => {
+    let hash = 0;
+    for (let i = 0; i < value.length; i += 1) hash = (Math.imul(31, hash) + value.charCodeAt(i)) | 0;
+    return (hash >>> 0).toString(36);
+};
+
 const scopedKey = (key) => {
     let authType = "";
-    try { authType = sessionStorage.getItem("auth_type") || ""; } catch { /* ignore */ }
-    return `${authType}::${key}`;
+    let token = "";
+    try {
+        authType = sessionStorage.getItem("auth_type") || "";
+        token = sessionStorage.getItem(authType === "Admin" ? "admin_token" : "user_token") || "";
+    } catch { /* ignore */ }
+    return `${authType}:${token ? fingerprint(token) : "-"}::${key}`;
 };
 
 export const cachedRequest = (key, fetcher, ttlMs = 5 * 60 * 1000) => {

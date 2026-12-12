@@ -474,7 +474,7 @@ const UnPreventiveMaintenanceCreate = () => {
     },
     {
       key: "equipmentInstrumentId",
-      label: "Equipment Code",
+      label: "Equipment ID",
       value: values?.equipmentInstrumentId || "",
     },
     { key: "block", label: "Block", value: values?.block || "" },
@@ -775,10 +775,10 @@ const UnPreventiveMaintenanceCreate = () => {
 
               <Form.Item
                 name="equipmentInstrumentId"
-                label="Equipment Code"
+                label="Equipment ID"
                 className="!mb-4"
               >
-                <FormInput placeholder="Equipment code" disabled />
+                <FormInput placeholder="Equipment ID" disabled />
               </Form.Item>
 
               <Form.Item name="block" label="Block" className="!mb-4">

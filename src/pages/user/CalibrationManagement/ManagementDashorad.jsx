@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useMemo, useState, useCallback } from "react";
-import { Eye, Search, Filter } from "lucide-react";
+import { Eye, Search, Filter, FileText } from "lucide-react";
 import SrNoLink from "../../../components/common/SrNoLink/SrNoLink";
-import { Input, Select, Button, DatePicker } from "antd";
+import { Input, Select, Button, DatePicker, Dropdown } from "antd";
 import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
 
@@ -19,6 +19,7 @@ import {
     getAllCalibrationManagementRecords,
 } from "../../../services/usersApi/dashboardAllApi";
 import { buildReportLoaderHtml } from "../../../components/ui/reportLoaderHtml";
+import { appConfig } from "../../../config/appConfig";
 
 const { RangePicker } = DatePicker;
 
@@ -37,6 +38,92 @@ const RECORD_TYPE_OPTIONS = [
     { label: "Addendum Planner", value: "addendum-calibration-management" },
     { label: "UnPlanned Calibration", value: "unplanned-calibration-child" },
 ];
+
+// Certificates uploaded on Vendor calibrations (process_data key "certificateAttachment").
+const getCertificates = (record) => {
+    const processData = record?.process_data;
+    const items = Array.isArray(processData)
+        ? processData
+        : processData && typeof processData === "object"
+            ? Object.values(processData)
+            : [];
+    const value = items.find((item) => item?.key === "certificateAttachment")?.value;
+    return Array.isArray(value)
+        ? value.filter((file) => file && (file.url || file.path))
+        : [];
+};
+
+// Same URL rule as FormAttachment: use the stored url, otherwise build it from the path.
+const getCertificateUrl = (file) => {
+    if (file?.url) return file.url;
+    const path = String(file?.path || "");
+    if (/^https?:\/\//i.test(path)) return path;
+    const apiBase = appConfig.apiUrl || "";
+    const origin = apiBase.startsWith("http")
+        ? apiBase.replace(/\/api\/?$/, "")
+        : window.location.origin;
+    return `${origin}/${path.replace(/^\//, "")}`;
+};
+
+const getCertificateName = (file, index) =>
+    file?.name || file?.file_name || `Certificate ${index + 1}`;
+
+const openCertificate = (file) => {
+    window.open(getCertificateUrl(file), "_blank", "noopener,noreferrer");
+};
+
+
+const ViewCertificateButton = ({ record }) => {
+    const certificates = getCertificates(record);
+
+    if (certificates.length === 0) {
+        return (
+            <button type="button" disabled 
+            // className={CERTIFICATE_BUTTON_CLASS}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
+             title="No certificate uploaded">
+                <FileText size={14} strokeWidth={1.9} />
+                <span>View Certificate</span>
+            </button>
+        );
+    }
+
+    if (certificates.length === 1) {
+        return (
+            <button
+                type="button"
+                onClick={() => openCertificate(certificates[0])}
+                // className={CERTIFICATE_BUTTON_CLASS}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
+                title={getCertificateName(certificates[0], 0)}
+            >
+                <FileText size={14} strokeWidth={1.9} />
+                <span>View Certificate</span>
+            </button>
+        );
+    }
+
+    return (
+        <Dropdown
+            trigger={["click"]}
+            menu={{
+                items: certificates.map((file, index) => ({
+                    key: String(index),
+                    label: getCertificateName(file, index),
+                })),
+                onClick: ({ key }) => openCertificate(certificates[Number(key)]),
+            }}
+        >
+            <button type="button" 
+            // className={CERTIFICATE_BUTTON_CLASS}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
+             title="Choose a certificate">
+                <FileText size={14} strokeWidth={1.9} />
+                <span>View Certificate ({certificates.length})</span>
+            </button>
+        </Dropdown>
+    );
+};
 
 const ManagementDashboard = () => {
     const navigate = useNavigate();
@@ -409,6 +496,7 @@ const ManagementDashboard = () => {
                 header: "Action",
                 enableSorting: false,
                 cell: ({ row }) => (
+                    <div className="flex items-center gap-2">
                     <button
                         type="button"
                         onClick={() => handleViewReport(row.original)}
@@ -418,6 +506,8 @@ const ManagementDashboard = () => {
                         <Eye size={14} strokeWidth={1.9} />
                         <span>View Report</span>
                     </button>
+                    <ViewCertificateButton record={row.original} />
+                    </div>
                 ),
             },
         ],

@@ -70,7 +70,21 @@ const ATTACHMENT_KEYS = [
   "attachment",
   "implementorAttachment",
   "qaReviewAttachment",
+  "certificateAttachment",
 ];
+const CALIBRATION_TYPE_OPTIONS = [
+  { label: "In House", value: "In House" },
+  { label: "Vendor", value: "Vendor" },
+];
+/** True when the saved record already has this process_data field. */
+const hasProcessKey = (processData, key) => {
+  const items = Array.isArray(processData)
+    ? processData
+    : processData && typeof processData === "object"
+      ? Object.values(processData)
+      : [];
+  return items.some((item) => item?.key === key);
+};
 
 const getProcessValue = (processData = [], key) => {
   if (Array.isArray(processData)) {
@@ -155,7 +169,7 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     "shortDescription", "instrumentName", "instrumentId", "location", "make", "model",
     "instrumentRange", "leastCount", "accuracy", "calibrationTestPoints", "operatingRange",
     "envTemperature", "envHumidity", "previousCalibrationDate", "nextCalibrationDate", "remarks",
-    "comments", "attachment",
+    "comments", "attachment", "calibrationType", "certificateAttachment",
     "implementorComments", "implementorAttachment",
     "qaReviewComments", "qaReviewAttachment", "category",
   ];
@@ -179,6 +193,8 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     remarks: "Remarks",
     comments: "Comments",
     attachment: "Attachment",
+    calibrationType: "Type of Calibration",
+    certificateAttachment: "Certificate",
     implementorComments: "HOD / Designee Review Comments",
     implementorAttachment: "HOD / Designee Review Attachment",
     qaReviewComments: "QA Review Comments",
@@ -207,6 +223,8 @@ const AddendumCalibrationChildPanel = () => {
   const [workflowLoading, setWorkflowLoading] = useState(true);
   const [permissionsLoading, setPermissionsLoading] = useState(true);
   const [form] = Form.useForm();
+  const calibrationTypeValue = Form.useWatch("calibrationType", form);
+  const certificateKeySavedRef = useRef(false);
   const navigate = useNavigate();
   const { recordId } = useParams();
 
@@ -391,6 +409,9 @@ const AddendumCalibrationChildPanel = () => {
       const category = getProcessValue(processData, "category");
       const comments = getProcessValue(processData, "comments");
       const attachment = getProcessValue(processData, "attachment");
+      const calibrationType = getProcessValue(processData, "calibrationType");
+      const certificateAttachment = getProcessValue(processData, "certificateAttachment");
+      certificateKeySavedRef.current = hasProcessKey(processData, "certificateAttachment");
       const implementorComments = getProcessValue(processData, "implementorComments") || getProcessValue(processData, "implementor_review_comments");
       const implementorAttachment = getProcessValue(processData, "implementorAttachment") || getProcessValue(processData, "implementor_review_attachment");
       const qaReviewComments = getProcessValue(processData, "qaReviewComments") || getProcessValue(processData, "qa_review_comments");
@@ -433,6 +454,8 @@ const AddendumCalibrationChildPanel = () => {
         qaApproval: "",
         comments: comments || "",
         attachment: Array.isArray(attachment) ? attachment : [],
+        calibrationType: calibrationType || null,
+        certificateAttachment: Array.isArray(certificateAttachment) ? certificateAttachment : [],
         implementorComments: implementorComments || "",
         implementorAttachment: Array.isArray(implementorAttachment) ? implementorAttachment : [],
         qaReviewComments: qaReviewComments || "",
@@ -704,6 +727,17 @@ const AddendumCalibrationChildPanel = () => {
     }
   };
 
+  // The backend links an uploaded file to a form field only when that field is
+  // already saved on the record. Save once first if Certificate is not saved yet.
+  const uploadCertificate = async (params) => {
+    if (!certificateKeySavedRef.current) {
+      const saved = await handleSubmit(form.getFieldsValue(true));
+      if (saved !== true) {
+        throw new Error("Please update the form before uploading the certificate.");
+      }
+    }
+    return addMultipleAttachments(params);
+  };
   const handleSubmit = async (values) => {
     if (isSaving || !recordId) return;
     try {
@@ -860,7 +894,7 @@ const AddendumCalibrationChildPanel = () => {
                   <RequiredAsterisk message="Short Description are required to proceed. Please enter your Short Description." />
                 </span>
               }
-              className="!mb-4"
+              className="!mb-4 md:col-span-2"
             >
               <FormTextArea row={3} placeholder="Enter short description" disabled={!isManagementEditable} />
             </Form.Item>
@@ -923,6 +957,25 @@ const AddendumCalibrationChildPanel = () => {
                 disabled={!isManagementEditable}
               />
             </Form.Item>
+            <Form.Item name="calibrationType" label="Type of Calibration" className="!mb-4">
+              <FormSelect
+                placeholder="Select Type of Calibration"
+                options={CALIBRATION_TYPE_OPTIONS}
+                disabled={!isManagementEditable}
+              />
+            </Form.Item>
+            {calibrationTypeValue === "Vendor" ? (
+              <Form.Item name="certificateAttachment" label="Certificate" valuePropName="value" className="!mb-4 md:col-span-2">
+                <FormAttachment
+                  multiple={true}
+                  recordId={recordId}
+                  attachmentField="certificateAttachment"
+                  label="Certificate"
+                  uploadApi={uploadCertificate}
+                  disabled={!isManagementEditable}
+                />
+              </Form.Item>
+            ) : null}
           </div>
 
           <div className="my-9 h-px w-full bg-slate-200" />

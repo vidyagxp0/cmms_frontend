@@ -238,7 +238,7 @@ const EquipmentMasterDashboard = () => {
             // EQUIPMENT CODE (clickable)
             {
                 accessorKey: "equipment_id_no",
-                header: "Equipment Code",
+                header: "Equipment ID",
                 cell: ({ getValue }) => {
                     const value = getValue();
                     return (

@@ -986,7 +986,7 @@ const handleSaveAndExit = async () => {
           <Form.Item
             name="comments"
             label={
-              <span className="inline-flex items-center">
+              <span className="inline-flex items-center mt-5">
                 Comments
                 <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
               </span>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import UserModal from "../../../components/common/UserModal/UserModal";
+import GridDeleteSaveNote from "../../../components/common/DataTable/GridDeleteSaveNote";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
@@ -559,14 +560,14 @@ const handleSearch = useCallback((term) => {
       deletingRef.current = true;
       setIsDeleting(true);
 
-      // Removed locally; persisted when the user clicks Save / Update.
+      // Removed from the grid only; the change is saved with the form (Update / activity).
       onChange(updatedRows);
       setSelectedRows([]);
       setRowsToDelete([]);
       setIsDeleteModalOpen(false);
 
       toast.success(
-        `${deletedCount} ${deletedCount === 1 ? "row" : "rows"} removed. Save to keep the change.`
+        `${deletedCount} ${deletedCount === 1 ? "row" : "rows"} removed. Click Update to save the change.`
       );
     } catch (error) {
       console.error("Failed to delete addendum preventive rows:", error);
@@ -1079,8 +1080,9 @@ const handleSearch = useCallback((term) => {
         <div className="space-y-5">
           <p className="text-[13px] leading-6 text-[#596760]">
             Are you sure you want to delete{" "}
-            {rowsToDelete.length === 1 ? "this row" : `these ${rowsToDelete.length} selected rows`}? This action cannot be undone.
+            {rowsToDelete.length === 1 ? "this row" : `these ${rowsToDelete.length} selected rows`}?
           </p>
+          <GridDeleteSaveNote count={rowsToDelete.length} />
           <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
             <button
               type="button"

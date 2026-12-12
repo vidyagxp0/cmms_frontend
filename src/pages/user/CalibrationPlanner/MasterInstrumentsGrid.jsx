@@ -6,6 +6,7 @@ import { Input, Select, DatePicker } from "antd";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import UserModal from "../../../components/common/UserModal/UserModal";
+import GridDeleteSaveNote from "../../../components/common/DataTable/GridDeleteSaveNote";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
 dayjs.extend(customParseFormat);
 const generateRowId = () =>
@@ -385,9 +386,9 @@ const MasterInstrumentsGrid = ({
       >
         <div className="space-y-5">
           <p className="text-[13px] leading-6 text-[#596760]">
-            Are you sure you want to delete this row? This action cannot be
-            undone.
+            Are you sure you want to delete this row?
           </p>
+          <GridDeleteSaveNote />
           <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
             <button
               type="button"

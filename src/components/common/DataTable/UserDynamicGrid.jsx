@@ -5,6 +5,7 @@ import { Input, InputNumber, Select, DatePicker, Switch } from "antd";
 import { useParams } from "react-router-dom";
 import dayjs from "dayjs";
 import UserModal from "../UserModal/UserModal";
+import GridDeleteSaveNote from "./GridDeleteSaveNote";
 import CustomScrollContainer from "../CustomScrollbar/CustomScrollContainer";
 import SymbolicInput, { UNIT_MASTER, parseValueAndUnit } from "../SymbolicInput/SymbolicInput";
 import { getAllPermissions } from "../../../services/usersApi/workflowCommonApi";
@@ -997,8 +998,8 @@ const visibleColumns = useMemo(() => {
     <div className="space-y-5" aria-busy={isDeleting}>
         <p className="text-[13px] leading-6 text-[#596760]">
             Are you sure you want to delete this row?
-            This action cannot be undone.
         </p>
+        <GridDeleteSaveNote />
 
         <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
 

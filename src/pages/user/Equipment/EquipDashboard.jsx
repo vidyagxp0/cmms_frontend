@@ -607,7 +607,7 @@ const handleViewCertificate = useCallback(async (instrumentId) => {
             </button>
 
             {/* View Certificate */}
-            <button
+            {/* <button
                 type="button"
                 onClick={(event) => {
                     event.stopPropagation();
@@ -618,12 +618,32 @@ const handleViewCertificate = useCallback(async (instrumentId) => {
             >
                 <FileBadge size={14} strokeWidth={1.9} />
                 <span>View Certificate</span>
-            </button>
+            </button> */}
 
         </div>
     ),
 },
 
+            // CERTIFICATE
+            {
+                id: "certificate",
+                header: "Certificate",
+                enableSorting: false,
+                cell: ({ row }) => (
+                    <button
+                        type="button"
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            handleViewCertificate(row.original?.id);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
+                        title="View master certificate"
+                    >
+                        <FileBadge size={14} strokeWidth={1.9} />
+                        <span>View Certificate</span>
+                    </button>
+                ),
+            },
         ],
         [navigate, handleViewReport, handleViewCertificate, serialOffset]
     );

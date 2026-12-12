@@ -73,18 +73,26 @@ const openCertificate = (file) => {
 };
 
 
+// Enabled: blue, clickable, lifts on hover.
+const CERTIFICATE_ENABLED_CLASS =
+    "inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:-translate-y-px hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.12)] active:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1";
+
+// Disabled: grey, dashed border, faded, no hover effect, not-allowed cursor.
+const CERTIFICATE_DISABLED_CLASS =
+    "inline-flex cursor-not-allowed select-none items-center gap-2 whitespace-nowrap rounded-[9px] border border-dashed border-[#D5DBE1] bg-[#F5F6F8] px-3 py-1.5 text-[10.5px] font-semibold text-[#A3ACB6] opacity-70";
+
 const ViewCertificateButton = ({ record }) => {
     const certificates = getCertificates(record);
 
     if (certificates.length === 0) {
         return (
-            <button type="button" disabled 
-            // className={CERTIFICATE_BUTTON_CLASS}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
-             title="No certificate uploaded">
-                <FileText size={14} strokeWidth={1.9} />
-                <span>View Certificate</span>
-            </button>
+            // The hint sits on a wrapper because browsers may not show a title on a disabled button.
+            <span className="inline-flex" title="No certificate uploaded">
+                <button type="button" disabled aria-disabled="true" className={CERTIFICATE_DISABLED_CLASS}>
+                    <FileText size={14} strokeWidth={1.9} />
+                    <span>View Certificate</span>
+                </button>
+            </span>
         );
     }
 
@@ -93,8 +101,7 @@ const ViewCertificateButton = ({ record }) => {
             <button
                 type="button"
                 onClick={() => openCertificate(certificates[0])}
-                // className={CERTIFICATE_BUTTON_CLASS}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
+                className={CERTIFICATE_ENABLED_CLASS}
                 title={getCertificateName(certificates[0], 0)}
             >
                 <FileText size={14} strokeWidth={1.9} />
@@ -114,10 +121,7 @@ const ViewCertificateButton = ({ record }) => {
                 onClick: ({ key }) => openCertificate(certificates[Number(key)]),
             }}
         >
-            <button type="button" 
-            // className={CERTIFICATE_BUTTON_CLASS}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
-             title="Choose a certificate">
+            <button type="button" className={CERTIFICATE_ENABLED_CLASS} title="Choose a certificate">
                 <FileText size={14} strokeWidth={1.9} />
                 <span>View Certificate ({certificates.length})</span>
             </button>
@@ -496,7 +500,6 @@ const ManagementDashboard = () => {
                 header: "Action",
                 enableSorting: false,
                 cell: ({ row }) => (
-                    <div className="flex items-center gap-2">
                     <button
                         type="button"
                         onClick={() => handleViewReport(row.original)}
@@ -506,9 +509,15 @@ const ManagementDashboard = () => {
                         <Eye size={14} strokeWidth={1.9} />
                         <span>View Report</span>
                     </button>
-                    <ViewCertificateButton record={row.original} />
-                    </div>
                 ),
+            },
+
+            // CERTIFICATE
+            {
+                id: "certificate",
+                header: "Certificate",
+                enableSorting: false,
+                cell: ({ row }) => <ViewCertificateButton record={row.original} />,
             },
         ],
         [navigate, serialOffset]

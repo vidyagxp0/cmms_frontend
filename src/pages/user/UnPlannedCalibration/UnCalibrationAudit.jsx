@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Activity, ArrowUpDown, Search, X, FileText } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -28,6 +28,29 @@ const UnCalibrationAudit = () => {
   });
 
   const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const requestRef = useRef(0);
+  const searchTimerRef = useRef(null);
+
+  /* Search the API only after the user pauses typing, and only when the term really changed. */
+  const handleSearchChange = (value) => {
+    setSearchInput(value);
+    window.clearTimeout(searchTimerRef.current);
+
+    searchTimerRef.current = window.setTimeout(() => {
+      const nextSearch = value.trim();
+      if (nextSearch === search) return;
+
+      setSearch(nextSearch);
+      setPagination((previous) => ({
+        ...previous,
+        current_page: 1,
+      }));
+    }, 500);
+  };
+
+  useEffect(() => () => window.clearTimeout(searchTimerRef.current), []);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
@@ -48,6 +71,8 @@ const UnCalibrationAudit = () => {
     fromDateValue = fromDate,
     toDateValue = toDate
   ) => {
+    const requestId = ++requestRef.current;
+
     try {
       setLoading(true);
       setError("");
@@ -70,6 +95,8 @@ const UnCalibrationAudit = () => {
       }
 
       const response = await getUnPlannedAudit(recordId, params);
+
+      if (requestId !== requestRef.current) return;
       const apiData = response?.data?.data;
 
       setRecord(apiData?.record || null);
@@ -99,13 +126,18 @@ const UnCalibrationAudit = () => {
         }));
       }
     } catch (err) {
+      if (requestId !== requestRef.current) return;
+
       console.error("USER AUDIT ERROR:", err);
       console.error("USER AUDIT ERROR RESPONSE:", err?.response?.data);
 
       setError("Failed to load audit history.");
       setAudits([]);
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) {
+        setLoading(false);
+        setHasLoaded(true);
+      }
     }
   };
 
@@ -166,6 +198,8 @@ const UnCalibrationAudit = () => {
   };
 
   const handleClearFilters = () => {
+    window.clearTimeout(searchTimerRef.current);
+    setSearchInput("");
     setSearch("");
     setFromDate("");
     setToDate("");
@@ -559,7 +593,7 @@ const UnCalibrationAudit = () => {
       </div>
 
       <div className="w-full">
-        {loading ? (
+        {loading && !hasLoaded ? (
           <div className="w-full overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white p-4">
             <Skeleton variant="table" rows={6} columns={7} />
           </div>
@@ -612,14 +646,9 @@ const UnCalibrationAudit = () => {
 
                     <input
                       type="text"
-                      value={search}
+                      value={searchInput}
                       onChange={(event) => {
-                        setSearch(event.target.value);
-
-                        setPagination((previous) => ({
-                          ...previous,
-                          current_page: 1,
-                        }));
+                        handleSearchChange(event.target.value);
                       }}
                       placeholder="Search module, field or username..."
                       className="h-10 w-full rounded-lg border border-[#D0D5DD] bg-white pl-9 pr-3 text-[12px] text-[#344054] outline-none transition focus:border-[#2F6FB0] focus:ring-1 focus:ring-[#2F6FB0]"
@@ -682,6 +711,11 @@ const UnCalibrationAudit = () => {
 
             {/* AUDIT TABLE */}
             <div className="w-full overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+              {loading ? (
+                <div className="p-4">
+                  <Skeleton variant="table" rows={6} columns={7} />
+                </div>
+              ) : (
               <CustomScrollContainer
                 maxHeight="640px"
                 direction="both"
@@ -790,6 +824,7 @@ const UnCalibrationAudit = () => {
                   </tbody>
                 </table>
               </CustomScrollContainer>
+              )}
 
               {/* PAGINATION */}
               <div className="flex flex-col gap-3 border-t border-[#E3E8EF] bg-[#F9FAFC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

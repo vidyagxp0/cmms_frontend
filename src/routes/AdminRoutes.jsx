@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { lazyPage } from "./lazyPage";
-const AdminLayout = lazyPage(() => import ("../components/layout/AdminLayout/AdminLayout"));
+// const AdminLayout = lazyPage(() => import ("../components/layout/AdminLayout/AdminLayout"));
+import AdminLayout from "../components/layout/AdminLayout/AdminLayout";
 const AdminInfo = lazyPage(() => import("../pages/admin/AdminInfo/AdminInfo"));
 const AdminSettings = lazyPage(() => import("../pages/admin/AdminSettings/AdminSettings"));
 const AdminDashboard = lazyPage(() => import("../pages/admin/AdminDashboard/Dashboard"));

@@ -5,13 +5,21 @@ import {
     UserX,
     LockKeyhole,
     Settings,
+    ArrowLeft,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import AdminPasswordPolicy from "./AdminPasswordPolicy";
 import AdminBlockedUsers from "./AdminBlockedUsers";
 import AdminChangePassword from "./AdminChangePassword";
 
 const AdminSettings = () => {
+    // Navigate to Admin Dashboard
+const navigate = useNavigate();
+
+const handleBackToDashboard = () => {
+    navigate("/admin/dashboard");
+};
 
     // Store the currently selected settings tab
     const [activeTab, setActiveTab] = useState("passwordPolicy");
@@ -64,18 +72,33 @@ const AdminSettings = () => {
     return (
         <div className="w-full space-y-6 pb-8">
 
-            {/* Page Heading */}
-            <div className="flex items-center gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C7D8D2] bg-[#E8F0ED] text-[#56766D]">
-                    <Settings size={22} />
-                </div>
+            {/* Page Heading and Back Button */}
+<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 
-                <div>
-                    <h1 className="text-2xl font-bold text-[#243238]">
-                        Admin Settings
-                    </h1>
-                </div>
-            </div>
+    {/* Page Heading - Left Side */}
+    <div className="flex items-center gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#C7D8D2] bg-[#E8F0ED] text-[#56766D]">
+            <Settings size={22} />
+        </div>
+
+        <div>
+            <h1 className="text-2xl font-bold text-[#243238]">
+                Admin Settings
+            </h1>
+        </div>
+    </div>
+
+    {/* Back Button - Right Side */}
+    <button
+        type="button"
+        onClick={handleBackToDashboard}
+        className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#C7D8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#405F54] shadow-sm transition hover:bg-[#E8F0ED]"
+    >
+        <ArrowLeft size={17} />
+        Back to Dashboard
+    </button>
+
+</div>
 
             {/* Settings Navigation */}
             <div className="rounded-2xl border border-[#D6D8D3] bg-white p-3 shadow-sm">
@@ -86,6 +109,7 @@ const AdminSettings = () => {
                         const isActive = activeTab === tab.id;
 
                         return (
+
                             <button
                                 key={tab.id}
                                 type="button"

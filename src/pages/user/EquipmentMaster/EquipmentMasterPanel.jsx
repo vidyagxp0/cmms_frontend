@@ -14,6 +14,7 @@ import {
 import { Form, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { clearMissingFieldErrors, findMissingFields, reportMissingFields } from "../../../utils/requiredFields";
 
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";
 import FormInput from "../../../components/common/Form/FormInput";
@@ -56,6 +57,19 @@ const TABS = [
   { id: "hod", label: "HOD / Designee Review ", stageId: 84 },
   { id: "qa-review", label: "QA Approval Review", stageId: 85 },
   { id: "activity", label: "Activity Log", stageId: 86 },
+];
+
+// First-tab fields that must be filled before the record can be forwarded
+// with an activity. The Save/Update button saves without this check.
+const REQUIRED_FIELDS = [
+  { name: "department_id", label: "Department", message: "Please select a department" },
+  { name: "instrument_name", label: "Equipment / Instrument Name", message: "Please enter equipment / instrument name" },
+  { name: "instrument_id_no", label: "Equipment / Instrument Code Number", message: "Please enter equipment / instrument code number" },
+  { name: "location", label: "Location", message: "Please enter location" },
+  { name: "asset_code", label: "Asset Code", message: "Please enter Asset Code" },
+  { name: "make", label: "Make", message: "Please enter make" },
+  { name: "model", label: "Model", message: "Please enter model" },
+  { name: "capacity", label: "Capacity", message: "Please enter capacity" },
 ];
 
 const MASTER_INSTRUMENT_PROCESS_ID = 16;
@@ -828,19 +842,33 @@ const EquipmentMasterPanel = () => {
     }
   };
 
+  // Save the record BEFORE the activity runs (same flow as Calibration Planner).
+  // ProcessActivities calls this first and executes the activity only when it
+  // returns true, so the data is saved at the current stage, by the user who
+  // has permission there, and a failed save stops the activity.
+  const handleSaveBeforeActivity = async () => {
+    if (isSaving) return false;
+
+    // Mandatory first-tab fields are enforced only when forwarding the record.
+    const missing = findMissingFields(form, REQUIRED_FIELDS);
+    if (reportMissingFields(form, missing)) {
+      toast.error(`Required fields missing: ${missing.map((field) => field.label).join(", ")}`);
+      setActiveTab(TABS[0].id);
+      return false;
+    }
+
+    return (await handleSubmit(form.getFieldsValue(true))) === true;
+  };
+
   /* ───────── Activity success callback ───────── */
   const handleActivitySuccess = async () => {
     try {
-      if (canPerformActivity) {
-        const values = form.getFieldsValue(true);
-        await handleSubmit(values);
-      } else {
-        // Refresh detail first, then permissions and logs.
-        await fetchDetail(false);
-        await Promise.all([fetchPermissions(), fetchActivityLogs()]);
-      }
+      // The record was already saved by handleSaveBeforeActivity, so only
+      // refresh here. Detail first: permissions/logs read refs it sets.
+      await fetchDetail(false);
+      await Promise.all([fetchPermissions(), fetchActivityLogs()]);
     } catch (error) {
-      console.error("Failed to save equipment after activity:", error);
+      console.error("Failed to refresh equipment after activity:", error);
     }
   };
 
@@ -954,6 +982,7 @@ const EquipmentMasterPanel = () => {
                 userId={loginUserId}
                 activityApi={executeEquipmentMasterActivity}
                 onActivitySuccess={handleActivitySuccess}
+                onBeforeActivity={handleSaveBeforeActivity}
                 canPerformActivity={canPerformActivity}
                 permissionsLoading={permissionsLoading}
                 auditRoute={"/user/equipment-master-audit"}
@@ -982,7 +1011,10 @@ const EquipmentMasterPanel = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
-        onValuesChange={() => setIsDirty(true)}
+        onValuesChange={(changedValues) => {
+          setIsDirty(true);
+          clearMissingFieldErrors(form, changedValues);
+        }}
         className="w-full [&_.ant-form-item-label>label]:!text-[12px] [&_.ant-form-item-label>label]:!font-semibold [&_.ant-form-item-label]:!pb-1.5 [&_.ant-form-item-explain-error]:!text-[11px]"
       >
         {/* ─── TAB 1: GENERAL INFORMATION ─── */}
@@ -998,9 +1030,6 @@ const EquipmentMasterPanel = () => {
                   Select Department
                 </span>
               }
-              rules={[
-                { required: true, message: "Please select a department" },
-              ]}
               className="!mb-4"
             >
               <Select
@@ -1024,7 +1053,6 @@ const EquipmentMasterPanel = () => {
                   Equipment / Instrument Name
                 </span>
               }
-              rules={[{ required: true, whitespace: true, message: "Please enter equipment / instrument name" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter equipment / instrument name" disabled={!isInstrumentEditable} />
@@ -1039,7 +1067,6 @@ const EquipmentMasterPanel = () => {
                   Equipment / Instrument Code Number
                 </span>
               }
-              rules={[{ required: true, whitespace: true, message: "Please enter equipment / instrument code number" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter equipment / instrument code number" disabled={!isInstrumentEditable} />
@@ -1054,7 +1081,6 @@ const EquipmentMasterPanel = () => {
                   Location
                 </span>
               }
-              rules={[{ required: true, whitespace: true, message: "Please enter location" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter location" disabled={!isInstrumentEditable} />
@@ -1069,7 +1095,6 @@ const EquipmentMasterPanel = () => {
                   Asset Code
                 </span>
               }
-              rules={[{ required: true, whitespace: true, message: "Please enter Asset Code" }]}
               className="!mb-4"
             >
               <SymbolicInput
@@ -1088,7 +1113,6 @@ const EquipmentMasterPanel = () => {
                   Make
                 </span>
               }
-              rules={[{ required: true, whitespace: true, message: "Please enter make" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter make" disabled={!isInstrumentEditable} />
@@ -1103,7 +1127,6 @@ const EquipmentMasterPanel = () => {
                   Model
                 </span>
               }
-              rules={[{ required: true, whitespace: true, message: "Please enter model" }]}
               className="!mb-4"
             >
               <FormInput placeholder="Enter model" disabled={!isInstrumentEditable} />
@@ -1118,7 +1141,6 @@ const EquipmentMasterPanel = () => {
                   Capacity
                 </span>
               }
-              rules={[{ required: true, whitespace: true, message: "Please enter capacity" }]}
               className="!mb-4"
             >
               <SymbolicInput

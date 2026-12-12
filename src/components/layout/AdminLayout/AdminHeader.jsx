@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ChevronDown,ShieldCheck} from "lucide-react";
 import ProfileMenu from "../UserLayout/ProfileMenu";
-import { useAuthStore } from "../../../store/authStore";
+import { useAuthStore} from "../../../store/authStore";
 import SessionTimer from "../../common/SessionTimer/SessionTimer";
 import AdminProfileMenu from "../UserLayout/AdminProfileMenu";
 
 
 const AdminHeader = () => {
+    const navigate= useNavigate();
+
     const user = useAuthStore((state) => state.user);
+    console.log(user);
     const [showProfile, setShowProfile] = useState(false);
     const dropdownRef = useRef(null);
     const userName = user?.name 
@@ -27,6 +31,13 @@ const AdminHeader = () => {
 
     const initial = userName?.charAt(0)?.toUpperCase() || "A";
 
+    const handleProfileClick=()=>{
+        setShowProfile(false);
+
+        navigate("/admin/admin-information",{
+            state: {activeTab: "profile"}
+        })
+    }
     return (
         <header
             className="fixed top-0 right-0 z-50 h-[74px] w-full border-b border-[#CBE3D6] bg-[#F4FAF7]"
@@ -130,10 +141,15 @@ const AdminHeader = () => {
                             userRole={userRole}
                             onProfile={() => {
                                 setShowProfile(false);
+
+                                navigate("/admin/admin-information",{
+                                    state:{activeTab:"profile"}
+                                })
                             }}
                             onSettings={() => {
-                                setShowProfile(false);
-                            }}
+                               setShowProfile(false);
+                               navigate("/admin/admin-settings");
+                           }}
                             onLogout={() => {
                                 setShowProfile(false);
                             }}

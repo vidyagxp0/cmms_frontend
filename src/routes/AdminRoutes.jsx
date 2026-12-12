@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { lazyPage } from "./lazyPage";
 import AdminLayout from "../components/layout/AdminLayout/AdminLayout";
+import AdminInfo from "../pages/admin/AdminInfo/AdminInfo";
+import AdminSettings from "../pages/admin/AdminSettings/AdminSettings";
 const AdminDashboard = lazyPage(() => import("../pages/admin/AdminDashboard/Dashboard"));
 const UserManagementList = lazyPage(() => import("../pages/admin/UserManage/UserManagementList"));
 const RolesManagementList = lazyPage(() => import("../pages/admin/RolesManage/RolesManagementList"));
@@ -29,6 +31,8 @@ function AdminRoutes() {
         <Route path="department-management" element={<DepartmentManagelist />} />
         <Route path="audit-history" element={<AuditHistory />} />
         <Route path="users-monitoring" element={<UserMonitoring />} />
+        <Route path="admin-information" element={<AdminInfo/>}/>
+        <Route path="admin-settings" element={<AdminSettings/>}/>
       </Route>
     </Routes>
   );

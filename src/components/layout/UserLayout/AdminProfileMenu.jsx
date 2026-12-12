@@ -51,6 +51,10 @@ const AdminProfileMenu = ({
 
     const initial = userName?.charAt(0)?.toUpperCase() || "A";
 
+const handleProfileClick=()=>{
+        onProfile?.();
+        };
+
     const authType = sessionStorage.getItem("auth_type");
     const isSystemAdmin = authType === "Admin";
 
@@ -80,6 +84,8 @@ const AdminProfileMenu = ({
     const textAccentMuted = isSystemAdmin
         ? "text-[#718A83]"
         : "text-[#75858D]";
+
+        
 
     return (
         <>
@@ -180,7 +186,7 @@ const AdminProfileMenu = ({
                             {/* PROFILE */}
                             <button
                                 type="button"
-                                onClick={onProfile}
+                                onClick={handleProfileClick}
                                 className={`
                                     flex
                                     w-full

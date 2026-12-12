@@ -4,7 +4,7 @@ import { Input, Select, DatePicker } from "antd";
 import dayjs from "dayjs";
 import UserModal from "../../../components/common/UserModal/UserModal";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
-import { updateCalibration } from "../../../services/usersApi/calibrationApi";
+import GridDeleteSaveNote from "../../../components/common/DataTable/GridDeleteSaveNote";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
@@ -29,7 +29,6 @@ const InstrumentCalibrationGrid = ({
   addButtonLabel = "Add Row",
   minRows = 0,
   maxRows,
-  recordId,
   disabled = false,
   showAddButton = false,
   equipmentOptions = [],
@@ -64,7 +63,6 @@ const InstrumentCalibrationGrid = ({
   const rows = Array.isArray(value) ? value : [];
   const [deleteRowIndex, setDeleteRowIndex] = useState(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
 
   /* Combine Equipment Name + Instrument ID No. for the dropdown labels */
   const combinedEquipmentOptions = useMemo(() => {
@@ -112,7 +110,6 @@ const InstrumentCalibrationGrid = ({
   const handleDeleteRow = (rowIndex) => {
     if (disabled) return;
     if (rows.length <= minRows) return;
-    setSelectedId(recordId);
     setDeleteRowIndex(rowIndex);
     setIsDeleteModalOpen(true);
   };
@@ -123,8 +120,7 @@ const InstrumentCalibrationGrid = ({
       const updatedRows = rows
         .filter((_, index) => index !== deleteRowIndex)
         .map((row, index) => ({ ...row, row_id: index + 1 }));
-      const payload = { gridData: updatedRows };
-      if (selectedId) await updateCalibration(selectedId, payload);
+      // Removed from the grid only; the change is saved with the form (Update / activity).
       onChange(updatedRows);
       setDeleteRowIndex(null);
       setIsDeleteModalOpen(false);
@@ -520,7 +516,8 @@ const InstrumentCalibrationGrid = ({
 
       <UserModal isOpen={isDeleteModalOpen} onClose={handleCancelDelete} title="Delete Row" description="Please confirm this action before continuing." width="max-w-[420px]">
         <div className="space-y-5">
-          <p className="text-[13px] leading-6 text-[#596760]">Are you sure you want to delete this row? This action cannot be undone.</p>
+          <p className="text-[13px] leading-6 text-[#596760]">Are you sure you want to delete this row?</p>
+          <GridDeleteSaveNote />
           <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
             <button type="button" onClick={handleCancelDelete} className="h-9 rounded-lg border border-[#D5DEDA] bg-white px-4 text-[12px] font-semibold text-[#596760] transition-all duration-200 hover:bg-[#F6F8F7] hover:text-[#263B35] active:scale-[0.98]">Cancel</button>
             <button type="button" onClick={handleConfirmDelete} className="h-9 rounded-lg bg-[#F52F3E] px-4 text-[12px] font-semibold text-white shadow-[0_4px_12px_rgba(245,47,62,0.20)] transition-all duration-200 hover:bg-[#E52635] hover:shadow-[0_6px_15px_rgba(245,47,62,0.28)] active:scale-[0.98]">Delete Row</button>

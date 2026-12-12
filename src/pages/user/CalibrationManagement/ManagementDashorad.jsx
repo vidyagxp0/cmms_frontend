@@ -72,15 +72,16 @@ const openCertificate = (file) => {
     window.open(getCertificateUrl(file), "_blank", "noopener,noreferrer");
 };
 
-const CERTIFICATE_BUTTON_CLASS =
-    "inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#C9D9D3] bg-white px-3 py-1.5 text-[10.5px] font-bold text-[#56766D] shadow-[0_1px_4px_rgba(86,118,109,0.045)] transition-all duration-200 hover:border-[#AFC5BC] hover:bg-[#E2ECE8] hover:text-[#48685F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-muted)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white";
 
 const ViewCertificateButton = ({ record }) => {
     const certificates = getCertificates(record);
 
     if (certificates.length === 0) {
         return (
-            <button type="button" disabled className={CERTIFICATE_BUTTON_CLASS} title="No certificate uploaded">
+            <button type="button" disabled 
+            // className={CERTIFICATE_BUTTON_CLASS}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
+             title="No certificate uploaded">
                 <FileText size={14} strokeWidth={1.9} />
                 <span>View Certificate</span>
             </button>
@@ -92,7 +93,8 @@ const ViewCertificateButton = ({ record }) => {
             <button
                 type="button"
                 onClick={() => openCertificate(certificates[0])}
-                className={CERTIFICATE_BUTTON_CLASS}
+                // className={CERTIFICATE_BUTTON_CLASS}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
                 title={getCertificateName(certificates[0], 0)}
             >
                 <FileText size={14} strokeWidth={1.9} />
@@ -112,7 +114,10 @@ const ViewCertificateButton = ({ record }) => {
                 onClick: ({ key }) => openCertificate(certificates[Number(key)]),
             }}
         >
-            <button type="button" className={CERTIFICATE_BUTTON_CLASS} title="Choose a certificate">
+            <button type="button" 
+            // className={CERTIFICATE_BUTTON_CLASS}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[10.5px] font-bold text-[#2563EB] shadow-[0_1px_4px_rgba(37,99,235,0.045)] transition-all duration-200 hover:border-[#93C5FD] hover:bg-[#DBEAFE] hover:text-[#1D4ED8] hover:shadow-[0_3px_9px_rgba(37,99,235,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-1"
+             title="Choose a certificate">
                 <FileText size={14} strokeWidth={1.9} />
                 <span>View Certificate ({certificates.length})</span>
             </button>

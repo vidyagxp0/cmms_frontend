@@ -114,7 +114,7 @@ const buildProcessData = (values, systemFields) => [
   },
   {
     key: "equipmentInstrumentId",
-    label: "Equipment Code",
+    label: "Equipment ID",
     value: values?.equipmentInstrumentId || "",
   },
   {
@@ -1202,13 +1202,13 @@ const AddendumPreventiveChildPanel = () => {
               name="equipmentInstrumentId"
                label={
                 <span className="inline-flex items-center">
-                  Equipment Code
-                  <RequiredAsterisk message="Equipment Code are required to proceed. Please enter your Equipment Code." />
+                  Equipment ID
+                  <RequiredAsterisk message="Equipment ID are required to proceed. Please enter your Equipment ID." />
                 </span>
               }
               className="!mb-4"
             >
-              <FormInput placeholder="Equipment code" disabled />
+              <FormInput placeholder="Equipment ID" disabled />
             </Form.Item>
 
             <Form.Item

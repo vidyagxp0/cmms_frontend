@@ -7,7 +7,7 @@ const REQUIRED_HEADERS = [
   "Sr. No.",
   "Field Instrument Name",
   "Instrument Tag Number",
-  "Equipment Code",
+  "Equipment ID",
   "Location",
   "Make",
   "Model",

@@ -600,7 +600,7 @@ const AddendumCalibrationChildCreate = () => {
                     <RequiredAsterisk message="Short Description are required to proceed. Please enter your Short Description." />
                   </span>
                 }
-                className="!mb-4"
+                className="!mb-4 md:col-span-2"
               >
                 <FormTextArea rows={3} placeholder="Enter short description" />
               </Form.Item>

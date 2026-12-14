@@ -258,7 +258,7 @@ const InstrumentCalibrationGrid = ({
     );
   };
 
-  const renderDateField = (row, key, rowIndex) => {
+  const renderDateField = (row, key, rowIndex, forceDisabled = false) => {
     const val = row[key];
     return (
       <DatePicker
@@ -267,7 +267,7 @@ const InstrumentCalibrationGrid = ({
         format="DD-MM-YYYY"
         variant="borderless"
         className="!h-8 !w-full !px-2 !text-[11px] !font-medium !text-[#263B35] hover:bg-[#F3F6F4] cursor-pointer disabled:!cursor-not-allowed disabled:!bg-[#F9FAF9] disabled:!text-[#263B35]"
-        disabled={disabled}
+        disabled={disabled || forceDisabled}
         placeholder="DD/MM/YYYY"
       />
     );
@@ -444,7 +444,7 @@ const InstrumentCalibrationGrid = ({
                       {renderDateField(row, "calibrationNextDueDate", rowIndex)}
                     </td>
                     <td className="border border-[#D5DFDB] p-0 align-middle min-h-[40px]">
-                      {renderDateField(row, "calibrationDoneDate", rowIndex)}
+                      {renderDateField(row, "calibrationDoneDate", rowIndex, true)}
                     </td>
 
                     <td className="border border-[#D5DFDB] p-0 align-middle min-h-[40px]">

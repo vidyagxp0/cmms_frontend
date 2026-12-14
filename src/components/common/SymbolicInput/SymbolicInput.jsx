@@ -13,7 +13,7 @@ export const UNIT_MASTER = [
   { discipline: "pH", units: ["pH"] },
   { discipline: "Rotataion", units: ["rpm"] },
   { discipline: "Elecrical", units: ["mV", "V", "mA"] },
-  { discipline: "Time", units: ["min", "1/100 sec", "Hr", "sec", "min:sec:1/100 sec", "Hr:min:sec:1/100 sec", "Hr:min"] },
+  { discipline: "Time", units: ["min", "1/100 sec", "Hr", "sec", "min:sec:1/100 sec", "Hr:min:sec:1/100 sec", "Hr:min", "min:sec"] },
   { discipline: "Level", units: ["mm", "Litres"] },
   { discipline: "Speed", units: ["mm/hr"] },
   { discipline: "distance", units: ["cm", "mm"] },

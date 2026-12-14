@@ -1,4 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+
+// If the current stage never shows up in the stage list (for example an
+// inactive stage), stop waiting after this long and render what we have.
+const STAGE_MATCH_TIMEOUT_MS = 4000;
 
 const ProcessStage = ({
     stages = [],
@@ -18,7 +22,34 @@ const ProcessStage = ({
         activeStageId !== null &&
         activeStageId !== undefined &&
         activeStageId !== "";
-    const isStagesReady = !loading && hasActiveStage;
+
+    // Panels start with a default process id and fetch that process's stages
+    // before the record tells them the real process. Those stages do not
+    // contain the record's current stage, so wait until they do (the
+    // cancelled stage is the exception: it can be missing from the list).
+    const isActiveStageInList = stages.some(
+        (stage) => Number(stage?.id) === Number(activeStageId)
+    );
+    const isCancelledById =
+        cancelledStageId !== null &&
+        cancelledStageId !== undefined &&
+        Number(activeStageId) === Number(cancelledStageId);
+    const isWaitingForMatch =
+        !loading && hasActiveStage && !isActiveStageInList && !isCancelledById;
+
+    const waitKey = `${activeStageId}|${stages.map((stage) => stage?.id).join(",")}`;
+    const [timedOutKey, setTimedOutKey] = useState(null);
+
+    useEffect(() => {
+        if (!isWaitingForMatch) return undefined;
+        const timer = window.setTimeout(() => setTimedOutKey(waitKey), STAGE_MATCH_TIMEOUT_MS);
+        return () => window.clearTimeout(timer);
+    }, [isWaitingForMatch, waitKey]);
+
+    const isStagesReady =
+        !loading &&
+        hasActiveStage &&
+        (!isWaitingForMatch || timedOutKey === waitKey);
 
     if (!isStagesReady) {
         // Match the real stage count when we already know it.

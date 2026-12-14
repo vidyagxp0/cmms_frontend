@@ -118,10 +118,12 @@ const toDayjs = (val) => {
   if (typeof val === "string") {
     const trimmed = val.trim();
     if (!trimmed) return null;
-    const generic = dayjs(trimmed);
-    if (generic.isValid()) return generic;
+    // Day-first first: the backend stores DD/MM/YYYY, and a generic parse
+    // would read "08/12/2026" as 12 August instead of 8 December.
     const dmy = dayjs(trimmed, "DD/MM/YYYY", true);
-    return dmy.isValid() ? dmy : null;
+    if (dmy.isValid()) return dmy;
+    const generic = dayjs(trimmed);
+    return generic.isValid() ? generic : null;
   }
   const d = dayjs(val);
   return d.isValid() ? d : null;
@@ -225,7 +227,7 @@ const CalibrationChildPanel = () => {
   const navigate = useNavigate();
   const { recordId } = useParams();
   const [workflowStages, setWorkflowStages] = useState([]);
-  const [processId, setProcessId] = useState(5);
+  const [processId, setProcessId] = useState(2);
   const [activeStageId, setActiveStageId] = useState(null);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
@@ -610,34 +612,6 @@ const CalibrationChildPanel = () => {
     },
     [calibrationDoneDayjs]
   );
-  // Mirror the Master Instruments grid's "Calibration Next Due Date" into the
-  // form's "Calibration Next Due Date" field (first row that has a date).
-  // setFieldsValue does not fire onValuesChange, so this won't mark the form dirty.
-  useEffect(() => {
-    const gridNextDue = asArray(calibrationResultTest)
-      .map((row) => toDayjs(row?.calibrationNextDueDate))
-      .find(Boolean);
-    const current = toDayjs(form.getFieldValue("nextCalibrationDate"));
-    if (!gridNextDue) {
-      if (current) form.setFieldsValue({ nextCalibrationDate: null });
-      return;
-    }
-    if (current && current.isSame(gridNextDue, "day")) return;
-    form.setFieldsValue({ nextCalibrationDate: gridNextDue });
-  }, [calibrationResultTest, form]);
-  // Same for "Calibration Done Date": grid column -> form field.
-  useEffect(() => {
-    const gridDoneDate = asArray(calibrationResultTest)
-      .map((row) => toDayjs(row?.calibrationdoneDATE))
-      .find(Boolean);
-    const current = toDayjs(form.getFieldValue("previousCalibrationDate"));
-    if (!gridDoneDate) {
-      if (current) form.setFieldsValue({ previousCalibrationDate: null });
-      return;
-    }
-    if (current && current.isSame(gridDoneDate, "day")) return;
-    form.setFieldsValue({ previousCalibrationDate: gridDoneDate });
-  }, [calibrationResultTest, form]);
   const systemValues = {
     documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
     documentType: "Formats",

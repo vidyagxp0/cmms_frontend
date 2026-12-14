@@ -231,7 +231,7 @@ const AddendumCalibrationChildPanel = () => {
   const { recordId } = useParams();
 
   const [workflowStages, setWorkflowStages] = useState([]);
-  const [processId, setProcessId] = useState(12);
+  const [processId, setProcessId] = useState(4);
   const [activeStageId, setActiveStageId] = useState(null);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);

@@ -134,7 +134,7 @@ const UnCreateCalibrationPanel = () => {
   const [usersLoading, setUsersLoading] = useState(true);
   const [workflowLoading, setWorkflowLoading] = useState(true);
   const [workflowStages, setWorkflowStages] = useState([]);
-  const [processId, setProcessId] = useState(14);
+  const [processId, setProcessId] = useState(5);
   const [activeStageId, setActiveStageId] = useState(null);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
@@ -401,7 +401,7 @@ const UnCreateCalibrationPanel = () => {
       const response = await getUnPlannedCalibrationDetail(recordId);
       const responseData = response?.data?.data;
       if (!responseData) { toast.error("Unplanned Calibration Planner record not found."); return; }
-      setProcessId(responseData?.process_id || 14);
+      setProcessId(responseData?.process_id || 5);
       const backendStageId = responseData?.stage?.id || responseData?.stage_id || null;
       setActiveStageId(backendStageId);
       setProcessName(responseData?.process?.name || "");

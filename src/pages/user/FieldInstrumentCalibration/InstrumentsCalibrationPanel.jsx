@@ -160,7 +160,7 @@ const InstrumentCalibrationPanel = () => {
   const [usersLoading, setUsersLoading] = useState(true);
   const [workflowLoading, setWorkflowLoading] = useState(true);
   const [workflowStages, setWorkflowStages] = useState([]);
-  const [processId, setProcessId] = useState(8);
+  const [processId, setProcessId] = useState(3);
   const [activeStageId, setActiveStageId] = useState(null);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);

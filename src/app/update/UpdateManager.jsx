@@ -4,6 +4,7 @@ import { RefreshCw, X } from "lucide-react";
 import {
     applyUpdateIfSafe,
     checkForUpdate,
+    markNewScreen,
     reloadToLatest,
     startVersionMonitor,
     useUpdateStore,
@@ -12,10 +13,12 @@ import { useActivityState } from "./activityGuard";
 
 /**
  * Keeps open tabs on the latest deployment without risking unsaved work:
- *  - checks /version.json on focus, on return to the tab, when back online,
- *    every 10 minutes while visible, and on in-app navigation (throttled);
- *  - applies a known update automatically on navigation, but only when no
- *    form is dirty and no save / e-signature / upload is in progress;
+ *  - checks /version.json at start-up, on focus, on return to the tab, when
+ *    back online, every 5 minutes while visible (configurable), and on in-app
+ *    navigation (throttled); see appVersion.js;
+ *  - applies a known update automatically on navigation or when the user is
+ *    idle, but only when no form is dirty, nothing was typed on the screen and
+ *    no save / e-signature / upload / download is in progress;
  *  - otherwise shows a non-blocking banner the user can act on.
  */
 export default function UpdateManager() {
@@ -29,6 +32,8 @@ export default function UpdateManager() {
             firstRender.current = false;
             return;
         }
+        // Whatever was typed on the previous screen is gone with it.
+        markNewScreen();
         // A route change is a natural break: apply a pending update if safe,
         // otherwise check (throttled) whether one exists.
         if (!applyUpdateIfSafe()) {
@@ -44,6 +49,7 @@ export function UpdateBanner() {
     const latestVersion = useUpdateStore((s) => s.latestVersion);
     const dismissedVersion = useUpdateStore((s) => s.dismissedVersion);
     const reloadDidNotHelp = useUpdateStore((s) => s.reloadDidNotHelp);
+    const pageTouched = useUpdateStore((s) => s.pageTouched);
     const { safe, pendingWrites } = useActivityState();
     const [updating, setUpdating] = useState(false);
 
@@ -57,11 +63,11 @@ export function UpdateBanner() {
 
     const message = reloadDidNotHelp
         ? "Your browser is still loading the previous version from its cache. Close all CMMS tabs and open CMMS again. If this keeps happening, contact IT support."
-        : safe
-            ? "A new version of CMMS is available. Update now to get the latest improvements."
+        : safe && !pageTouched
+            ? "A new version is available. The application will update automatically when it is idle, or you can update now."
             : pendingWrites > 0
-                ? "A new version of CMMS is available. It will be ready to install as soon as your current save finishes."
-                : "A new version of CMMS is available. Save or discard your changes first; the update is applied automatically when you leave this page.";
+                ? "A new version is available. The application will update automatically when your current work is complete."
+                : "A new version is available. The application will update automatically when your current work is complete. Save or discard your changes first.";
 
     return (
         <div

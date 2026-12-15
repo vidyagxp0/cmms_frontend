@@ -10,6 +10,16 @@ export const getAllActivites = (stageId) =>
         api.get(`/user/activities-list/${stageId}`)
     );
 
+// Record panels call this as soon as the record detail has told them the
+// current stage, BEFORE the panel re-renders. The panel's activities effect
+// runs only after the (large) form has rendered; it then asks for the same
+// stage and simply joins this in-flight / cached request instead of starting
+// the request late. Errors are left to the effect's own handling.
+export const prefetchStageActivities = (stageId) => {
+    if (!stageId) return;
+    getAllActivites(stageId).catch(() => { /* reported by the panel's effect */ });
+};
+
 export const getAllActivityLogs = (recordId, processId) => {
     return api.get(`/user/user-activity-history/${recordId}/${processId}`);
 };

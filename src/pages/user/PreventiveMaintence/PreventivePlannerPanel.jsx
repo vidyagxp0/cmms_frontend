@@ -34,8 +34,7 @@ import {
   getAllPermissions,
   getAllStages,
   getAllDepartments,
-  getAllDepartmentMasters,
-} from "../../../services/usersApi/workflowCommonApi";
+  getAllDepartmentMasters, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import PreventiveGrid, {
   getRowBiggestFrequency,
   createEmptyWeeklyData,
@@ -459,6 +458,8 @@ const PreventivePlannerPanel = () => {
           const backendStageId =
             responseData?.stage?.id || responseData?.stage_id || null;
           setActiveStageId(backendStageId);
+          // Start the stage activities now, not after the form has rendered.
+          prefetchStageActivities(backendStageId);
           setProcessName(responseData?.process?.name || "");
         }
 

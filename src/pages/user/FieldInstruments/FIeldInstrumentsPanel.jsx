@@ -46,8 +46,7 @@ import {
   getAllActivites,
   getAllActivityLogs,
   getAllStages,
-  getAllDepartments,
-} from "../../../services/usersApi/workflowCommonApi";
+  getAllDepartments, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
 /* ───────────────────────── Tabs config ───────────────────────── */
@@ -423,12 +422,16 @@ const FIeldInstrumentsPanel = () => {
 
         setChecklistConfig(normalizeIncomingChecklist(data.checklist_config));
 
-        if (data.process_id) setProcessId(data.process_id);
+        // Keep the same value when only the type differs ("16" vs 16), so the
+        // activity history is not fetched a second time for the same process.
+        if (data.process_id) setProcessId((prev) => (Number(prev) === Number(data.process_id) ? prev : data.process_id));
         setProcessName(data?.process?.name || "Field Instrument");
 
         const backendStageId =
           data?.stage_id?.id ?? data?.stage_id ?? null;
         setActiveStageId(backendStageId);
+        // Start the stage activities now, not after the form has rendered.
+        if (!isImportedRef.current) prefetchStageActivities(backendStageId);
       } catch (error) {
         console.error("Failed to fetch field instrument detail:", error);
         toast.error(

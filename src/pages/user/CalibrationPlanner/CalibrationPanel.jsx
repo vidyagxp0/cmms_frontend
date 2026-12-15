@@ -27,8 +27,7 @@ import {
   getAllStages,
   getAllDepartments,
   getAllDepartmentMasters,
-  getAllDepartmentMastersGlobal
-} from "../../../services/usersApi/workflowCommonApi";
+  getAllDepartmentMastersGlobal, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
@@ -455,6 +454,8 @@ const CreateCalibrationPanel = () => {
       setProcessId(responseData?.process_id || null);
       const backendStageId = responseData?.stage?.id || responseData?.stage_id || null;
       setActiveStageId(backendStageId);
+      // Start the stage activities now, not after the form has rendered.
+      prefetchStageActivities(backendStageId);
       setProcessName(responseData?.process?.name || "");
       const processData = responseData?.process_data || [];
       const recordNumber = getProcessValue(processData, "recordNumber");

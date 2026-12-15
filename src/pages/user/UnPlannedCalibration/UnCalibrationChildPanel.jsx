@@ -30,7 +30,7 @@ import {
   executeUnPlannedCalibrationChildActivity,
 } from "../../../services/usersApi/calibrationApi";
 import SymbolicInput from "../../../components/common/SymbolicInput/SymbolicInput";
-import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages } from "../../../services/usersApi/workflowCommonApi";
+import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
@@ -373,6 +373,8 @@ const UnCalibrationChildPanel = () => {
       if (!data) { toast.error("Unplanned Calibration Management record not found."); return; }
       setProcessId(data?.process_id || null);
       setActiveStageId(data?.stage?.id || data?.stage_id || null);
+      // Start the stage activities now, not after the form has rendered.
+      prefetchStageActivities(data?.stage?.id || data?.stage_id || null);
       setProcessName(data?.process?.name || "");
       setParentId(data?.parent_id || null);
       const processData = data?.process_data || [];

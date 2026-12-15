@@ -87,4 +87,21 @@ describe("API request optimisations", () => {
         await save;
         expect(getActivitySnapshot().pendingWrites).toBe(0);
     });
+    it("tracks report downloads (blob GETs) so an update reload never aborts them; plain reads do not block", async () => {
+        let release;
+        adapter.mockImplementationOnce((config) => new Promise((r) => { release = () => r({ data: new Blob(["%PDF"]), status: 200, statusText: "OK", headers: {}, config }); }));
+        const download = api.get("/user/report/1", { responseType: "blob" });
+        await vi.waitFor(() => expect(getActivitySnapshot().pendingWrites).toBe(1));
+        release();
+        await download;
+        expect(getActivitySnapshot().pendingWrites).toBe(0);
+
+        let releaseRead;
+        adapter.mockImplementationOnce((config) => new Promise((r) => { releaseRead = () => r({ data: {}, status: 200, statusText: "OK", headers: {}, config }); }));
+        const read = api.get("/user/list");
+        await vi.waitFor(() => expect(releaseRead).toBeTypeOf("function"));
+        expect(getActivitySnapshot().pendingWrites).toBe(0);
+        releaseRead();
+        await read;
+    });
 });

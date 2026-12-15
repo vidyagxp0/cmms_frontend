@@ -961,7 +961,7 @@ const handleCancelDelete = () => {
     </>
 ) : (
     column.title.replace(/\.$/, "")
-)}
+)} 
                       {column.key === "equipmentInstrumentName" && (
                         <RequiredAsterisk
                           message="Instrument Name is required. Please select an instrument to proceed."

@@ -54,7 +54,7 @@ const CALIBRATION_COLUMNS = [
   { key: "category", title: "Category", type: "select", placeholder: "Select", minWidth: 110, options: [{ value: "critical", label: "Critical" }, { value: "non-critical", label: "Non-Critical" }, { value: "indicative", label: "Indicative" }] },
 
   // ✅ EXISTING — UNTOUCHED
-  { key: "plannedDate", title: "Planned date / Calibration Done on", type: "dualDate", minWidth: 320 },
+  { key: "plannedDate", title: "Planned date / Calibration Done on",  type: "dualDate", minWidth: 320, required: true },
 
   // ✅ EXISTING — UNTOUCHED
   { key: "nextPlannedDate", title: "Next Planned date / Next Calibration Done on", type: "dualDateNext", minWidth: 340 },
@@ -953,7 +953,15 @@ const handleCancelDelete = () => {
                     className="border border-[#D5DFDB] px-2 py-2 text-left align-middle text-[10px] font-bold text-[#43564F]"
                   >
                     <div className="flex items-center gap-1">
-                      {column.title.replace(/\.$/, "")}
+                      {column.key === "plannedDate" ? (
+    <>
+        Planned date
+        <RequiredAsterisk message="Planned date is required." />
+        {" / Calibration Done on"}
+    </>
+) : (
+    column.title.replace(/\.$/, "")
+)}
                       {column.key === "equipmentInstrumentName" && (
                         <RequiredAsterisk
                           message="Instrument Name is required. Please select an instrument to proceed."

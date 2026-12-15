@@ -1,6 +1,7 @@
 
 import React, { useState } from "react";
 import { UserX, Unlock, Search } from "lucide-react";
+import { toast } from "sonner";
 
 const AdminBlockedUsers = () => {
 
@@ -45,13 +46,16 @@ const handleUnblock = (userId) => {
     setSelectedUserId(userId);
 };
 
-// Confirm unblock action
+
+// Confirm unblock action and show success toast
 const confirmUnblock = () => {
     setBlockedUsers((prevUsers) =>
         prevUsers.filter((user) => user.id !== selectedUserId)
     );
 
     setSelectedUserId(null);
+
+    toast.success("User unblocked successfully!");
 };
 
 // Cancel unblock action

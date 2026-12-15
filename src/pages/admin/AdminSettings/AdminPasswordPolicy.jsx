@@ -17,6 +17,14 @@ const AdminPasswordPolicy = () => {
     });
 
     const [policySaved, setPolicySaved] = useState(false);
+
+    // Store validation errors for individual fields
+const [fieldErrors, setFieldErrors] = useState({
+    minLength: "",
+    maxLength: "",
+    expiryDays: "",
+});
+
     // Update password policy fields
     const handlePolicyChange = (field, value) => {
         setPasswordPolicy((prev) => ({
@@ -25,30 +33,50 @@ const AdminPasswordPolicy = () => {
         }));
 
         setPolicySaved(false);
+
+        setFieldErrors((prev) => ({
+    ...prev,
+    [field]: "",
+}));
     };
 
     // Validate password policy before saving
-    const handleSavePolicy = () => {
-        if (
-            passwordPolicy.minLength === "" ||
-            passwordPolicy.maxLength === "" ||
-            passwordPolicy.expiryDays === ""
-        ) {
-            alert("Please fill in all password policy fields.");
-            return;
-        }
-
-        if (
-            Number(passwordPolicy.minLength) < 1 ||
-            Number(passwordPolicy.maxLength) < Number(passwordPolicy.minLength) ||
-            Number(passwordPolicy.expiryDays) < 1
-        ) {
-            alert("Please enter valid password policy values.");
-            return;
-        }
-
-        setPolicySaved(true);
+const handleSavePolicy = () => {
+    const errors = {
+        minLength: "",
+        maxLength: "",
+        expiryDays: "",
     };
+
+    if (passwordPolicy.minLength === "") {
+        errors.minLength = "Minimum length is required.";
+    } else if (Number(passwordPolicy.minLength) < 1) {
+        errors.minLength = "Minimum length must be at least 1.";
+    }
+
+    if (passwordPolicy.maxLength === "") {
+        errors.maxLength = "Maximum length is required.";
+    } else if (
+        Number(passwordPolicy.maxLength) < Number(passwordPolicy.minLength)
+    ) {
+        errors.maxLength = "Maximum length must be greater than or equal to minimum length.";
+    }
+
+    if (passwordPolicy.expiryDays === "") {
+        errors.expiryDays = "Password expiry days are required.";
+    } else if (Number(passwordPolicy.expiryDays) < 1) {
+        errors.expiryDays = "Expiry days must be at least 1.";
+    }
+
+    setFieldErrors(errors);
+
+    if (Object.values(errors).some((error) => error !== "")) {
+        setPolicySaved(false);
+        return;
+    }
+
+    setPolicySaved(true);
+};
 
     return (
         <div className="space-y-6">
@@ -83,7 +111,14 @@ const AdminPasswordPolicy = () => {
                         placeholder="Enter minimum length"
                         className="w-full rounded-xl border border-[#D6D8D3] bg-white px-4 py-3 text-sm outline-none focus:border-[#56766D] focus:ring-2 focus:ring-[#56766D]/10"
                     />
+                     {fieldErrors.minLength && (
+    <p className="mt-1.5 text-xs font-medium text-red-600">
+        {fieldErrors.minLength}
+    </p>
+)}
                 </div>
+
+               
 
                 {/* Maximum Length */}
                 <div>
@@ -101,7 +136,13 @@ const AdminPasswordPolicy = () => {
                         placeholder="Enter maximum length"
                         className="w-full rounded-xl border border-[#D6D8D3] bg-white px-4 py-3 text-sm outline-none focus:border-[#56766D] focus:ring-2 focus:ring-[#56766D]/10"
                     />
-                </div>
+                    {fieldErrors.maxLength && (
+    <p className="mt-1.5 text-xs font-medium text-red-600">
+        {fieldErrors.maxLength}
+    </p>
+)}
+                    </div>
+
 
                 {/* Password Expiry */}
                 <div>
@@ -119,6 +160,11 @@ const AdminPasswordPolicy = () => {
                         placeholder="Enter expiry days"
                         className="w-full rounded-xl border border-[#D6D8D3] bg-white px-4 py-3 text-sm outline-none focus:border-[#56766D] focus:ring-2 focus:ring-[#56766D]/10"
                     />
+                    {fieldErrors.expiryDays && (
+    <p className="mt-1.5 text-xs font-medium text-red-600">
+        {fieldErrors.expiryDays}
+    </p>
+)}
                 </div>
 
             </div>

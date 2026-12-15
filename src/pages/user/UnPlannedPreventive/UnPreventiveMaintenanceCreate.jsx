@@ -204,7 +204,7 @@ const UnPreventiveMaintenanceCreate = () => {
     parentDepartmentName = "",
   } = state;
 
-  console.log("UnPreventiveMaintenanceCreate state:", state);
+  
 
   const routeProcessId = params.processId || stateProcessId || null;
   const routeParentId =

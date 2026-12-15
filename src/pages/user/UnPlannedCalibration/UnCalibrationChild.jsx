@@ -154,7 +154,7 @@ useEffect(() => {
     navigate(-1);
     return;
   }
-  console.log(rowData,"rowData>>>>>>>")
+  
   const loadInitialData = async () => {
     setIsLoading(true);
     setEquipmentLoading(true);

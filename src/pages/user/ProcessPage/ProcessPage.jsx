@@ -13,7 +13,7 @@ const ProcessPage = () => {
     const [processName, setProcessName] = useState("");
 
     const { sourceType } = location.state || {};
-    console.log("ProcessPage sourceType:", sourceType);
+    
 
     useEffect(() => {
         let isMounted = true;
@@ -25,7 +25,7 @@ const ProcessPage = () => {
             try {
                 const response = await getAllProcess();
                 const processData = response?.data?.data ?? [];
-                console.log("Fetched processes:", processData);
+                
 
                 let filteredProcesses = Array.isArray(processData)
                     ? processData.filter(

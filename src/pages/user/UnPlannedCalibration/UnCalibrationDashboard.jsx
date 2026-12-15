@@ -20,9 +20,6 @@ const { RangePicker } = DatePicker;
 // 🔥 STATIC STAGES FROM IMAGE
 const STAGE_OPTIONS = [
     { label: "Opened", value: "Opened" },
-    { label: "Reviewed By HOD/Designee (Engineering)", value: "Reviewed By HOD/Designee (Engineering)" },
-    { label: "Reviewed By User Department", value: "Reviewed By User Department" },
-    { label: "Pending QA Approval", value: "Pending QA Approval" },
     { label: "Closed - Done", value: "Closed - Done" },
     { label: "Close - Cancelled", value: "Close - Cancelled" },
 ];

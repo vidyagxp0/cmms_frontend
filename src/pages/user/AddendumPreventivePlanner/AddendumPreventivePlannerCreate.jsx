@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
-import { Activity } from "lucide-react";
+import { Activity, ArrowLeft, } from "lucide-react";
 import { Form, Select } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -430,7 +430,18 @@ const AddendumPreventivePlannerCreate = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-8 border-l border-slate-200 pl-6">
+        <div className="flex items-center gap-3">
+  <button
+    type="button"
+    onClick={handleCancel}
+    disabled={isSaving}
+    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#C7D8D2] bg-white px-3 py-1.5 text-xs font-semibold text-[#405F54] shadow-sm transition hover:bg-[#E8F0ED] disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    <ArrowLeft size={15} />
+    Exit
+  </button>
+
+  <div className="flex items-center gap-8 border-l border-slate-200 pl-6">
           <div className="h-9 w-px bg-slate-200" />
 
           <div>
@@ -440,6 +451,7 @@ const AddendumPreventivePlannerCreate = () => {
             <p className="text-sm font-semibold text-[#344A43]">
               {processName || "Addendum Preventive"}
             </p>
+            </div>
           </div>
         </div>
       </div>

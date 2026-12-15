@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Activity } from "lucide-react";
+import { Activity, ArrowLeft } from "lucide-react";
 import { Form, Select } from "antd";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -357,19 +357,27 @@ const SpareInstrumentCreate = () => {
         <div className="w-full">
             {/* ═══════════════ HEADER ═══════════════ */}
 
-            <div className="mb-7 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <Activity size={20} />
-                        </div>
+            <div className="mb-7 flex items-center justify-between">
+    <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Activity size={20} />
+        </div>
 
-                        <h1 className="text-[22px] font-semibold tracking-tight text-[#263B35]">
-                            Spare Instrument Master 
-                        </h1>
-                    </div>
-                </div>
-            </div>
+        <h1 className="text-[22px] font-semibold tracking-tight text-[#263B35]">
+            Spare Instrument Master
+        </h1>
+    </div>
+
+    <button
+        type="button"
+        onClick={handleCancel}
+        disabled={isSaving}
+        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#C7D8D2] bg-white px-3 py-1.5 text-xs font-semibold text-[#405F54] shadow-sm transition hover:bg-[#E8F0ED] disabled:cursor-not-allowed disabled:opacity-50"
+    >
+        <ArrowLeft size={15} />
+        Exit
+    </button>
+</div>
 
             {/* ═══════════════ TABS ═══════════════ */}
 

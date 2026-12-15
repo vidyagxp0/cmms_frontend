@@ -11,7 +11,6 @@ const AdminHeader = () => {
     const navigate= useNavigate();
 
     const user = useAuthStore((state) => state.user);
-    console.log(user);
     const [showProfile, setShowProfile] = useState(false);
     const dropdownRef = useRef(null);
     const userName = user?.name 

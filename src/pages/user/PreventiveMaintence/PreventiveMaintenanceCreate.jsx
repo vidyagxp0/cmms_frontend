@@ -84,7 +84,7 @@ const PreventiveMaintenanceCreate = () => {
     rowId: passedRowId = null,
   } = state;
 
-  console.log("PreventiveMaintenanceCreate state:", state);
+  
 
   const routeProcessId = params.processId || stateProcessId || null;
   const routeParentId =

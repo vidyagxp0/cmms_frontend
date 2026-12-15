@@ -37,6 +37,7 @@ import {
   getAllPermissions,
   getAllStages, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import ChecklistInput from "../../../components/common/ChecklistInput/ChecklistInput";
+import { useRecordChecklist } from "../../../hooks/useRecordChecklist";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
@@ -59,12 +60,6 @@ const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
 ];
 
-const SELECTION_TYPES = [
-  "single_select",
-  "multi_select",
-  "single_select_checkbox",
-  "multi_select_checkbox",
-];
 
 const QA_REMARK_OPTIONS = [
   { value: "Verification Required", label: "Verification Required" },
@@ -169,146 +164,6 @@ const buildProcessData = (values, systemFields) => [
   { key: "qa_approval_attachment", label: "QA Approval Attachment", value: [] },
 ];
 
-const hydrateChecklistAnswers = (savedChecklist, masterChecklist) => {
-  if (!savedChecklist?.questions?.length) return {};
-
-  const getMasterCell = (questionId, columnId) => {
-    const q = masterChecklist?.questions?.find(
-      (mq) => mq.id === questionId || String(mq.id) === String(questionId)
-    );
-    if (!q) return null;
-    return (
-      q.data_cells?.[columnId] ?? q.data_cells?.[String(columnId)] ?? null
-    );
-  };
-
-  const resolveLabelToId = (cell, labelOrLabels) => {
-    const options = cell?.options || [];
-    const toId = (label) => {
-      const opt = options.find((o) => o.value === label);
-      return opt ? opt.id : label;
-    };
-    if (Array.isArray(labelOrLabels)) return labelOrLabels.map(toId);
-    return toId(labelOrLabels);
-  };
-
-  const out = {};
-
-  savedChecklist.questions.forEach((savedQ) => {
-    const qId = savedQ.question_id;
-    out[qId] = {};
-
-    (savedQ.values || []).forEach(({ column_id, value }) => {
-      const cell = getMasterCell(qId, column_id);
-      const fieldType = cell?.field_type;
-
-      if (SELECTION_TYPES.includes(fieldType)) {
-        out[qId][column_id] = resolveLabelToId(cell, value);
-      } else {
-        out[qId][column_id] = value;
-      }
-    });
-  });
-
-  return out;
-};
-
-const buildChecklistPayload = (structure, answers) => {
-  if (!structure) {
-    return {
-      checklist_name: "",
-      include_serial_number: false,
-      questions: [],
-      notes: { heading: "", include_serial_number: true, items: [] },
-    };
-  }
-
-  const {
-    checklist_name = "",
-    include_serial_number = false,
-    question_columns = [],
-    data_columns = [],
-    questions = [],
-    notes = null,
-  } = structure;
-
-  const getCell = (question, columnId) =>
-    question.data_cells?.[columnId] ??
-    question.data_cells?.[String(columnId)] ??
-    null;
-
-  const getColumnName = (columnId) => {
-    const col = data_columns.find(
-      (c) => c.id === columnId || String(c.id) === String(columnId)
-    );
-    return col?.column_header || "";
-  };
-
-  const resolveOptionValue = (question, columnId, rawValue) => {
-    const cell = getCell(question, columnId);
-    const options = cell?.options || [];
-    const toLabel = (id) => {
-      const opt = options.find((o) => o.id === id);
-      return opt ? opt.value : id;
-    };
-    if (Array.isArray(rawValue)) return rawValue.map(toLabel);
-    return toLabel(rawValue);
-  };
-
-  return {
-    checklist_name,
-    include_serial_number,
-    questions: questions.map((question) => {
-      const questionObj = {};
-      question_columns.forEach((col) => {
-        const v =
-          question.values?.[col.id] ?? question.values?.[String(col.id)];
-        if (v !== undefined && v !== null && v !== "") {
-          questionObj[col.id] = v;
-        }
-      });
-
-      const qAnswers = answers?.[question.id] || {};
-
-      const values = Object.entries(qAnswers)
-        .filter(([, v]) => {
-          if (v === undefined || v === null || v === "") return false;
-          if (Array.isArray(v) && v.length === 0) return false;
-          return true;
-        })
-        .map(([columnId, rawValue]) => {
-          const cell = getCell(question, columnId);
-          const fieldType = cell?.field_type;
-          const value = SELECTION_TYPES.includes(fieldType)
-            ? resolveOptionValue(question, columnId, rawValue)
-            : rawValue;
-
-          return {
-            column_id: Number(columnId),
-            column_name: getColumnName(columnId),
-            value,
-          };
-        });
-
-      return {
-        question_id: question.id,
-        question: questionObj,
-        values,
-      };
-    }),
-
-    notes: {
-      heading: notes?.heading?.trim() || "",
-      include_serial_number: notes?.include_serial_number !== false,
-      items: (notes?.items || [])
-        .filter((it) => (it?.value || "").trim())
-        .map((it, idx) => ({
-          id: idx + 1,
-          value: it.value.trim(),
-        })),
-    },
-  };
-};
 
 const UnPreventiveMaintenancePanel = () => {
   const [activeTab, setActiveTab] = useState("general");
@@ -343,10 +198,6 @@ const UnPreventiveMaintenancePanel = () => {
   const [processName, setProcessName] = useState("");
   const [userRoles, setUserRoles] = useState([]);
 
-  const [checklistData, setChecklistData] = useState(null);
-  const [checklistAnswers, setChecklistAnswers] = useState({});
-  const [checklistLoading, setChecklistLoading] = useState(false);
-  const [savedChecklistRaw, setSavedChecklistRaw] = useState(null);
 
   const [isDirty, setIsDirty] = useState(false);
   const allowDirtyTrackingRef = useRef(false);
@@ -433,58 +284,21 @@ const UnPreventiveMaintenancePanel = () => {
     fetchEquipment();
   }, []);
 
-  // 👇 Trigger API exactly when the Checklist tab is opened
-  useEffect(() => {
-    if (activeTab !== "checklist") return;
-
-    if (!apiEquipmentId || !apiFrequency) {
-      setChecklistData(null);
-      return;
-    }
-
-    let cancelled = false;
-
-    const fetchChecklist = async () => {
-      try {
-        setChecklistLoading(true);
-        // Send the exact strings normalized from the backend (e.g., "half-yearly")
-        const response = await getUnEquipmentMasterChecklist(
-          apiEquipmentId,
-          apiFrequency
-        );
-        if (cancelled) return;
-        setChecklistData(response?.data?.data || null);
-      } catch (error) {
-        if (cancelled) return;
-        console.error("Failed to fetch equipment checklist:", error);
-        toast.error(
-          error?.response?.data?.message || "Failed to load checklist."
-        );
-        setChecklistData(null);
-      } finally {
-        if (!cancelled) setChecklistLoading(false);
-      }
-    };
-
-    fetchChecklist();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeTab, apiEquipmentId, apiFrequency]);
-
-  // 👇 Hydrate answers immediately when both master config and saved data exist
-  useEffect(() => {
-    if (!checklistData) return;
-
-    if (!savedChecklistRaw) {
-      setChecklistAnswers({});
-      return;
-    }
-
-    setChecklistAnswers(
-      hydrateChecklistAnswers(savedChecklistRaw, checklistData)
-    );
-  }, [checklistData, savedChecklistRaw]);
+  // Checklist: fetched once per equipment + frequency, saved answers applied
+  // on load / after save, unsaved edits never overwritten (see the hook).
+  const {
+    checklistData,
+    checklistAnswers,
+    checklistLoading,
+    setChecklistAnswers,
+    setSavedChecklist,
+    buildPayload: buildChecklistData,
+  } = useRecordChecklist({
+    equipmentId: apiEquipmentId,
+    frequency: apiFrequency,
+    enabled: activeTab === "checklist",
+    fetchChecklist: getUnEquipmentMasterChecklist,
+  });
 
   const fetchPreventiveMaintenceDetail = useCallback(
     async (isInitial = false) => {
@@ -594,18 +408,9 @@ const UnPreventiveMaintenancePanel = () => {
           processDateOfInitiation || responseData?.initiation_date || ""
         );
 
-        // Parse string if needed
-        let savedChecklist =
-          responseData?.checklist_records?.[0]?.checklist_data || null;
-        if (typeof savedChecklist === "string") {
-          try {
-            savedChecklist = JSON.parse(savedChecklist);
-          } catch (e) {
-            console.error("Failed to parse saved checklist", e);
-            savedChecklist = null;
-          }
-        }
-        setSavedChecklistRaw(savedChecklist);
+        setSavedChecklist(
+          responseData?.checklist_records?.[0]?.checklist_data || null
+        );
 
         requiredValuesRef.current = {
           shortDescription: shortDescription || "",
@@ -680,7 +485,7 @@ const UnPreventiveMaintenancePanel = () => {
         });
       }
     },
-    [recordId, form]
+    [recordId, form, setSavedChecklist]
   );
 
   useEffect(() => {
@@ -861,16 +666,9 @@ const UnPreventiveMaintenancePanel = () => {
       });
 
       const processData = buildProcessData(mergedValues, systemFields);
-      const answersToUse = overrideChecklistAnswers ?? checklistAnswers;
-
-      let checklistPayload;
-      if (checklistData) {
-        checklistPayload = buildChecklistPayload(checklistData, answersToUse);
-      } else if (savedChecklistRaw) {
-        checklistPayload = savedChecklistRaw;
-      } else {
-        checklistPayload = buildChecklistPayload(null, {});
-      }
+      // Latest answers on screen (or newer ones from a checklist e-sign).
+      // undefined = checklist not loaded and nothing saved: leave it untouched.
+      const checklistPayload = buildChecklistData(overrideChecklistAnswers);
 
       const payload = {
         process_id: Number(processId),
@@ -883,7 +681,7 @@ const UnPreventiveMaintenancePanel = () => {
           mergedValues?.dateOfInitiation || dateOfInitiation || "",
         process_data: processData,
         gridData: [],
-        checklistData: checklistPayload,
+        ...(checklistPayload && { checklistData: checklistPayload }),
       };
 
       const response = await updateUnPreventiveMaintence(recordId, payload);

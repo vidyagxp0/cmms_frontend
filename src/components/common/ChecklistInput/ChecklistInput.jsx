@@ -589,7 +589,7 @@ const ChecklistInput = ({
         </div>
 
         {/* ── Table — scrolls horizontally (many columns) AND vertically (many rows) ── */}
-        <div className="w-full max-h-[65vh] overflow-auto">
+        <div className="custom-scrollbar w-full max-h-[65vh] overflow-auto">
           <table className="w-full border-collapse">
             <thead>
               <tr>

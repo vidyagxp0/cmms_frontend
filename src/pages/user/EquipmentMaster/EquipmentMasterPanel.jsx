@@ -36,9 +36,7 @@ import {
   getAllActivites,
   getAllActivityLogs,
   getAllStages,
-  getAllDepartments,
-  
-} from "../../../services/usersApi/workflowCommonApi";
+  getAllDepartments, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import ChecklistConfiguration from "../../../components/checklist/ChecklistConfig";
 import {
   executeEquipmentMasterActivity,
@@ -531,11 +529,15 @@ const EquipmentMasterPanel = () => {
 
         setChecklistConfig(normalizeIncomingChecklist(data.checklist_config));
 
-        if (data.process_id) setProcessId(data.process_id);
+        // Keep the same value when only the type differs ("16" vs 16), so the
+        // activity history is not fetched a second time for the same process.
+        if (data.process_id) setProcessId((prev) => (Number(prev) === Number(data.process_id) ? prev : data.process_id));
         setProcessName(data?.process?.name || "Equipment Master");
 
         const backendStageId = data?.stage_id?.id ?? data?.stage_id ?? null;
         setActiveStageId(backendStageId);
+        // Start the stage activities now, not after the form has rendered.
+        prefetchStageActivities(backendStageId);
       } catch (error) {
         console.error("Failed to fetch equipment detail:", error);
         toast.error(
@@ -638,9 +640,9 @@ const EquipmentMasterPanel = () => {
   }, [fetchPermissions]);
 
   /* ───────── Activity logs ───────── */
+  // Needs only the route id and the (constant) process id, so it starts
+  // together with the record detail instead of after it.
   const fetchActivityLogs = useCallback(async () => {
-    if (isLoading) return;
-
     if (!id) {
       setActivityLogs([]);
       return;
@@ -658,7 +660,7 @@ const EquipmentMasterPanel = () => {
     } finally {
       setActivityLogsLoading(false);
     }
-  }, [id, processId, isLoading]);
+  }, [id, processId]);
 
   useEffect(() => {
     fetchActivityLogs();

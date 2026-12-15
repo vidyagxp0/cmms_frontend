@@ -38,8 +38,7 @@ import {
   getAllActivityLogs,
   getAllPermissions,
   getAllStages,
-  getAllDepartments,
-} from "../../../services/usersApi/workflowCommonApi";
+  getAllDepartments, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import ChecklistInput from "../../../components/common/ChecklistInput/ChecklistInput";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
@@ -577,6 +576,8 @@ const AddendumPreventiveChildPanel = () => {
         const backendStageId =
           responseData?.stage?.id || responseData?.stage_id || null;
         setActiveStageId(backendStageId);
+        // Start the stage activities now, not after the form has rendered.
+        prefetchStageActivities(backendStageId);
         setProcessName(responseData?.process?.name || "Addendum Preventive Maintenance");
 
         const processData = responseData?.process_data || [];

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { lazyPage } from "./lazyPage";
+import KeyedByParams from "./KeyedByParams";
 // const AdminLayout = lazyPage(() => import ("../components/layout/AdminLayout/AdminLayout"));
 import AdminLayout from "../components/layout/AdminLayout/AdminLayout";
 const AdminInfo = lazyPage(() => import("../pages/admin/AdminInfo/AdminInfo"));
@@ -26,10 +27,10 @@ function AdminRoutes() {
 
         <Route path="users-management" element={<UserManagementList />} />
         <Route path="new-user" element={<AddUser />} />
-        <Route path="update-user/:id" element={<EditUser />} />
+        <Route path="update-user/:id" element={<KeyedByParams><EditUser /></KeyedByParams>} />
         <Route path="roles-management" element={<RolesManagementList />} />
         <Route path="create-role" element={<AddRole />} />
-        <Route path="update-role/:id" element={<EditRole />} />
+        <Route path="update-role/:id" element={<KeyedByParams><EditRole /></KeyedByParams>} />
         <Route path="department-management" element={<DepartmentManagelist />} />
         <Route path="audit-history" element={<AuditHistory />} />
         <Route path="users-monitoring" element={<UserMonitoring />} />

@@ -27,7 +27,7 @@ import FieldInstrumentGrid from "./FieldInstrumentGrid";
 import { getProfile } from "../../../services/authApi";
 import { executeCalibrationActivity, getCalibrationDetail, getCalibrationUser, updateCalibration, getAllEquipmentData } from "../../../services/usersApi/calibrationApi";
 import { addMultipleAttachments, addSingleAttachment } from "../../../components/common/Attachment/attachmentApi";
-import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages } from "../../../services/usersApi/workflowCommonApi";
+import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import { executeFieldInstrumentPlannerActivity, getAllFieldInstrumentPlannerData, getFieldInstrumentPlannerDetail, updateFieldInstrumentPlanner } from "../../../services/usersApi/fieldInstrumentPlanerApi";
 
 dayjs.extend(customParseFormat);
@@ -244,6 +244,8 @@ const FieldInstrumentsPlannerPanel = () => {
       setProcessId(responseData?.process_id || null);
       const backendStageId = responseData?.stage?.id || responseData?.stage_id || null;
       setActiveStageId(backendStageId);
+      // Start the stage activities now, not after the form has rendered.
+      prefetchStageActivities(backendStageId);
       setProcessName(responseData?.process?.name || "");
       const processData = responseData?.process_data || [];
       

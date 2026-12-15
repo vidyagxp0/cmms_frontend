@@ -35,8 +35,7 @@ import {
   getAllActivites,
   getAllActivityLogs,
   getAllPermissions,
-  getAllStages,
-} from "../../../services/usersApi/workflowCommonApi";
+  getAllStages, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import ChecklistInput from "../../../components/common/ChecklistInput/ChecklistInput";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
@@ -508,6 +507,8 @@ const UnPreventiveMaintenancePanel = () => {
         const backendStageId =
           responseData?.stage?.id || responseData?.stage_id || null;
         setActiveStageId(backendStageId);
+        // Start the stage activities now, not after the form has rendered.
+        prefetchStageActivities(backendStageId);
         setProcessName(responseData?.process?.name || "");
 
         const processData = responseData?.process_data || [];

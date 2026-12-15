@@ -32,7 +32,7 @@ import {
   executeAddendumActivityChild,
 } from "../../../services/usersApi/calibrationApi";
 import SymbolicInput from "../../../components/common/SymbolicInput/SymbolicInput";
-import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages } from "../../../services/usersApi/workflowCommonApi";
+import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { CALIBRATED_BY_COLUMNS } from "../CalibrationPlanner/calibrationColumn";
 import MasterInstrumentsGrid from "../CalibrationPlanner/MasterInstrumentsGrid";
@@ -382,6 +382,8 @@ const AddendumCalibrationChildPanel = () => {
 
       setProcessId(data?.process_id || null);
       setActiveStageId(data?.stage?.id || data?.stage_id || null);
+      // Start the stage activities now, not after the form has rendered.
+      prefetchStageActivities(data?.stage?.id || data?.stage_id || null);
       setProcessName(data?.process?.name || "");
       setParentId(data?.parent_id || null);
 

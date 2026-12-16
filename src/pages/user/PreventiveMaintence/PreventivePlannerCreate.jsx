@@ -475,7 +475,7 @@ const PreventivePlannerCreate = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+  <div className="flex items-center gap-2">
   <button
     type="button"
     onClick={handleCancel}
@@ -486,7 +486,7 @@ const PreventivePlannerCreate = () => {
     Exit
   </button>
 
-  <div className="flex items-center gap-8 border-l border-slate-200 pl-6">
+  <div className="flex items-center gap-4">
           <div className="h-9 w-px bg-slate-200" />
 
           <div>

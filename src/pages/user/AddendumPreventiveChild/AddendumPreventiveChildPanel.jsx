@@ -27,7 +27,7 @@ import {
   executeAddendumPreventiveActivityChild,
   getEquipmentMasterChecklist,
   getAddendumPreventiveChildDetail,
-  updatePreventiveMaintence,
+  updateAddendumPreventiveChild,
 } from "../../../services/usersApi/preventive";
 import {
   addMultipleAttachments,
@@ -40,6 +40,7 @@ import {
   getAllStages,
   getAllDepartments, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
 import ChecklistInput from "../../../components/common/ChecklistInput/ChecklistInput";
+import { useRecordChecklist } from "../../../hooks/useRecordChecklist";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 
 dayjs.extend(customParseFormat);
@@ -61,11 +62,13 @@ const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
 ];
 
-const SELECTION_TYPES = [
-  "single_select",
-  "multi_select",
-  "single_select_checkbox",
-  "multi_select_checkbox",
+
+const QA_REMARK_OPTIONS = [
+  { value: "Verification Required", label: "Verification Required" },
+  { value: "Validation Required", label: "Validation Required" },
+  { value: "Qualification Required", label: "Qualification Required" },
+  { value: "Not Required", label: "Not Required" },
+  { value: "If Any Other", label: "If Any Other" },
 ];
 
 /* 👇 Normalization to send the full frequency name to the API */
@@ -177,6 +180,13 @@ const buildProcessData = (values, systemFields) => [
     label: "HOD / Designee Review Attachment",
     value: [],
   },
+
+   {
+    key: "qa_approval_remark",
+    label: "QA Approval Remark",
+    value: values?.qaRemark || "",
+  },
+
   {
     key: "qa_approval_comments",
     label: "QA Approval Comments",
@@ -185,149 +195,6 @@ const buildProcessData = (values, systemFields) => [
   { key: "qa_approval_attachment", label: "QA Approval Attachment", value: [] },
 ];
 
-/* ─────────────── Saved answers → ChecklistInput answer shape ─────────────── */
-const hydrateChecklistAnswers = (savedChecklist, masterChecklist) => {
-  if (!savedChecklist?.questions?.length) return {};
-
-  const getMasterCell = (questionId, columnId) => {
-    const q = masterChecklist?.questions?.find(
-      (mq) => mq.id === questionId || String(mq.id) === String(questionId)
-    );
-    if (!q) return null;
-    return (
-      q.data_cells?.[columnId] ?? q.data_cells?.[String(columnId)] ?? null
-    );
-  };
-
-  const resolveLabelToId = (cell, labelOrLabels) => {
-    const options = cell?.options || [];
-    const toId = (label) => {
-      const opt = options.find((o) => o.value === label);
-      return opt ? opt.id : label;
-    };
-    if (Array.isArray(labelOrLabels)) return labelOrLabels.map(toId);
-    return toId(labelOrLabels);
-  };
-
-  const out = {};
-
-  savedChecklist.questions.forEach((savedQ) => {
-    const qId = savedQ.question_id;
-    out[qId] = {};
-
-    (savedQ.values || []).forEach(({ column_id, value }) => {
-      const cell = getMasterCell(qId, column_id);
-      const fieldType = cell?.field_type;
-
-      if (SELECTION_TYPES.includes(fieldType)) {
-        out[qId][column_id] = resolveLabelToId(cell, value);
-      } else {
-        out[qId][column_id] = value;
-      }
-    });
-  });
-
-  return out;
-};
-
-/* ───────────────────────── Checklist payload builder ───────────────────── */
-
-const buildChecklistPayload = (structure, answers) => {
-  if (!structure) {
-    return {
-      checklist_name: "",
-      include_serial_number: false,
-      questions: [],
-      notes: { heading: "", include_serial_number: true, items: [] },
-    };
-  }
-
-  const {
-    checklist_name = "",
-    include_serial_number = false,
-    question_columns = [],
-    data_columns = [],
-    questions = [],
-    notes = null,
-  } = structure;
-
-  const getCell = (question, columnId) =>
-    question.data_cells?.[columnId] ??
-    question.data_cells?.[String(columnId)] ??
-    null;
-
-  const getColumnName = (columnId) => {
-    const col = data_columns.find(
-      (c) => c.id === columnId || String(c.id) === String(columnId)
-    );
-    return col?.column_header || "";
-  };
-
-  const resolveOptionValue = (question, columnId, rawValue) => {
-    const cell = getCell(question, columnId);
-    const options = cell?.options || [];
-    const toLabel = (id) => {
-      const opt = options.find((o) => o.id === id);
-      return opt ? opt.value : id;
-    };
-    if (Array.isArray(rawValue)) return rawValue.map(toLabel);
-    return toLabel(rawValue);
-  };
-
-  return {
-    checklist_name,
-    include_serial_number,
-    questions: questions.map((question) => {
-      const questionObj = {};
-      question_columns.forEach((col) => {
-        const v =
-          question.values?.[col.id] ?? question.values?.[String(col.id)];
-        if (v !== undefined && v !== null && v !== "") {
-          questionObj[col.id] = v;
-        }
-      });
-
-      const qAnswers = answers?.[question.id] || {};
-
-      const values = Object.entries(qAnswers)
-        .filter(([, v]) => {
-          if (v === undefined || v === null || v === "") return false;
-          if (Array.isArray(v) && v.length === 0) return false;
-          return true;
-        })
-        .map(([columnId, rawValue]) => {
-          const cell = getCell(question, columnId);
-          const fieldType = cell?.field_type;
-          const value = SELECTION_TYPES.includes(fieldType)
-            ? resolveOptionValue(question, columnId, rawValue)
-            : rawValue;
-
-          return {
-            column_id: Number(columnId),
-            column_name: getColumnName(columnId),
-            value,
-          };
-        });
-
-      return {
-        question_id: question.id,
-        question: questionObj,
-        values,
-      };
-    }),
-
-    notes: {
-      heading: notes?.heading?.trim() || "",
-      include_serial_number: notes?.include_serial_number !== false,
-      items: (notes?.items || [])
-        .filter((it) => (it?.value || "").trim())
-        .map((it, idx) => ({
-          id: idx + 1,
-          value: it.value.trim(),
-        })),
-    },
-  };
-};
 
 /* ───────────────────────── Main component ───────────────────────── */
 
@@ -381,11 +248,6 @@ const AddendumPreventiveChildPanel = () => {
     equipment_id: null,
   });
 
-  // checklist state
-  const [checklistData, setChecklistData] = useState(null);
-  const [checklistAnswers, setChecklistAnswers] = useState({});
-  const [checklistLoading, setChecklistLoading] = useState(false);
-  const [savedChecklistRaw, setSavedChecklistRaw] = useState(null);
 
   const [form] = Form.useForm();
   const navigate = useNavigate();
@@ -395,10 +257,13 @@ const AddendumPreventiveChildPanel = () => {
   const passedFrequencyCode = location.state?.preventiveFrequencyCode || "";
   const isFetchingRef = useRef(false);
   const requiredValuesRef = useRef({ shortDescription: "" });
-  const hasHydratedChecklistRef = useRef(false);
 
   const equipmentNameWatch = Form.useWatch("equipmentInstrumentName", form);
   const preventiveFreqWatch = Form.useWatch("preventiveFrequency", form);
+
+  const qaRemarkWatch = Form.useWatch("qaRemark", form);
+  const showQaComments = qaRemarkWatch === "If Any Other";
+
 
   // Resolve the equipment object from the map
   const equipmentObj =
@@ -503,58 +368,21 @@ const AddendumPreventiveChildPanel = () => {
     fetchEquipment();
   }, []);
 
-  // ── Fetch equipment master checklist when the Checklist tab is opened ──
-  useEffect(() => {
-    if (activeTab !== "checklist") return;
-
-    if (!equipmentIdForApi || !frequencyCodeForApi) {
-      setChecklistData(null);
-      return;
-    }
-
-    let cancelled = false;
-
-    const fetchChecklist = async () => {
-      try {
-        setChecklistLoading(true);
-        const response = await getEquipmentMasterChecklist(
-          equipmentIdForApi,
-          frequencyCodeForApi
-        );
-        if (cancelled) return;
-        setChecklistData(response?.data?.data || null);
-      } catch (error) {
-        if (cancelled) return;
-        console.error("Failed to fetch equipment checklist:", error);
-        toast.error(
-          error?.response?.data?.message || "Failed to load checklist."
-        );
-        setChecklistData(null);
-      } finally {
-        if (!cancelled) setChecklistLoading(false);
-      }
-    };
-
-    fetchChecklist();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeTab, equipmentIdForApi, frequencyCodeForApi]);
-
-  // ── Once master is loaded AND saved answers exist, hydrate once ──
-  useEffect(() => {
-    if (!checklistData) return;
-    if (hasHydratedChecklistRef.current) return;
-    if (!savedChecklistRaw) {
-      hasHydratedChecklistRef.current = true;
-      return;
-    }
-
-    setChecklistAnswers(
-      hydrateChecklistAnswers(savedChecklistRaw, checklistData)
-    );
-    hasHydratedChecklistRef.current = true;
-  }, [checklistData, savedChecklistRaw]);
+  // Checklist: fetched once per equipment + frequency, saved answers applied
+  // on load / after save, unsaved edits never overwritten (see the hook).
+  const {
+    checklistData,
+    checklistAnswers,
+    checklistLoading,
+    setChecklistAnswers,
+    setSavedChecklist,
+    buildPayload: buildChecklistData,
+  } = useRecordChecklist({
+    equipmentId: equipmentIdForApi,
+    frequency: frequencyCodeForApi,
+    enabled: activeTab === "checklist",
+    fetchChecklist: getEquipmentMasterChecklist,
+  });
 
   const fetchPreventiveMaintenceDetail = useCallback(
     async (isInitial = false) => {
@@ -673,6 +501,10 @@ const AddendumPreventiveChildPanel = () => {
           processData,
           "engineer_review_attachment"
         );
+        const qaApprovalRemark = getProcessValue(
+          processData,
+          "qa_approval_remark"
+        );
         const qaApprovalComments = getProcessValue(
           processData,
           "qa_approval_comments"
@@ -705,10 +537,9 @@ const AddendumPreventiveChildPanel = () => {
           processDateOfInitiation || responseData?.initiation_date || ""
         );
 
-        const savedChecklist =
-          responseData?.checklist_records?.[0]?.checklist_data || null;
-        setSavedChecklistRaw(savedChecklist);
-        hasHydratedChecklistRef.current = false;
+        setSavedChecklist(
+          responseData?.checklist_records?.[0]?.checklist_data || null
+        );
 
         requiredValuesRef.current = {
           shortDescription: shortDescription || "",
@@ -764,6 +595,7 @@ const AddendumPreventiveChildPanel = () => {
           userDeptSecondReviewAttachment: userDeptSecondReviewAttachment || [],
           engineerReviewComments: engineerReviewComments || "",
           engineerReviewAttachment: engineerReviewAttachment || [],
+          qaRemark: qaApprovalRemark || null,
           qaApprovalComments: qaApprovalComments || "",
           qaApprovalAttachment: qaApprovalAttachment || [],
           preventiveFrequency: preventiveFrequencyVal || "",
@@ -783,7 +615,7 @@ const AddendumPreventiveChildPanel = () => {
 
       }
     },
-    [recordId, form]
+    [recordId, form, setSavedChecklist]
   );
 
   useEffect(() => {
@@ -935,7 +767,7 @@ const AddendumPreventiveChildPanel = () => {
     return saved === true;
   };
 
-  const handleSubmit = async (values) => {
+  const handleSubmit = async (values, overrideChecklistAnswers) => {
     if (isSaving || !recordId) return false;
     try {
       setIsSaving(true);
@@ -950,10 +782,7 @@ const AddendumPreventiveChildPanel = () => {
         { ...mergedValues, equipmentDbId: childMetaRef.current.equipment_id || "" },
         systemFields
       );
-      const checklistPayload = buildChecklistPayload(
-        checklistData,
-        checklistAnswers
-      );
+      const checklistPayload = buildChecklistData(overrideChecklistAnswers);
 
       const payload = {
         process_id: Number(processId),
@@ -966,7 +795,7 @@ const AddendumPreventiveChildPanel = () => {
           mergedValues?.dateOfInitiation || dateOfInitiation || "",
         process_data: processData,
         gridData: [],
-        checklistData: checklistPayload,
+        ...(checklistPayload && { checklistData: checklistPayload }),
         // Same child fields PreventiveMaintenanceCreate sends.
         is_child: 1,
         ...(childMetaRef.current.parent_id != null && {
@@ -978,7 +807,7 @@ const AddendumPreventiveChildPanel = () => {
         row_id: childMetaRef.current.row_id,
       };
 
-      const response = await updatePreventiveMaintence(recordId, payload);
+      const response = await updateAddendumPreventiveChild(recordId, payload);
 
       if (response?.data?.success || response?.data?.status === true) {
         toast.success("Addendum Preventive Maintenance updated successfully.");
@@ -1002,6 +831,16 @@ const AddendumPreventiveChildPanel = () => {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  // A checklist e-sign saves the record straight away (same as
+  // PreventiveMaintenancePanel), with the answers that include the new sign.
+  const handleSaveAfterEsign = async (newAnswers) => {
+    if (isSaving || isLoading || !recordId) {
+      toast.error("Cannot save right now. Please try again.");
+      return false;
+    }
+    return await handleSubmit(form.getFieldsValue(true), newAnswers);
   };
 
   const handleActivitySuccess = async () => {
@@ -1396,6 +1235,7 @@ const AddendumPreventiveChildPanel = () => {
                   if (allowDirtyTrackingRef.current) setIsDirty(true);
                 }}
                 disabled={!isChecklistEditable}
+                onSaveAfterEsign={handleSaveAfterEsign}
               />
             )}
           </div>
@@ -1517,7 +1357,7 @@ const AddendumPreventiveChildPanel = () => {
         >
           <SectionHeader title="QA APPROVAL" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-            <Form.Item
+            {/* <Form.Item
               name="qaApprovalComments"
                label={
                 <span className="inline-flex items-center">
@@ -1532,7 +1372,51 @@ const AddendumPreventiveChildPanel = () => {
                 placeholder="Enter comments..."
                 disabled={!isQaApprovalEditable}
               />
+            </Form.Item> */}
+
+            <Form.Item
+              name="qaRemark"
+              label={
+                <span className="inline-flex items-center">
+                  Remark
+                  <RequiredAsterisk message="Please select a remark to proceed." />
+                </span>
+              }
+              className="!mb-4 md:col-span-2"
+            >
+              <Select
+                placeholder="Select remark"
+                options={QA_REMARK_OPTIONS}
+                disabled={!isQaApprovalEditable}
+                allowClear
+                onChange={(value) => {
+                  // Clear comments when the user moves away from "If Any Other"
+                  if (value !== "If Any Other") {
+                    form.setFieldValue("qaApprovalComments", "");
+                  }
+                }}
+              />
             </Form.Item>
+
+            {showQaComments && (
+              <Form.Item
+                name="qaApprovalComments"
+                label={
+                  <span className="inline-flex items-center">
+                    Comments
+                    <RequiredAsterisk message="Comments are required to proceed. Please enter your comments." />
+                  </span>
+                }
+                className="!mb-4 md:col-span-2"
+              >
+                <FormTextArea
+                  rows={5}
+                  placeholder="Enter comments..."
+                  disabled={!isQaApprovalEditable}
+                />
+              </Form.Item>
+            )}
+
 
             <Form.Item
               name="qaApprovalAttachment"

@@ -6,8 +6,13 @@ import UserModal from "../../../components/common/UserModal/UserModal";
 import CustomScrollContainer from "../../../components/common/CustomScrollbar/CustomScrollContainer";
 import { updateCalibration } from "../../../services/usersApi/calibrationApi";
 import "../../../components/ui/disabledFields.css";
+import { API_FILLED_FIELDS_KEY, getFilledFields, isApiFieldLocked } from "../../../utils/apiFieldLock";
 
 const { TextArea } = Input;
+
+// Columns filled from the instrument master when an instrument is picked.
+// They are read-only unless the API left them blank.
+const INSTRUMENT_PREFILL_KEYS = ["equipmentInstrumentId", "location"];
 
 const MONTHS = [
   { key: "jan", label: "January" },
@@ -108,7 +113,11 @@ const FieldInstrumentGrid = ({
         const eq = equipmentMap[equipmentId];
         row.equipmentInstrumentId = eq.instrument_id_no || eq.equipment_id || "";
         row.location = eq.location || "";
+        // Lock only what the instrument master actually supplied.
+        row[API_FILLED_FIELDS_KEY] = getFilledFields(row, INSTRUMENT_PREFILL_KEYS);
       } else {
+        // No instrument picked: back to fully locked until one is selected.
+        delete row[API_FILLED_FIELDS_KEY];
         row.equipmentInstrumentId = "";
         row.location = "";
       }
@@ -122,7 +131,10 @@ const FieldInstrumentGrid = ({
     const { key, type, placeholder, options: colOptions, disabled: columnDisabled } = column;
     const fieldValue = row[key] ?? "";
     const handleChange = (newValue) => updateRow(rowIndex, key, newValue);
-    const isDisabled = disabled || columnDisabled;
+    const isColumnLocked =
+      Boolean(columnDisabled) &&
+      (!INSTRUMENT_PREFILL_KEYS.includes(key) || isApiFieldLocked(row, key));
+    const isDisabled = disabled || isColumnLocked;
     
     const commonProps = {
       disabled: isDisabled,

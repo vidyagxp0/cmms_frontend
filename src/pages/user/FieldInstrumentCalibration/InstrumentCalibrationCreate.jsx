@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey } from "../../../utils/apiFieldLock";
 import React, { useEffect, useRef, useState } from "react";
 import {
     Activity,
@@ -77,6 +78,7 @@ const normalizeGridRows = (rows = [], equipmentMap = {}) => {
     return rows.map((row, index) => {
         const rowData = { row_id: index + 1 };
         Object.keys(row).forEach((key) => {
+            if (isClientOnlyRowKey(key)) return; // UI-only lock bookkeeping, never saved
             let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
             
             if (key === "equipmentName") {

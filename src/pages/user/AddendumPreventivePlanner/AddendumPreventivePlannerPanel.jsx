@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
@@ -81,7 +82,7 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
     const rowData = { row_id: row.row_id ?? index + 1 };
     Object.keys(row).forEach((key) => {
       if (key === "row_id") return;
-      if (key === "isFromApi" || key === "weeklyPreventive") return;
+      if (isClientOnlyRowKey(key) || key === "weeklyPreventive") return;
 
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
       if (key === "previousPreventiveDate" && value)
@@ -482,7 +483,7 @@ const AddendumPreventivePlannerPanel = () => {
         });
 
         const normalizedRows = rawRows.map((row, index) => {
-          const newRow = { ...row, isFromApi: true, row_id: row.row_id ?? index + 1 };
+          const newRow = withApiFilledFields({ ...row, isFromApi: true, row_id: row.row_id ?? index + 1 });
 
           MONTHS.forEach(({ key }) => {
             if (newRow[`${key}_planned`] === undefined || newRow[`${key}_planned`] === null) newRow[`${key}_planned`] = "";

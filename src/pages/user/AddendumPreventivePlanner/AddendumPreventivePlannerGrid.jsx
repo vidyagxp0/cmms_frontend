@@ -8,6 +8,7 @@ import CustomScrollContainer from "../../../components/common/CustomScrollbar/Cu
 import { updatePreventive } from "../../../services/usersApi/preventive";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
+import { isApiFieldLocked } from "../../../utils/apiFieldLock";
 
 dayjs.extend(customParseFormat);
 const { TextArea } = Input;
@@ -602,7 +603,7 @@ const equipmentOptionsWithCode = useMemo(() => {
     ];
     const isApiColumn = apiColumns.includes(key);
     const isDisabled =
-      disabled || columnDisabled || (isRowFromApi && isApiColumn);
+      disabled || columnDisabled || (isRowFromApi && isApiColumn && isApiFieldLocked(row, key));
 
     if (type === "select") {
       if (key === "equipmentInstrumentName") {

@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey } from "../../../utils/apiFieldLock";
 import React, { useRef, useEffect, useState } from "react";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
@@ -40,6 +41,7 @@ const normalizeAddendumPreventiveGridRows = (rows = [], equipmentMap = {}) => {
     const rowData = { row_id: index + 1 };
 
     Object.keys(row).forEach((key) => {
+      if (isClientOnlyRowKey(key)) return; // UI-only lock bookkeeping, never saved
       if (
         key === "monthlyPreventive" ||
         key === "preventiveFrequencyStartDate"

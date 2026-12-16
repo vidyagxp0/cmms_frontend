@@ -7,8 +7,16 @@ import CustomScrollContainer from "../../../components/common/CustomScrollbar/Cu
 import GridDeleteSaveNote from "../../../components/common/DataTable/GridDeleteSaveNote";
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
+import { API_FILLED_FIELDS_KEY, getFilledFields, isApiFieldLocked } from "../../../utils/apiFieldLock";
 
 const { TextArea } = Input;
+
+// Columns filled from the instrument master when an instrument is picked.
+// They are read-only unless the API left them blank.
+const INSTRUMENT_PREFILL_KEYS = [
+  "equipmentInstrumentId", "equipmentName", "make", "model", "location",
+  "leastCount", "accuracy", "instrumentrange", "operatingrange", "calibrationTestPoints",
+];
 
 // Map any category string coming from the API to the dropdown's option value
 const normalizeCategory = (raw) => {
@@ -236,7 +244,11 @@ const UnCalibrationGrid = ({
         row.operatingrange = eq.operating_range || "";
         row.calibrationTestPoints = eq.calibration_test_points || "";
         row.category = normalizeCategory(eq.category) || row.category || "";
+        // Lock only what the instrument master actually supplied.
+        row[API_FILLED_FIELDS_KEY] = getFilledFields(row, INSTRUMENT_PREFILL_KEYS);
       } else {
+        // No instrument picked: back to fully locked until one is selected.
+        delete row[API_FILLED_FIELDS_KEY];
         row.equipmentInstrumentId = "";
         row.equipmentName = "";
         row.make = "";
@@ -269,7 +281,10 @@ const UnCalibrationGrid = ({
     const { key, type, placeholder, options: colOptions, disabled: columnDisabled } = column;
     const fieldValue = row[key] ?? "";
     const handleChange = (newValue) => updateRow(rowIndex, key, newValue);
-    const isDisabled = disabled || columnDisabled;
+    const isColumnLocked =
+      Boolean(columnDisabled) &&
+      (!INSTRUMENT_PREFILL_KEYS.includes(key) || isApiFieldLocked(row, key));
+    const isDisabled = disabled || isColumnLocked;
 
     const commonProps = {
       disabled: isDisabled,

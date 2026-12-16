@@ -11,6 +11,7 @@ import GridDeleteSaveNote from "../../../components/common/DataTable/GridDeleteS
 import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { useLatestRef } from "../../../hooks/useLatestRef";
+import { isApiFieldLocked } from "../../../utils/apiFieldLock";
 
 dayjs.extend(customParseFormat);
 const { TextArea } = Input;
@@ -634,7 +635,7 @@ const handleSearch = useCallback((term) => {
     const isRowFromApi = row.isFromApi === true;
     const apiColumns = ["equipmentInstrumentName", "equipmentInstrumentId", "location"];
     const isApiColumn = apiColumns.includes(key);
-    const isDisabled = disabled || columnDisabled || (isRowFromApi && isApiColumn);
+    const isDisabled = disabled || columnDisabled || (isRowFromApi && isApiColumn && isApiFieldLocked(row, key));
 
     if (type === "select") {
       if (key === "equipmentInstrumentName") {

@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Form, Input, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
@@ -91,7 +92,7 @@ const buildGridPayload = (rows = []) => {
     const rowData = { row_id: row.row_id ?? index + 1 };
     Object.keys(row).forEach((key) => {
       if (key === "row_id") return;
-      if (key === "isFromApi") return;
+      if (isClientOnlyRowKey(key)) return;
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
 
       if (["calibrationNextDueDate", "calibrationDoneDate"].includes(key) && value) {
@@ -445,7 +446,7 @@ const InstrumentCalibrationPanel = () => {
         });
 
         const normalizedRows = rawRows.map((row, index) => {
-          const newRow = { ...row, isFromApi: true, row_id: row.row_id ?? index + 1 };
+          const newRow = withApiFilledFields({ ...row, isFromApi: true, row_id: row.row_id ?? index + 1 });
 
           if (!newRow.equipmentDbId && newRow.equipmentName && currentEquipmentMap) {
             const found = Object.values(currentEquipmentMap).find(

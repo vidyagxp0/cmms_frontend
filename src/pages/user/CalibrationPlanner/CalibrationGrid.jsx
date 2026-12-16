@@ -10,6 +10,7 @@ import "../../../components/ui/disabledFields.css";
 import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 import { toast } from "sonner";
 import { useLatestRef } from "../../../hooks/useLatestRef";
+import { API_FILLED_FIELDS_KEY, getFilledFields, isApiFieldLocked } from "../../../utils/apiFieldLock";
 
 const { TextArea } = Input;
 
@@ -62,6 +63,14 @@ const CALIBRATION_COLUMNS = [
   { key: "remark", title: "Remarks", type: "textarea", placeholder: "Enter remarks", minWidth: 200 },
 ];
 
+// Columns filled from the instrument master when an instrument is picked.
+// They are read-only unless the API left them blank.
+const INSTRUMENT_PREFILL_KEYS = [
+  "equipmentInstrumentName", "equipmentInstrumentId", "equipmentName", "make",
+  "model", "location", "leastCount", "accuracy", "instrumentrange",
+  "operatingrange", "calibrationTestPoints",
+];
+
 // Shown only for Field Instruments (placed right after Instrument Name).
 const EQUIPMENT_NAME_COLUMN = { key: "equipmentName", title: "Equipment Name", type: "text", placeholder: "", minWidth: 180, disabled: true };
 const CALIBRATION_COLUMNS_WITH_EQUIPMENT = [
@@ -89,12 +98,18 @@ const renderCalibrationField = (column, row, rowIndex, ctx) => {
   const { key, type, placeholder, options: colOptions, disabled: columnDisabled } = column;
   const fieldValue = row[key] ?? "";
   const handleChange = (newValue) => updateRow(rowIndex, key, newValue);
-  // Instrument Name always comes from the API; Category is locked only
-  // when the API supplied a value, so a blank one can still be filled in.
+  // A field filled from the API (on load, or by picking the instrument) is
+  // locked; a field the API left blank stays editable for this stage.
+  const hasApiSnapshot = Array.isArray(row[API_FILLED_FIELDS_KEY]);
   const isApiLocked =
     lockApiFields &&
-    (key === "equipmentInstrumentName" || (key === "category" && fieldValue !== ""));
-  const isDisabled = disabled || isDeleting || columnDisabled || isApiLocked;
+    ((key === "equipmentInstrumentName" && isApiFieldLocked(row, key)) ||
+      (key === "category" &&
+        (hasApiSnapshot ? isApiFieldLocked(row, key) : fieldValue !== "")));
+  const isColumnLocked =
+    Boolean(columnDisabled) &&
+    (!INSTRUMENT_PREFILL_KEYS.includes(key) || isApiFieldLocked(row, key));
+  const isDisabled = disabled || isDeleting || isColumnLocked || isApiLocked;
   const isDoneDateDisabled = disabled || isDeleting || disableDoneDates;
 
   const commonProps = { disabled: isDisabled, className: COMMON_FIELD_CLASS };
@@ -780,7 +795,15 @@ const handleCancelDelete = () => {
         row.instrumentrange = eq.instrument_range || "";
         row.operatingrange = eq.operating_range || "";
         row.calibrationTestPoints = eq.calibration_test_points || "";
+        // Lock only what the instrument master actually supplied.
+        const prevFilled = Array.isArray(row[API_FILLED_FIELDS_KEY]) ? row[API_FILLED_FIELDS_KEY] : [];
+        row[API_FILLED_FIELDS_KEY] = [
+          ...prevFilled.filter((fieldKey) => !INSTRUMENT_PREFILL_KEYS.includes(fieldKey)),
+          ...getFilledFields(row, INSTRUMENT_PREFILL_KEYS),
+        ];
       } else {
+        // No instrument picked: back to fully locked until one is selected.
+        delete row[API_FILLED_FIELDS_KEY];
         row.equipmentDbId = "";
         row.equipmentInstrumentName = "";
         row.equipmentInstrumentId = "";

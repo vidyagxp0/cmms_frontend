@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Form, Input, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
@@ -81,7 +82,7 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
   return rows.map((row, index) => {
     const rowData = { row_id: index + 1 };
     Object.keys(row).forEach((key) => {
-      if (key === "isFromApi" || key === "weeklyPreventive") return;
+      if (isClientOnlyRowKey(key) || key === "weeklyPreventive") return;
 
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
       if (key === "previousPreventiveDate" && value)

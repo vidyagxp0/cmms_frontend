@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Form, Input, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
@@ -87,6 +88,8 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
       if (key === "row_id") {
         return;
       }
+      // UI-only lock bookkeeping, never saved
+      if (isClientOnlyRowKey(key)) return;
       // Preserve existing special field structures
       if (
         key === "monthlyCalibration" ||
@@ -137,7 +140,7 @@ const buildInstrumentNameIndex = (map = {}) => {
   return index;
 };
 
-const buildRowFromInstrument = (item = {}) => ({
+const buildRowFromInstrument = (item = {}) => withApiFilledFields({
   // Name is what the grid shows and what gets saved; id kept separately.
   equipmentInstrumentName: item.instrument_name || "",
   equipmentDbId: item.id ?? "",
@@ -541,7 +544,7 @@ const CreateCalibrationPanel = () => {
         return row;
       });
       const normalizedRows = rawRows.map((row) => {
-        const newRow = { ...row };
+        const newRow = withApiFilledFields({ ...row });
         newRow.monthlyCalibration = row.monthlyCalibration && typeof row.monthlyCalibration === "object" ? row.monthlyCalibration : {};
         newRow.calibrationFrequencyStartDate = row.calibrationFrequencyStartDate || "";
         // Keep the saved instrument NAME; just look up its DB id for the dropdown.

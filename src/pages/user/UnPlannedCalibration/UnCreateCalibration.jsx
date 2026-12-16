@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey } from "../../../utils/apiFieldLock";
 import React, { useEffect, useRef, useState } from "react";
 import { Activity, MapPin, Workflow, ArrowLeft, } from "lucide-react";
 import { Form, Input, Select } from "antd";
@@ -53,6 +54,7 @@ const normalizeGridRows = (rows = [], equipmentMap = {}) => {
         const rowData = { row_id: index + 1 };
 
         Object.keys(row).forEach((key) => {
+            if (isClientOnlyRowKey(key)) return; // UI-only lock bookkeeping, never saved
             if (key === "monthlyCalibration" || key === "calibrationFrequencyStartDate") {
                 rowData[key] = row[key];
                 return;

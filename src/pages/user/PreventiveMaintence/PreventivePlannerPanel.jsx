@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Form, Input, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
@@ -85,7 +86,7 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
       // allow_child_creation / eligible_months are computed by the backend; don't send them back wrapped
       if (
         key === "row_id" ||
-        key === "isFromApi" ||
+        isClientOnlyRowKey(key) ||
         key === "weeklyPreventive" ||
         key === "allow_child_creation" ||
         key === "eligible_months"
@@ -160,7 +161,8 @@ const buildRowFromEquipment = (item = {}) => {
     newRow[`${m.key}_frequency`] = ""; // NEW — replaces the removed Frequency column
   });
 
-  return newRow;
+  // Only the fields the API actually filled stay locked; blank ones are editable.
+  return withApiFilledFields(newRow);
 };
 
 const buildProcessData = (values, systemFields) => [
@@ -555,7 +557,7 @@ const PreventivePlannerPanel = () => {
         });
 
         const normalizedRows = rawRows.map((row) => {
-          const newRow = { ...row, isFromApi: true };
+          const newRow = withApiFilledFields({ ...row, isFromApi: true });
 
           // ── CHANGED: also normalise per-month `_frequency` fields ──
           MONTHS.forEach(({ key }) => {

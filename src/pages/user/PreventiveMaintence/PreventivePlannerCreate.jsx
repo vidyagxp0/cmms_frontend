@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey } from "../../../utils/apiFieldLock";
 import React, { useEffect, useRef, useState } from "react";
 import { Activity, ArrowLeft } from "lucide-react";
 import { Form, Select } from "antd";
@@ -43,6 +44,7 @@ const normalizePreventivePlannerGridRows = (rows = [], equipmentMap = {}) => {
     const rowData = { row_id: index + 1 };
 
     Object.keys(row).forEach((key) => {
+      if (isClientOnlyRowKey(key)) return; // UI-only lock bookkeeping, never saved
       // row_id is set above as a plain number; don't overwrite it with a {key,label,value} object
       if (key === "row_id") return;
       if (

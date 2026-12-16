@@ -1,3 +1,4 @@
+import { API_FILLED_FIELDS_KEY, getFilledFields, isApiFieldLocked } from "../../../utils/apiFieldLock";
 import React, { useState, useMemo } from "react";
 import { Plus, Trash2, Table2, Loader2 } from "lucide-react";
 import { Input, Select, DatePicker } from "antd";
@@ -175,6 +176,11 @@ const InstrumentCalibrationGrid = ({
         "";
       row.category             = normalizeCategory(equipment.category) || row.category || "";
       row.isEquipmentLocked    = true;
+      // Lock only what the instrument master actually supplied; blanks stay editable.
+      row[API_FILLED_FIELDS_KEY] = getFilledFields(row, API_POPULATED_COLUMNS).filter(
+        // category may hold the user's previous pick when the instrument has none
+        (fieldKey) => fieldKey !== "category" || Boolean(normalizeCategory(equipment.category))
+      );
     } else {
       row.equipmentDbId = "";
       row.equipmentName = "";
@@ -189,6 +195,7 @@ const InstrumentCalibrationGrid = ({
       row.operatingRange = "";
       row.calibrationTestPoint = "";
       row.isEquipmentLocked = false;
+      delete row[API_FILLED_FIELDS_KEY];
     }
 
     updated[rowIndex] = row;
@@ -202,8 +209,8 @@ const InstrumentCalibrationGrid = ({
     const isRowFromApi = row.isFromApi === true;
     const isEquipmentLocked = row.isEquipmentLocked === true;
     const isApiColumn = API_POPULATED_COLUMNS.includes(key);
-    const isLockedByEquipment = isEquipmentLocked && isApiColumn && key !== "equipmentName";
-    const isDisabled = disabled || (isRowFromApi && isApiColumn) || isLockedByEquipment;
+    const isLockedByEquipment = isEquipmentLocked && isApiColumn && key !== "equipmentName" && isApiFieldLocked(row, key);
+    const isDisabled = disabled || (isRowFromApi && isApiColumn && isApiFieldLocked(row, key)) || isLockedByEquipment;
 
     if (type === "equipment-select") {
       const selectValue =

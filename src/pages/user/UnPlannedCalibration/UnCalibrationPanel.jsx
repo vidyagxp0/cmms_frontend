@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Form, Input, Select } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
@@ -62,6 +63,7 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
   return rows.map((row, index) => {
     const rowData = { row_id: row.row_id ?? index + 1 };
     Object.keys(row).forEach((key) => {
+      if (isClientOnlyRowKey(key)) return; // UI-only lock bookkeeping, never saved
       if (key === "monthlyCalibration" || key === "calibrationFrequencyStartDate") {
         rowData[key] = row[key];
         return;
@@ -499,7 +501,7 @@ const UnCreateCalibrationPanel = () => {
       });
 
       const normalizedRows = rawRows.map((row) => {
-        const newRow = { ...row };
+        const newRow = withApiFilledFields({ ...row });
         newRow.monthlyCalibration = row.monthlyCalibration && typeof row.monthlyCalibration === "object" ? row.monthlyCalibration : {};
         newRow.calibrationFrequencyStartDate = row.calibrationFrequencyStartDate || "";
         if (newRow.equipmentInstrumentName && typeof newRow.equipmentInstrumentName === "string") {

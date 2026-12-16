@@ -1,3 +1,4 @@
+import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
@@ -83,6 +84,7 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
   return rows.map((row, index) => {
     const rowData = { row_id: index + 1 };
     Object.keys(row).forEach((key) => {
+      if (isClientOnlyRowKey(key)) return; // UI-only lock bookkeeping, never saved
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
       
       if (key === "equipmentInstrumentName") {
@@ -321,7 +323,7 @@ const FieldInstrumentsPlannerPanel = () => {
 
       // ✅ Parse grid dates and instrument names for the Field Instrument Grid
       const normalizedRows = rawRows.map((row) => {
-        const newRow = { ...row };
+        const newRow = withApiFilledFields({ ...row });
         
         if (newRow.equipmentInstrumentName && typeof newRow.equipmentInstrumentName === "string") {
           const found = Object.values(currentEquipmentMap).find((eq) => eq.instrument_name === newRow.equipmentInstrumentName);

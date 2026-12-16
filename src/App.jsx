@@ -3,6 +3,7 @@ import AppRoutes from "./routes/AppRoutes";
 import NetworkStatusModal from "./components/common/NetworkStatus/Networkstatusmodal";
 import ErrorBoundary from "./components/common/ErrorBoundary/ErrorBoundary";
 import UpdateManager from "./app/update/UpdateManager";
+import SingleSessionGuard from "./components/common/SingleSession/SingleSessionGuard";
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
       <ErrorBoundary variant="page">
         <UpdateManager />
       </ErrorBoundary>
+      <SingleSessionGuard />
       <ErrorBoundary variant="app">
         <AppRoutes />
       </ErrorBoundary>

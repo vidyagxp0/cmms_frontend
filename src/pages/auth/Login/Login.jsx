@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import EquipmentScene from "./components/EquipmentScene";
 import { useAuthStore } from "../../../store/authStore";
+import { announceLogin } from "../../../services/sessionSync";
 
 /* =========================================================
    GOOGLE FONTS
@@ -158,6 +159,9 @@ const Login = () => {
       sessionStorage.setItem("auth_type", apiUser.role_type);
 
       setUser(user);
+      // Log out any other tab of this browser that is signed in as a
+      // different account (one account per browser).
+      announceLogin(user);
       // 🔔 Reset notification alert modal so it shows on first dashboard load this session
         try {
           sessionStorage.removeItem("vgxp_notification_modal_shown");

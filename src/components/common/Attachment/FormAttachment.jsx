@@ -1,9 +1,11 @@
 import React, { useState, useRef } from "react";
 import { Upload, Skeleton } from "antd";
+import { useParams } from "react-router-dom";
 import { UploadCloud, X, FileText, CheckCircle2, Loader2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import UserModal from "../UserModal/UserModal";
 import { appConfig } from "../../../config/appConfig";
+import { deleteAttachment } from "./attachmentApi";
 
 const { Dragger } = Upload;
 
@@ -137,11 +139,25 @@ const FormAttachment = ({
   onChange,
   disabled = false,
   maxCount,
+  // API used by the cross (X) button; override for a different endpoint.
+  deleteApi = deleteAttachment,
 }) => {
   const [uploading, setUploading] = useState(false);
   const isUploadingRef = useRef(false);
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
   const [itemToRemove, setItemToRemove] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  // record_no for delete = the record id shown in the page URL (/…/:recordId).
+  const { recordId: urlRecordId } = useParams();
+  const getRecordNo = () => urlRecordId || recordId;
+
+  // Name of the file being deleted, as stored on the server when available.
+  const getDeleteFileName = (file) => {
+    if (file && typeof file === "object" && !(file instanceof File) && file.file_name) {
+      return String(file.file_name);
+    }
+    return getFileName(file);
+  };
 
   const fileList = parseAttachmentList(value, fileListProp);
 
@@ -256,14 +272,31 @@ const FormAttachment = ({
   };
 
   const handleRequestRemove = (file, index) => {
-    if (disabled || uploading) return;
+    if (disabled || uploading || removing) return;
     setItemToRemove({ file, index });
     setRemoveModalOpen(true);
   };
 
-  const handleConfirmRemove = () => {
-    if (!itemToRemove) return;
+  const handleConfirmRemove = async () => {
+    if (!itemToRemove || removing) return;
     const { file, index } = itemToRemove;
+
+    try {
+      setRemoving(true);
+      const response = await deleteApi({
+        field_key: attachmentField,
+        record_no: getRecordNo(),
+        file_name: getDeleteFileName(file),
+      });
+      toast.success(response?.data?.message || "Attachment removed.");
+    } catch (error) {
+      console.error("Attachment delete failed:", error);
+      toast.error(error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to remove attachment.");
+      return; // keep the file in the list when the server did not delete it
+    } finally {
+      setRemoving(false);
+    }
+
     const newList = fileList.filter((item, itemIndex) => {
       if (item instanceof File && file instanceof File) {
         return getFileKey(item) !== getFileKey(file);
@@ -276,10 +309,10 @@ const FormAttachment = ({
     onChange?.(newList);
     setRemoveModalOpen(false);
     setItemToRemove(null);
-    toast.success("Attachment removed.");
   };
 
   const handleCancelRemove = () => {
+    if (removing) return;
     setRemoveModalOpen(false);
     setItemToRemove(null);
   };
@@ -410,12 +443,17 @@ const FormAttachment = ({
       >
         <div className="space-y-5">
           <p className="text-[13px] leading-6 text-[#596760]">
-            Are you sure you want to remove this attachment?
+            Are you sure you want to delete this file
+            {itemToRemove?.file ? (
+              <span className="font-semibold text-[#263B35]"> "{getFileName(itemToRemove.file)}"</span>
+            ) : null}
+            ?
           </p>
           <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
             <button
               type="button"
               onClick={handleCancelRemove}
+              disabled={removing}
               className="h-9 rounded-lg border border-[#D5DEDA] bg-white px-4 text-[12px] font-semibold text-[#596760] transition-all duration-200 hover:bg-[#F6F8F7] hover:text-[#263B35] active:scale-[0.98]"
             >
               Cancel
@@ -423,9 +461,11 @@ const FormAttachment = ({
             <button
               type="button"
               onClick={handleConfirmRemove}
-              className="h-9 rounded-lg bg-[#F52F3E] px-4 text-[12px] font-semibold text-white shadow-[0_4px_12px_rgba(245,47,62,0.20)] transition-all duration-200 hover:bg-[#E52635] hover:shadow-[0_6px_15px_rgba(245,47,62,0.28)] active:scale-[0.98]"
+              disabled={removing}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#F52F3E] px-4 text-[12px] font-semibold text-white shadow-[0_4px_12px_rgba(245,47,62,0.20)] transition-all duration-200 hover:bg-[#E52635] hover:shadow-[0_6px_15px_rgba(245,47,62,0.28)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
             >
-              Remove
+              {removing && <Loader2 size={14} className="animate-spin" />}
+              {removing ? "Deleting..." : "Delete"}
             </button>
           </div>
         </div>

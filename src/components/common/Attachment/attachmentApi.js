@@ -127,6 +127,24 @@ const postMultipleAttachments = (
 export const addMultipleAttachments = async (params) =>
   postMultipleAttachments("/user/upload-attachment", params);
 
+// Delete an attachment of a record's attachment field.
+// TODO: DUMMY endpoint — replace with the real one once the backend provides it.
+export const DELETE_ATTACHMENT_ENDPOINT = "/user/delete-attachment";
+
+// Payload: { field_key, record_no (record id from the URL), file_name }
+export const deleteAttachment = async ({ field_key, record_no, file_name }) => {
+  if (!field_key) {
+    throw new Error("field_key is required to delete an attachment.");
+  }
+  if (!record_no) {
+    throw new Error("record_no is required to delete an attachment.");
+  }
+  if (!file_name) {
+    throw new Error("file_name is required to delete an attachment.");
+  }
+  return api.post(DELETE_ATTACHMENT_ENDPOINT, { field_key, record_no, file_name });
+};
+
 // Instrument Master — Certificate Attachment
 export const addInstrumentMasterAttachments = async (params) =>
   postMultipleAttachments("/user/instrument-master/attachments", params);

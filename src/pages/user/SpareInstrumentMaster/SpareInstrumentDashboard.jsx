@@ -8,8 +8,10 @@ import { Input, Select, Button } from "antd";
 import DashboardActionBar from "../../../components/common/DashboardActionBar/DashboardActionBar";
 import { getSpareInstrumentReport } from "../../../services/usersApi/spareInstrumentApi";
 import DataTable from "../../../components/common/DataTable/DataTable";
+import DisableMasterAction from "../../../components/common/DisableMaster/DisableMasterAction";
+import { getMasterRowClassName, isMasterDisabled } from "../../../components/common/DisableMaster/masterStatus";
 import { useAuthStore } from "../../../store/authStore";
-import { getAllSpareInstrumentRecords } from "../../../services/usersApi/dashboardAllApi";
+import { getAllSpareInstrumentRecords, MASTER_TYPES } from "../../../services/usersApi/dashboardAllApi";
 import { buildReportLoaderHtml } from "../../../components/ui/reportLoaderHtml";
 
 /* ───────────────────────── Report window templates ───────────────────────── */
@@ -206,7 +208,11 @@ const SpareInstrumentDashboard = () => {
                     };
 
                     return (
-                        <SrNoLink value={serialOffset + row.index + 1} onClick={handleClick} />
+                        <SrNoLink
+                            value={serialOffset + row.index + 1}
+                            onClick={handleClick}
+                            disabled={isMasterDisabled(record)}
+                        />
                     );
                 },
             },
@@ -317,16 +323,43 @@ const SpareInstrumentDashboard = () => {
                 cell: ({ row }) => (
                     <button
                         type="button"
+                        disabled={isMasterDisabled(row.original)}
                         onClick={(event) => {
                             event.stopPropagation();
                             handleViewReport(row.original?.id);
                         }}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#C9D9D3] bg-[#EEF4F1] px-3 py-1.5 text-[10.5px] font-bold text-[#56766D] shadow-[0_1px_4px_rgba(86,118,109,0.045)] transition-all duration-200 hover:border-[#AFC5BC] hover:bg-[#E2ECE8] hover:text-[#48685F] hover:shadow-[0_3px_9px_rgba(86,118,109,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-muted)] focus-visible:ring-offset-1"
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-[9px] border border-[#C9D9D3] bg-[#EEF4F1] px-3 py-1.5 text-[10.5px] font-bold text-[#56766D] shadow-[0_1px_4px_rgba(86,118,109,0.045)] transition-all duration-200 hover:border-[#AFC5BC] hover:bg-[#E2ECE8] hover:text-[#48685F] hover:shadow-[0_3px_9px_rgba(86,118,109,0.09)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-muted)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                         title="View instrument report"
                     >
                         <Eye size={14} strokeWidth={1.9} />
                         <span>View Report</span>
                     </button>
+                ),
+            },
+            // DISABLED / JUSTIFICATION (last column — stays clickable on disabled rows)
+            {
+                id: "disable",
+                header: "Disabled / Justification",
+                enableSorting: false,
+                cell: ({ row }) => (
+                    <DisableMasterAction
+                        record={row.original}
+                        type={MASTER_TYPES.SPARE_INSTRUMENT}
+                        onSuccess={(id, data) =>
+                            setEquipment((prev) =>
+                                prev.map((item) =>
+                                    item.id === id
+                                        ? {
+                                              ...item,
+                                              disabled_status: 1,
+                                              status_remark: data?.status_remark ?? item.status_remark,
+                                              status_attachment: data?.status_attachment ?? item.status_attachment,
+                                          }
+                                        : item
+                                )
+                            )
+                        }
+                    />
                 ),
             },
         ],
@@ -411,6 +444,7 @@ const SpareInstrumentDashboard = () => {
                     <div className="min-h-0 flex-1 overflow-hidden w-full bg-white">
                         <DataTable
                             data={equipment}
+                            getRowClassName={getMasterRowClassName}
                             columns={columns}
                             loading={loading}
 

@@ -8,7 +8,17 @@ import { ArrowUpRight } from "lucide-react";
  * tooltip and keyboard focus ring. Navigation is fully owned by the caller
  * (`onClick`), so each dashboard keeps its own routing rules.
  */
-const SrNoLink = ({ value, onClick, title = "Open record" }) => (
+const SrNoLink = ({ value, onClick, title = "Open record", disabled = false, disabledTitle = "This record is disabled" }) => (
+    disabled ? (
+        // Disabled record: plain, non-clickable serial number.
+        <span
+            title={disabledTitle}
+            aria-disabled="true"
+            className="inline-flex min-w-[52px] cursor-not-allowed items-center justify-center rounded-lg border border-[#E1E5E3] bg-[#F3F5F4] px-2.5 py-1.5 text-[11px] font-bold tabular-nums text-[#9AA6A1]"
+        >
+            {value}
+        </span>
+    ) : (
     <button
         type="button"
         onClick={onClick}
@@ -36,6 +46,7 @@ const SrNoLink = ({ value, onClick, title = "Open record" }) => (
             className="shrink-0 opacity-60 transition-all duration-200 group-hover:translate-x-px group-hover:-translate-y-px group-hover:opacity-100"
         />
     </button>
+    )
 );
 
 export default SrNoLink;

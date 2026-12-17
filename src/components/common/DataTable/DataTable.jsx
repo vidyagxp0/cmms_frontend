@@ -46,6 +46,8 @@ const DataTable = ({
 
     onRowClick,
     getRowId,
+    // Optional (record) => extra className for that row's <tr>
+    getRowClassName,
     className = "",
 
     initialSorting = [],
@@ -285,6 +287,8 @@ const DataTable = ({
                                                 ? "cursor-pointer"
                                                 : ""
                                         }
+
+                                        ${getRowClassName?.(row.original) || ""}
                                     `}
                                 >
                                     {row
@@ -424,6 +428,7 @@ const DataTable = ({
             striped,
             hoverable,
             onRowClick,
+            getRowClassName,
             emptyTitle,
             emptyDescription,
             visibleColumnCount,

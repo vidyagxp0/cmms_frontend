@@ -371,8 +371,8 @@ const AddendumPreventivePlannerPanel = () => {
           setProcessName(responseData?.process?.name || "");
         }
 
-        const documentNumber = getProcessValue(processData, "documentNumber");
-        const documentType = getProcessValue(processData, "documentType");
+        //const documentNumber = getProcessValue(processData, "documentNumber");
+        //const documentType = getProcessValue(processData, "documentType");
         const recordNumber = getProcessValue(processData, "recordNumber");
         const locationCode = getProcessValue(processData, "siteLocationCode");
         const processInitiator = getProcessValue(processData, "initiator");
@@ -434,8 +434,8 @@ const AddendumPreventivePlannerPanel = () => {
         };
 
         form.setFieldsValue({
-          documentNumber: documentNumber || "SMLJ/ENG/SOP-GEN/OO3/T01-01",
-          documentType: documentType || "Formats",
+          // documentNumber: documentNumber || "SMLJ/ENG/SOP-GEN/OO3/T01-01",
+          // documentType: documentType || "Formats",
           recordNumber,
           siteLocationCode: locationCode || "",
           initiator: backendInitiatorName,
@@ -658,8 +658,8 @@ const AddendumPreventivePlannerPanel = () => {
   }, [activeStageId]);
 
   const systemFields = [
-    { name: "documentNumber", label: "Document Number", value: "SMLJ/ENG/SOP-GEN/OO3/T01-01" },
-    { name: "documentType", label: "Document Type", value: "Formats" },
+    //{ name: "documentNumber", label: "Document Number", value: "SMLJ/ENG/SOP-GEN/OO3/T01-01" },
+    //{ name: "documentType", label: "Document Type", value: "Formats" },
     { name: "recordNumber", label: "Record Number", value: form.getFieldValue("recordNumber") || "" },
     { name: "initiator", label: "Initiator", value: initiator },
     { name: "dateOfInitiation", label: "Date of Initiation", value: dateOfInitiation },

@@ -410,8 +410,8 @@ const UnCreateCalibrationPanel = () => {
       setProcessName(responseData?.process?.name || "");
       const processData = responseData?.process_data || [];
       const recordNumber = getProcessValue(processData, "recordNumber");
-      const documentNumber = getProcessValue(processData, "documentNumber");
-      const documentType = getProcessValue(processData, "documentType");
+      // const documentNumber = getProcessValue(processData, "documentNumber");
+      // const documentType = getProcessValue(processData, "documentType");
       const processInitiator = getProcessValue(processData, "initiator");
       const processDateOfInitiation = getProcessValue(processData, "dateOfInitiation");
       const dueDate = getProcessValue(processData, "dueDate");
@@ -460,8 +460,8 @@ const UnCreateCalibrationPanel = () => {
 
       form.setFieldsValue({
         recordNumber,
-        documentNumber,
-        documentType,
+        // documentNumber,
+        // documentType,
         initiator: backendInitiatorName,
         dateOfInitiation: processDateOfInitiation || responseData?.initiation_date || "",
         dueDate,
@@ -607,8 +607,8 @@ const UnCreateCalibrationPanel = () => {
   }, [activeStageId]);
 
   const systemFields = [
-    { name: "documentNumber", label: "Document Number", value: form.getFieldValue("documentNumber") || "" },
-    { name: "documentType", label: "Document Type", value: form.getFieldValue("documentType") || "" },
+    // { name: "documentNumber", label: "Document Number", value: form.getFieldValue("documentNumber") || "" },
+    // { name: "documentType", label: "Document Type", value: form.getFieldValue("documentType") || "" },
     { name: "recordNumber", label: "Record Number", value: form.getFieldValue("recordNumber") || "" },
     { name: "initiator", label: "Initiator", value: initiator },
     { name: "dateOfInitiation", label: "Date of Initiation", value: dateOfInitiation },

@@ -1,10 +1,11 @@
 import React, { useState, useRef } from "react";
 import { Upload, Skeleton } from "antd";
 import { useParams } from "react-router-dom";
-import { UploadCloud, X, FileText, CheckCircle2, Loader2, ExternalLink } from "lucide-react";
+import { UploadCloud, X, FileText, CheckCircle2, Loader2, ExternalLink,Trash2, AlertTriangle, } from "lucide-react";
 import { toast } from "sonner";
 import { appConfig } from "../../../config/appConfig";
 import { deleteAttachment } from "./attachmentApi";
+import UserModal from "../../../components/common/UserModal/UserModal";
 
 const { Dragger } = Upload;
 
@@ -146,6 +147,8 @@ const FormAttachment = ({
   // Index of the attachment currently being deleted (null when none).
   const [removingIndex, setRemovingIndex] = useState(null);
   // record_no for delete = the record id shown in the page URL (/…/:recordId).
+  // Store the attachment selected for deletion.
+const [pendingRemoval, setPendingRemoval] = useState(null);
   const { recordId: urlRecordId } = useParams();
   const getRecordNo = () => urlRecordId || recordId;
 
@@ -270,41 +273,68 @@ const FormAttachment = ({
   };
 
   // Cross (X) button: browser confirmation popup, then delete on the server.
-  const handleRemove = async (file, index) => {
-    if (disabled || uploading || removingIndex !== null) return;
+  // Open the confirmation modal for the selected attachment.
+const handleRemove = (file, index) => {
+  if (disabled || uploading || removingIndex !== null) return;
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete this file "${getFileName(file)}"?`
-    );
-    if (!confirmed) return;
+  setPendingRemoval({ file, index });
+};
 
-    try {
-      setRemovingIndex(index);
-      const response = await deleteApi({
-        field_key: attachmentField,
-        record_no: getRecordNo(),
-        file_name: getDeleteFileName(file),
-      });
-      toast.success(response?.data?.message || "Attachment removed.");
-    } catch (error) {
-      console.error("Attachment delete failed:", error);
-      toast.error(error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to remove attachment.");
-      return; // keep the file in the list when the server did not delete it
-    } finally {
-      setRemovingIndex(null);
-    }
+// Close the confirmation modal without deleting the attachment.
+const handleCancelDelete = () => {
+  if (removingIndex !== null) return;
+  setPendingRemoval(null);
+};
+
+// Delete the selected attachment after confirmation.
+const handleConfirmDelete = async () => {
+  if (!pendingRemoval || removingIndex !== null) return;
+
+  const { file, index } = pendingRemoval;
+
+  try {
+    setRemovingIndex(index);
+
+    const response = await deleteApi({
+      field_key: attachmentField,
+      record_no: getRecordNo(),
+      file_name: getDeleteFileName(file),
+    });
+
+    toast.success(response?.data?.message || "Attachment removed.");
 
     const newList = fileList.filter((item, itemIndex) => {
       if (item instanceof File && file instanceof File) {
         return getFileKey(item) !== getFileKey(file);
       }
-      if (typeof item === "object" && typeof file === "object" && item?.file_name && file?.file_name) {
+
+      if (
+        typeof item === "object" &&
+        typeof file === "object" &&
+        item?.file_name &&
+        file?.file_name
+      ) {
         return item.file_name !== file.file_name;
       }
+
       return itemIndex !== index;
     });
+
     onChange?.(newList);
-  };
+    setPendingRemoval(null);
+  } catch (error) {
+    console.error("Attachment delete failed:", error);
+
+    toast.error(
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      error?.message ||
+      "Failed to remove attachment."
+    );
+  } finally {
+    setRemovingIndex(null);
+  }
+};
 
   const handleOpenAttachment = (file, event) => {
     if (event) event.stopPropagation();
@@ -426,6 +456,46 @@ const FormAttachment = ({
         </div>
       )}
 
+      <UserModal
+  isOpen={Boolean(pendingRemoval)}
+  onClose={handleCancelDelete}
+  title="Delete Attachment"
+  description="Are you sure you want to delete this attachment?"
+  width="max-w-[340px]"
+>
+  <div className="space-y-5">
+    <div className="flex items-center gap-2 rounded-md border border-[#E5ECE8] bg-[#F8FAF9] px-2.5 py-2">
+  <FileText size={16} className="shrink-0 text-[#56766D]" />
+
+  <p
+    className="min-w-0 truncate text-xs font-medium text-[#34463E]"
+    title={pendingRemoval ? getFileName(pendingRemoval.file) : ""}
+  >
+    {pendingRemoval ? getFileName(pendingRemoval.file) : ""}
+  </p>
+</div>
+
+    <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
+      <button
+        type="button"
+        onClick={handleCancelDelete}
+        disabled={removingIndex !== null}
+        className="rounded-lg border border-[#D6E0DB] px-4 py-2 text-sm font-medium text-[#53665D] hover:bg-[#F4F7F5]"
+      >
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        onClick={handleConfirmDelete}
+        disabled={removingIndex !== null}
+        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+      >
+        {removingIndex !== null ? "Deleting..." : "Delete"}
+      </button>
+    </div>
+  </div>
+</UserModal>
     </div>
   );
 };

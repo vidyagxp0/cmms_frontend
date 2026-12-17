@@ -3,7 +3,6 @@ import { Upload, Skeleton } from "antd";
 import { useParams } from "react-router-dom";
 import { UploadCloud, X, FileText, CheckCircle2, Loader2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import UserModal from "../UserModal/UserModal";
 import { appConfig } from "../../../config/appConfig";
 import { deleteAttachment } from "./attachmentApi";
 
@@ -144,9 +143,8 @@ const FormAttachment = ({
 }) => {
   const [uploading, setUploading] = useState(false);
   const isUploadingRef = useRef(false);
-  const [removeModalOpen, setRemoveModalOpen] = useState(false);
-  const [itemToRemove, setItemToRemove] = useState(null);
-  const [removing, setRemoving] = useState(false);
+  // Index of the attachment currently being deleted (null when none).
+  const [removingIndex, setRemovingIndex] = useState(null);
   // record_no for delete = the record id shown in the page URL (/…/:recordId).
   const { recordId: urlRecordId } = useParams();
   const getRecordNo = () => urlRecordId || recordId;
@@ -271,18 +269,17 @@ const FormAttachment = ({
     }
   };
 
-  const handleRequestRemove = (file, index) => {
-    if (disabled || uploading || removing) return;
-    setItemToRemove({ file, index });
-    setRemoveModalOpen(true);
-  };
+  // Cross (X) button: browser confirmation popup, then delete on the server.
+  const handleRemove = async (file, index) => {
+    if (disabled || uploading || removingIndex !== null) return;
 
-  const handleConfirmRemove = async () => {
-    if (!itemToRemove || removing) return;
-    const { file, index } = itemToRemove;
+    const confirmed = window.confirm(
+      `Are you sure you want to delete this file "${getFileName(file)}"?`
+    );
+    if (!confirmed) return;
 
     try {
-      setRemoving(true);
+      setRemovingIndex(index);
       const response = await deleteApi({
         field_key: attachmentField,
         record_no: getRecordNo(),
@@ -294,7 +291,7 @@ const FormAttachment = ({
       toast.error(error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to remove attachment.");
       return; // keep the file in the list when the server did not delete it
     } finally {
-      setRemoving(false);
+      setRemovingIndex(null);
     }
 
     const newList = fileList.filter((item, itemIndex) => {
@@ -307,14 +304,6 @@ const FormAttachment = ({
       return itemIndex !== index;
     });
     onChange?.(newList);
-    setRemoveModalOpen(false);
-    setItemToRemove(null);
-  };
-
-  const handleCancelRemove = () => {
-    if (removing) return;
-    setRemoveModalOpen(false);
-    setItemToRemove(null);
   };
 
   const handleOpenAttachment = (file, event) => {
@@ -420,12 +409,15 @@ const FormAttachment = ({
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleRequestRemove(file, index);
+                      handleRemove(file, index);
                     }}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-500"
-                    title="Remove attachment"
+                    disabled={removingIndex !== null}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    title="Delete attachment"
                   >
-                    <X size={15} />
+                    {removingIndex === index
+                      ? <Loader2 size={15} className="animate-spin text-red-500" />
+                      : <X size={15} />}
                   </button>
                 )}
               </div>
@@ -434,42 +426,6 @@ const FormAttachment = ({
         </div>
       )}
 
-      <UserModal
-        isOpen={removeModalOpen}
-        onClose={handleCancelRemove}
-        title="Remove Attachment"
-        description="Please confirm this action before continuing."
-        width="max-w-[420px]"
-      >
-        <div className="space-y-5">
-          <p className="text-[13px] leading-6 text-[#596760]">
-            Are you sure you want to delete this file
-            {itemToRemove?.file ? (
-              <span className="font-semibold text-[#263B35]"> "{getFileName(itemToRemove.file)}"</span>
-            ) : null}
-            ?
-          </p>
-          <div className="flex justify-end gap-3 border-t border-[#E8ECEA] pt-4">
-            <button
-              type="button"
-              onClick={handleCancelRemove}
-              disabled={removing}
-              className="h-9 rounded-lg border border-[#D5DEDA] bg-white px-4 text-[12px] font-semibold text-[#596760] transition-all duration-200 hover:bg-[#F6F8F7] hover:text-[#263B35] active:scale-[0.98]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmRemove}
-              disabled={removing}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#F52F3E] px-4 text-[12px] font-semibold text-white shadow-[0_4px_12px_rgba(245,47,62,0.20)] transition-all duration-200 hover:bg-[#E52635] hover:shadow-[0_6px_15px_rgba(245,47,62,0.28)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {removing && <Loader2 size={14} className="animate-spin" />}
-              {removing ? "Deleting..." : "Delete"}
-            </button>
-          </div>
-        </div>
-      </UserModal>
     </div>
   );
 };

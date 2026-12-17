@@ -252,26 +252,26 @@ const SpareInstrumentDashboard = () => {
             },
 
             // MAKE
-            {
-                accessorKey: "make",
-                header: "Make",
-                cell: ({ getValue }) => (
-                    <span className="text-[11.5px] font-semibold text-[#566560]">
-                        {getValue() || "-"}
-                    </span>
-                ),
-            },
+            // {
+            //     accessorKey: "make",
+            //     header: "Make",
+            //     cell: ({ getValue }) => (
+            //         <span className="text-[11.5px] font-semibold text-[#566560]">
+            //             {getValue() || "-"}
+            //         </span>
+            //     ),
+            // },
 
-            // SR. NO. / MODEL NO.
-            {
-                accessorKey: "sr_no_model_no",
-                header: "Sr. No. / Model No.",
-                cell: ({ getValue }) => (
-                    <span className="inline-flex rounded-[8px] bg-[#F7F8F6] px-2 py-1 font-mono text-[10.5px] font-semibold tracking-[0.02em] text-[#52625E]">
-                        {getValue() || "-"}
-                    </span>
-                ),
-            },
+            // // SR. NO. / MODEL NO.
+            // {
+            //     accessorKey: "sr_no_model_no",
+            //     header: "Sr. No. / Model No.",
+            //     cell: ({ getValue }) => (
+            //         <span className="inline-flex rounded-[8px] bg-[#F7F8F6] px-2 py-1 font-mono text-[10.5px] font-semibold tracking-[0.02em] text-[#52625E]">
+            //             {getValue() || "-"}
+            //         </span>
+            //     ),
+            // },
 
             // CREATED
             {

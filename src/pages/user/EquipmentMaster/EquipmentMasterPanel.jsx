@@ -215,6 +215,13 @@ const normalizeIncomingChecklist = (raw) => {
 
 /* ───────────────────────── Component ───────────────────────── */
 
+// API value of is_workflow_required → true (Yes) / false (No) / null (not chosen).
+const parseWorkflowRequired = (value) => {
+  if (value === true || value === 1 || value === "1" || value === "true") return true;
+  if (value === false || value === 0 || value === "0" || value === "false") return false;
+  return null;
+};
+
 const EquipmentMasterPanel = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -410,18 +417,12 @@ const EquipmentMasterPanel = () => {
     return base;
   }, [departments, currentDeptFallback]);
 
-  /* ───────── "Is Workflow Required?" choice (frontend only, kept per record in localStorage) ───────── */
+  /* ───────── "Is Workflow Required?" choice (loaded from / saved to the API as is_workflow_required) ───────── */
   // null = not chosen yet (workflow hidden), true = Yes (show workflow), false = No (no workflow).
-  const workflowChoiceKey = `equipmentMaster:workflowRequired:${id}`;
-  const [savedWorkflowChoice, setSavedWorkflowChoice] = useState(() => {
-    const saved = window.localStorage.getItem(workflowChoiceKey);
-    if (saved === "yes") return true;
-    if (saved === "no") return false;
-    return null;
-  });
+  const [savedWorkflowChoice, setSavedWorkflowChoice] = useState(null);
   const handleWorkflowRequiredChange = (required) => {
     setSavedWorkflowChoice(required);
-    window.localStorage.setItem(workflowChoiceKey, required ? "yes" : "no");
+    setIsDirty(true);
   };
 
   // The choice can only be made at the first stage (83 = General Information).
@@ -528,6 +529,7 @@ const EquipmentMasterPanel = () => {
         });
 
         setChecklistConfig(normalizeIncomingChecklist(data.checklist_config));
+        setSavedWorkflowChoice(parseWorkflowRequired(data.is_workflow_required));
 
         // Keep the same value when only the type differs ("16" vs 16), so the
         // activity history is not fetched a second time for the same process.
@@ -821,6 +823,10 @@ const EquipmentMasterPanel = () => {
         qa_review_comments: values.qaReviewComments || "",
         cancellation_remark: values.cancellationRemark || "",
         cancellation_attachment: values.cancellationAttachment || [],
+        // Yes → true, No → false; left out while not chosen yet.
+        ...(workflowRequired !== null && workflowRequired !== undefined
+          ? { is_workflow_required: workflowRequired }
+          : {}),
       };
 
       await updateEquipmentMaster(id, payload);

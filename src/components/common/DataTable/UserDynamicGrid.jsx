@@ -15,6 +15,7 @@ const TIME_FORMATS = {
     "min:sec:1/100 sec": { multipliers: [6000, 100, 1], limits: [Infinity, 60, 100] },
     "Hr:min:sec:1/100 sec": { multipliers: [360000, 6000, 100, 1], limits: [Infinity, 60, 60, 100] },
     "Hr:min": { multipliers: [60, 1], limits: [Infinity, 60] },
+    "min:sec": { multipliers: [60, 1], limits: [Infinity, 60] },
 };
 
 const normalizeUnit = (unit) => {

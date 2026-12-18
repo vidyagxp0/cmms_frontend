@@ -72,6 +72,17 @@ describe("UserDynamicGrid — payload and calculation regression", () => {
         expect(screen.getByDisplayValue("-1.5 °C")).toBeTruthy();
     });
 
+    it("computes the error for min:sec readings", () => {
+        const onRows = vi.fn();
+        render(<Host initial={[
+            { _rowId: "a", masterInstrumentReadings: "33:42 min:sec", unitUnderCalibrationReading: "44:12 min:sec" },
+            { _rowId: "b", masterInstrumentReadings: "44:12 min:sec", unitUnderCalibrationReading: "33:42 min:sec" },
+            { _rowId: "c", masterInstrumentReadings: "10:75 min:sec", unitUnderCalibrationReading: "11:00 min:sec" },
+        ]} onRows={onRows} />);
+        const first = onRows.mock.calls[0][0];
+        expect(first.map((r) => r.errorIn)).toEqual(["10.30 min:sec", "-10.30 min:sec", "NA"]);
+    });
+
     it("hydrated rows get errorIn computed on load (same keys as before)", () => {
         const onRows = vi.fn();
         render(<Host initial={rowsOf(2)} onRows={onRows} />);

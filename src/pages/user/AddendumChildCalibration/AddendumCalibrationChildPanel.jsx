@@ -159,8 +159,8 @@ const getUserPair = (userId, users) => {
 
 const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprovers, equipmentMap = {}) => {
   const systemFields = [
-    { key: "documentNumber", label: "Document Number" },
-    { key: "documentType", label: "Document Type" },
+    // { key: "documentNumber", label: "Document Number" },
+    // { key: "documentType", label: "Document Type" },
     { key: "recordNumber", label: "Record Number" },
     { key: "initiator", label: "Initiator" },
     { key: "dateOfInitiation", label: "Date of Initiation" },
@@ -430,8 +430,8 @@ const AddendumCalibrationChildPanel = () => {
       setShortDescription(shortDesc || "");
 
       const formData = {
-        documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
-        documentType: "Formats",
+        // documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
+        // documentType: "Formats",
         recordNumber: recNum || "",
         initiator: backendInitiatorName || "",
         dateOfInitiation: initDate || data?.initiation_date || "",
@@ -621,8 +621,8 @@ const AddendumCalibrationChildPanel = () => {
   );
 
   const systemValues = {
-    documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
-    documentType: "Formats",
+    // documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
+    // documentType: "Formats",
     recordNumber: recordNumber,
     initiator: initiator,
     dateOfInitiation: dateOfInitiation,
@@ -854,8 +854,8 @@ const AddendumCalibrationChildPanel = () => {
         <section style={{ display: activeTab === "management" ? "block" : "none" }}>
           <SectionHeader title="SYSTEM INFORMATION" />
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-            <Form.Item name="documentNumber" label="Document Number" className="!mb-4"><FormDisabledInput /></Form.Item>
-            <Form.Item name="documentType" label="Document Type" className="!mb-4"><FormDisabledInput /></Form.Item>
+            {/* <Form.Item name="documentNumber" label="Document Number" className="!mb-4"><FormDisabledInput /></Form.Item> */}
+            {/* <Form.Item name="documentType" label="Document Type" className="!mb-4"><FormDisabledInput /></Form.Item> */}
             <Form.Item name="recordNumber" label="Record Number" className="!mb-4"><FormDisabledInput /></Form.Item>
             <Form.Item name="initiator" label="Initiator" className="!mb-4"><FormDisabledInput /></Form.Item>
             <Form.Item name="dateOfInitiation" label="Date of Initiation" className="!mb-4"><FormDisabledInput /></Form.Item>

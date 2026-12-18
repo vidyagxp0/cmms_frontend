@@ -32,8 +32,8 @@ const TABS = [
 ];
 const REQUIRED_FIELDS = [{ name: "shortDescription", label: "Short Description" }];
 const SYSTEM_FIELDS = [
-  { key: "documentNumber", label: "Document Number" },
-  { key: "documentType", label: "Document Type" },
+  //{ key: "documentNumber", label: "Document Number" },
+  //{ key: "documentType", label: "Document Type" },
   { key: "recordNumber", label: "Record Number" },
   { key: "initiator", label: "Initiator" },
   { key: "dateOfInitiation", label: "Date of Initiation" },
@@ -228,8 +228,8 @@ useEffect(() => {
       if (!isMounted) return;
       // ✅ Always build + set values — even if some APIs failed
       const values = {
-        documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
-        documentType: "Formats",
+        //documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
+        //documentType: "Formats",
         recordNumber: recNum,
         initiator: rowData?.initiator || profileName,
         dateOfInitiation: rowData?.dateOfInitiation || now,
@@ -294,8 +294,8 @@ useEffect(() => {
   };
   const buildFullProcessData = (values) => {
     const systemValues = {
-      documentNumber: values.documentNumber || "SMLJ/ENG/SOP-GEN/005/F08-02",
-      documentType: values.documentType || "Formats",
+      //documentNumber: values.documentNumber || "SMLJ/ENG/SOP-GEN/005/F08-02",
+      //documentType: values.documentType || "Formats",
       recordNumber: values.recordNumber || recordNumber,
       initiator: values.initiator || initiator,
       dateOfInitiation: values.dateOfInitiation || dateOfInitiation,

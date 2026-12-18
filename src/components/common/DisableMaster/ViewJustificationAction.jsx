@@ -56,62 +56,102 @@ const ViewJustificationAction = ({ record, label = "View Justification" }) => {
                         description={recordName ? `Why "${recordName}" was disabled.` : "Why this record was disabled."}
                         width="max-w-[520px]"
                     >
-                        <div className="space-y-4">
-                            <div>
-                                <p className="mb-1.5 text-[12px] font-semibold text-[#263B35]">Comments</p>
-                                <div className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-[#E3E8E5] bg-[#F7F9F8] px-3 py-2.5 text-[12.5px] leading-6 text-[#405049]">
-                                    {remark || <span className="text-[#9AA6A1]">No comments given.</span>}
+                       
+
+
+<div className="space-y34">
+
+    {/* Comments Section */}
+    <div className="rounded-xl border border-[#DCE8E0] bg-white p-2.5 shadow-[0_2px_8px_rgba(40,70,55,0.04)]">
+        <div className="mb-3 flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF2ED]">
+                <MessageSquareText size={16} className="text-[#56766D]" />
+            </div>
+            <p className="m-0 text-[13px] font-semibold text-[#263B35]">
+                Comments
+            </p>
+        </div>
+
+        <div className="max-h-40 min-h-[65px] overflow-y-auto whitespace-pre-wrap break-words rounded-lg border-l-[3px] border-[#78998A] bg-[#F5F8F6] px-3 py-2 text-[12px] leading-5 text-[#405049]">
+            {remark || (
+                <span className="text-[#9AA6A1]">No comments given.</span>
+            )}
+        </div>
+    </div>
+
+    {/* Attachments Section */}
+    <div className="rounded-xl border border-[#DCE8E0] bg-white p-2.5 shadow-[0_2px_8px_rgba(40,70,55,0.04)]">
+        <div className="mb-3 flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF2ED]">
+                <FileText size={16} className="text-[#56766D]" />
+            </div>
+
+            <p className="m-0 text-[13px] font-semibold text-[#263B35]">
+                Attachments
+            </p>
+
+            {attachments.length > 0 && (
+                <span className="ml-auto rounded-full bg-[#EAF2ED] px-2.5 py-1 text-[10px] font-semibold text-[#56766D]">
+                    {attachments.length} Files
+                </span>
+            )}
+        </div>
+
+        {attachments.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-[#D7E2DA] bg-[#F8FAF8] px-3 py-4 text-center text-[12px] text-[#89958F]">
+                No attachments.
+            </div>
+        ) : (
+            <ul className="space-y-2">
+                {attachments.map((file, index) => {
+                    const name =
+                        file?.name ||
+                        file?.file_name ||
+                        `Attachment ${index + 1}`;
+
+                    return (
+                        <li key={file?.file_name || file?.path || index}>
+                            <button
+                                type="button"
+                                onClick={() => openAttachment(file)}
+                                title="Open attachment in a new tab"
+                                className="group flex w-full items-center gap-3 rounded-lg border border-[#E3EBE5] bg-[#FAFCFA] px-2.5 py-2 text-left transition-all duration-200 hover:border-[#AFC8B8] hover:bg-[#F0F6F2] hover:shadow-sm"
+                            >
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF2ED]">
+                                    <FileText size={17} className="text-[#56766D]" />
                                 </div>
-                            </div>
 
-                            <div>
-                                <p className="mb-1.5 text-[12px] font-semibold text-[#263B35]">
-                                    Attachments{attachments.length > 0 ? ` (${attachments.length})` : ""}
-                                </p>
-                                {attachments.length === 0 ? (
-                                    <p className="rounded-lg border border-dashed border-[#D5DEDA] px-3 py-2.5 text-[12px] text-[#9AA6A1]">
-                                        No attachments.
-                                    </p>
-                                ) : (
-                                    <ul className="space-y-1.5">
-                                        {attachments.map((file, index) => {
-                                            const name = file?.name || file?.file_name || `Attachment ${index + 1}`;
-                                            return (
-                                                <li key={file?.file_name || file?.path || index}>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => openAttachment(file)}
-                                                        title="Open attachment in a new tab"
-                                                        className="group flex w-full items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-primary/40 hover:bg-slate-50"
-                                                    >
-                                                        <FileText size={16} className="shrink-0 text-primary" />
-                                                        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#263B35] group-hover:text-primary group-hover:underline">
-                                                            {name}
-                                                        </span>
-                                                        {file?.size > 0 && (
-                                                            <span className="shrink-0 text-[11px] text-slate-400">
-                                                                {(file.size / 1024).toFixed(1)} KB
-                                                            </span>
-                                                        )}
-                                                        <ExternalLink size={13} className="shrink-0 text-slate-400 group-hover:text-primary" />
-                                                    </button>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
-                            </div>
+                                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#34443D]">
+                                    {name}
+                                </span>
 
-                            <div className="flex justify-end border-t border-[#E8ECEA] pt-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setOpen(false)}
-                                    className="h-9 rounded-lg border border-[#D5DEDA] bg-white px-4 text-[12px] font-semibold text-[#596760] transition-all duration-200 hover:bg-[#F6F8F7] hover:text-[#263B35]"
-                                >
-                                    Close
-                                </button>
-                            </div>
-                        </div>
+                                <ExternalLink
+                                    size={15}
+                                    className="shrink-0 text-[#9AA6A1] transition group-hover:text-[#56766D]"
+                                />
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+        )}
+    </div>
+
+    {/* Footer */}
+    <div className="flex justify-end border-t border-[#E5ECE7] pt-3">
+        <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="inline-flex items-center justify-center rounded-lg bg-[#56766D] px-6 py-2 text-[12px] font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#456459] hover:shadow-md"
+        >
+            Close
+        </button>
+    </div>
+
+</div>
+
+
+
                     </UserModal>
                 </div>,
                 document.body

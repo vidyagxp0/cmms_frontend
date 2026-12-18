@@ -220,8 +220,8 @@ const AddendumPreventivePlannerCreate = () => {
         form.resetFields(["instrumentType", "selectedDeptId", "year", "block"]);
 
         form.setFieldsValue({
-          documentNumber: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
-          documentType: "Formats",
+          // documentNumber: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
+          // documentType: "Formats",
           initiator: userName,
           initiationDepartment: departmentName,
           dateOfInitiation,
@@ -282,16 +282,16 @@ const AddendumPreventivePlannerCreate = () => {
   }, [processId, form, dateOfInitiation]);
 
   const systemFields = [
-    {
-      name: "documentNumber",
-      label: "Document Number",
-      value: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
-    },
-    {
-      name: "documentType",
-      label: "Document Type",
-      value: "Formats",
-    },
+    // {
+    //    name: "documentNumber",
+    //   label: "Document Number",
+    //   value: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
+    // },
+    // {
+    //   name: "documentType",
+    //   label: "Document Type",
+    //   value: "Formats",
+    // },
     { name: "recordNumber", label: "Record Number", value: recordNumber },
     { name: "initiator", label: "Initiator", value: initiator },
     { name: "dateOfInitiation", label: "Date of Initiation", value: dateOfInitiation },

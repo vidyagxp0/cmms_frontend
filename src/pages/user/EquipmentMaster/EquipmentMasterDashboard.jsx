@@ -300,37 +300,37 @@ const EquipmentMasterDashboard = () => {
             },
 
             // MAKE
-            {
-                accessorKey: "equipment_make",
-                header: "Make",
-                cell: ({ getValue }) => (
-                    <span className="text-[11.5px] font-semibold text-[#566560]">
-                        {getValue() || "-"}
-                    </span>
-                ),
-            },
+            // {
+            //     accessorKey: "equipment_make",
+            //     header: "Make",
+            //     cell: ({ getValue }) => (
+            //         <span className="text-[11.5px] font-semibold text-[#566560]">
+            //             {getValue() || "-"}
+            //         </span>
+            //     ),
+            // },
 
             // LOCATION
-            {
-                accessorKey: "equipment_location",
-                header: "Location",
-                cell: ({ getValue }) => (
-                    <span className="text-[11.5px] font-semibold text-[#566560]">
-                        {getValue() || "-"}
-                    </span>
-                ),
-            },
+            // {
+            //     accessorKey: "equipment_location",
+            //     header: "Location",
+            //     cell: ({ getValue }) => (
+            //         <span className="text-[11.5px] font-semibold text-[#566560]">
+            //             {getValue() || "-"}
+            //         </span>
+            //     ),
+            // },
 
-            // ASSET CODE
-            {
-                accessorKey: "asset_code",
-                header: "Asset Code",
-                cell: ({ getValue }) => (
-                    <span className="inline-flex rounded-[8px] bg-[#F7F8F6] px-2 py-1 font-mono text-[10.5px] font-semibold tracking-[0.02em] text-[#52625E]">
-                        {getValue() || "-"}
-                    </span>
-                ),
-            },
+            // // ASSET CODE
+            // {
+            //     accessorKey: "asset_code",
+            //     header: "Asset Code",
+            //     cell: ({ getValue }) => (
+            //         <span className="inline-flex rounded-[8px] bg-[#F7F8F6] px-2 py-1 font-mono text-[10.5px] font-semibold tracking-[0.02em] text-[#52625E]">
+            //             {getValue() || "-"}
+            //         </span>
+            //     ),
+            // },
 
             // CAPACITY
             {

@@ -232,8 +232,8 @@ const UnPreventivePlannerCreate = () => {
         form.resetFields(["instrumentType", "selectedDeptId"]);
 
         form.setFieldsValue({
-          documentNumber: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
-          documentType: "Formats",
+          // documentNumber: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
+          // documentType: "Formats",
           initiator: userName,
           initiationDepartment: departmentName,
           dateOfInitiation,
@@ -288,16 +288,16 @@ const UnPreventivePlannerCreate = () => {
   }, [processId, form, dateOfInitiation]);
 
   const systemFields = [
-    {
-      name: "documentNumber",
-      label: "Document Number",
-      value: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
-    },
-    {
-      name: "documentType",
-      label: "Document Type",
-      value: "Formats",
-    },
+    // {
+    //   name: "documentNumber",
+    //   label: "Document Number",
+    //   value: "SMLJ/ENG/SOP-GEN/OO3/T01-01",
+    // },
+    // {
+    //   name: "documentType",
+    //   label: "Document Type",
+    //   value: "Formats",
+    // },
     { name: "recordNumber", label: "Record Number", value: recordNumber },
     { name: "initiator", label: "Initiator", value: initiator },
     {

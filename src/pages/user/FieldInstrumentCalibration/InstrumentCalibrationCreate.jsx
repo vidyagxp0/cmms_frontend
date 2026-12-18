@@ -221,8 +221,8 @@ const InstrumentCalibrationCreate = () => {
                     initiator: userName,
                     initiationDepartment: departmentName,
                     dateOfInitiation,
-                    documentNumber: "SMLJ/ENG/SOP-GEN/005/F15-02",
-                    documentType: "Formats",
+                    // documentNumber: "SMLJ/ENG/SOP-GEN/005/F15-02",
+                    // documentType: "Formats",
                     recordNumber: generatedRecordNumber,
                     userDeptSelectedDeptId: null,
                 });
@@ -266,8 +266,8 @@ const InstrumentCalibrationCreate = () => {
     }, [processId, form, dateOfInitiation]);
 
     const systemFields = [
-        { name: "documentNumber", label: "Document Number", value: "SMLJ/ENG/SOP-GEN/005/F15-02" },
-        { name: "documentType", label: "Document Type", value: "Formats" },
+        // { name: "documentNumber", label: "Document Number", value: "SMLJ/ENG/SOP-GEN/005/F15-02" },
+        // { name: "documentType", label: "Document Type", value: "Formats" },
         { name: "recordNumber", label: "Record Number", value: recordNumber },
         { name: "initiator", label: "Initiator", value: initiator },
         { name: "dateOfInitiation", label: "Date of Initiation", value: dateOfInitiation },

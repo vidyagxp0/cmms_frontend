@@ -37,8 +37,62 @@ const TABLE_HEADERS = [
 
 /* ───────────────────────── Helpers ───────────────────────── */
 
-const display = (value) =>
-  value === null || value === undefined || value === "" ? "-" : value;
+/* format audit display values */
+const display = (value) => {
+  if (value === null || value === undefined || value === "") {
+    return "-";
+  }
+
+  /* render attachment links */
+  if (Array.isArray(value)) {
+    if (!value.length) return "-";
+
+    return (
+      <div className="flex flex-col gap-1.5">
+        {value.map((item, index) => (
+          <React.Fragment key={index}>
+            {display(item)}
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }
+
+  /* handle attachment objects */
+  if (typeof value === "object") {
+    const name =
+      value.name ||
+      value.original_name ||
+      value.file_name ||
+      "Attachment";
+
+    const url = value.url || value.file_url;
+
+    if (url && /^https?:\/\//i.test(url)) {
+      return (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="break-all font-medium text-[#2563EB] underline hover:text-[#1D4ED8]"
+        >
+          {name}
+        </a>
+      );
+    }
+
+    return value.name || value.original_name || value.file_name
+      ? name
+      : JSON.stringify(value);
+  }
+
+  /* handle boolean values */
+  if (typeof value === "boolean") {
+    return value ? "Yes" : "No";
+  }
+
+  return String(value);
+};
 
 /* e.g. 1 … 4 5 [6] 7 8 … 20 */
 const getPageNumbers = (current, last) => {

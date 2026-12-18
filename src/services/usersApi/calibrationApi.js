@@ -62,6 +62,11 @@ export const getCalibrationChildSingleReport = (id) => {
     });
 };
 
+export const calibrationManagmenDate = ( payload) =>
+    api.post("/user/instrument-calibration-history", payload);
+
+
+
 
 // Calibration Addendum Child  API
 

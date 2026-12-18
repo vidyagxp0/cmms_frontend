@@ -41,6 +41,8 @@ const MasterInstrumentsGrid = ({
   addButtonLabel = "Add Parameter",
   minRows = 0,
   maxRows,
+  // Optional: called with (instrumentId, rowIndex) when an instrument is picked in Name.
+  onInstrumentSelect,
 }) => {
   const rows = Array.isArray(value) ? value : [];
   const [deleteIndex, setDeleteIndex] = useState(null);
@@ -286,9 +288,12 @@ const MasterInstrumentsGrid = ({
                       placeholder={masterLoading ? "Loading instruments..." : "Select instrument"}
                       loading={masterLoading}
                       options={instrumentOptions}
-                      onChange={(val) =>
-                        updateRowField(rowIndex, "name", val)
-                      }
+                      onChange={(val) => {
+                        updateRowField(rowIndex, "name", val);
+                        if (val !== undefined && val !== null && val !== "") {
+                          onInstrumentSelect?.(val, rowIndex);
+                        }
+                      }}
                       disabled={disabled || masterLoading}
                      showSearch
                     optionFilterProp="searchText"

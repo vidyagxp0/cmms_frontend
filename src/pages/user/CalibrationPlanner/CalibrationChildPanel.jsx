@@ -29,6 +29,7 @@ import {
   getCalibrationChildDetail,
   updateCalibrationChild,
   executeCalibrationActivityChild,
+  calibrationManagmenDate,
 } from "../../../services/usersApi/calibrationApi";
 import SymbolicInput from "../../../components/common/SymbolicInput/SymbolicInput";
 import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
@@ -602,6 +603,21 @@ const CalibrationChildPanel = () => {
     if (tabId === "activity") { setActiveTab(tabId); return; }
     setActiveTab(tabId);
   };
+  /* Master Instruments → Name selected: send the current record_id and the picked instrument_id. */
+  const handleMasterInstrumentSelect = useCallback(
+    async (instrumentId) => {
+      if (!recordId || !instrumentId) return;
+      try {
+        await calibrationManagmenDate({ record_id: recordId, instrument_id: instrumentId });
+      } catch (error) {
+        console.error("Failed to fetch instrument calibration history:", error);
+        toast.error(
+          error?.response?.data?.message || "Failed to fetch instrument calibration history."
+        );
+      }
+    },
+    [recordId]
+  );
   const handleCalibrationTestChange = useCallback(
     (rows = []) => {
       setCalibrationResultTest(
@@ -1024,6 +1040,7 @@ const handleSaveAndExit = async () => {
               handleCalibrationTestChange(rows);
               if (allowDirtyTrackingRef.current) setIsDirty(true);
             }}
+              onInstrumentSelect={handleMasterInstrumentSelect}
               allowAdd={isManagementEditable}
               allowDelete={isManagementEditable}
               disabled={!isManagementEditable}

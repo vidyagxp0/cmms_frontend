@@ -28,6 +28,7 @@ import {
   getCalibrationChildDetail,
   updateCalibrationChild,
   executeUnPlannedCalibrationChildActivity,
+  calibrationManagmenDate,
 } from "../../../services/usersApi/calibrationApi";
 import SymbolicInput from "../../../components/common/SymbolicInput/SymbolicInput";
 import { getAllActivites, getAllActivityLogs, getAllPermissions, getAllStages, prefetchStageActivities } from "../../../services/usersApi/workflowCommonApi";
@@ -602,6 +603,35 @@ const UnCalibrationChildPanel = () => {
     if (tabId === "activity") { setActiveTab(tabId); return; }
     setActiveTab(tabId);
   };
+  /* Master Instruments → Name selected: send the current record_id and the picked
+     instrument_id, then show the returned date in that row's Calibration Done Date. */
+  const handleMasterInstrumentSelect = useCallback(
+    async (instrumentId, rowIndex) => {
+      if (!recordId || !instrumentId) return;
+      try {
+        const response = await calibrationManagmenDate({
+          record_id: recordId,
+          instrument_id: instrumentId,
+        });
+        const calibrationDate = response?.data?.data?.calibration_done_date;
+        // If the API returns no date, keep the existing date unchanged.
+        if (!calibrationDate) return;
+        const parsedDate = dayjs(calibrationDate, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
+        if (!parsedDate.isValid()) return;
+        setCalibrationResultTest((prevRows) =>
+          prevRows.map((row, index) =>
+            index === rowIndex ? { ...row, calibrationdoneDATE: parsedDate } : row
+          )
+        );
+      } catch (error) {
+        console.error("Failed to fetch instrument calibration history:", error);
+        toast.error(
+          error?.response?.data?.message || "Failed to fetch instrument calibration history."
+        );
+      }
+    },
+    [recordId]
+  );
   const handleCalibrationTestChange = useCallback(
     (rows = []) => {
       setCalibrationResultTest(
@@ -1017,6 +1047,7 @@ const handleSaveAndExit = async () => {
           </div>
           <div className="mt-4">
             <MasterInstrumentsGrid
+              onInstrumentSelect={handleMasterInstrumentSelect}
               name="Master Instruments Details"
               value={calibrationResultTest}
               // onChange={handleCalibrationTestChange}

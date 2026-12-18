@@ -621,7 +621,7 @@ const handleMasterInstrumentSelect = useCallback(
       // If API doesn't return a date, keep the existing date unchanged.
       if (!calibrationDate) return;
 
-      const parsedDate = dayjs(calibrationDate, "YYYY-MM-DD", true);
+      const parsedDate = dayjs(calibrationDate, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
 
       if (!parsedDate.isValid()) return;
 

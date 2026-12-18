@@ -604,20 +604,54 @@ const CalibrationChildPanel = () => {
     setActiveTab(tabId);
   };
   /* Master Instruments → Name selected: send the current record_id and the picked instrument_id. */
-  const handleMasterInstrumentSelect = useCallback(
-    async (instrumentId) => {
-      if (!recordId || !instrumentId) return;
-      try {
-        await calibrationManagmenDate({ record_id: recordId, instrument_id: instrumentId });
-      } catch (error) {
-        console.error("Failed to fetch instrument calibration history:", error);
-        toast.error(
-          error?.response?.data?.message || "Failed to fetch instrument calibration history."
-        );
-      }
-    },
-    [recordId]
-  );
+
+const handleMasterInstrumentSelect = useCallback(
+  async (instrumentId, rowIndex) => {
+    if (!recordId || !instrumentId) return;
+
+    try {
+      const response = await calibrationManagmenDate({
+        record_id: recordId,
+        instrument_id: instrumentId,
+      });
+
+      const calibrationDate =
+        response?.data?.data?.calibration_done_date;
+
+      // If API doesn't return a date, keep the existing date unchanged.
+      if (!calibrationDate) return;
+
+      const parsedDate = dayjs(calibrationDate, "YYYY-MM-DD", true);
+
+      if (!parsedDate.isValid()) return;
+
+      setCalibrationResultTest((prevRows) =>
+        prevRows.map((row, index) =>
+          index === rowIndex
+            ? {
+                ...row,
+                calibrationdoneDATE: parsedDate,
+              }
+            : row
+        )
+      );
+
+    } catch (error) {
+      console.error(
+        "Failed to fetch instrument calibration history:",
+        error
+      );
+
+      toast.error(
+        error?.response?.data?.message ||
+        "Failed to fetch instrument calibration history."
+      );
+    }
+  },
+  [recordId]
+);
+
+
   const handleCalibrationTestChange = useCallback(
     (rows = []) => {
       setCalibrationResultTest(

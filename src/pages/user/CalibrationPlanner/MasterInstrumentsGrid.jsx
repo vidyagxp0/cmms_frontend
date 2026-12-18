@@ -220,12 +220,12 @@ const MasterInstrumentsGrid = ({
               <th className="w-[60px] border border-[#D5DFDB] px-2 py-2 text-center text-[10px] font-bold uppercase text-[#43564F]">
                 SR. No.
               </th>
-              <th
-  style={{ minWidth: 220 }}
-  className="border border-[#D5DFDB] px-2 py-2 text-left text-[10px] font-bold uppercase text-[#43564F]"
->
-  Name <span className="text-red-500">*</span>
-</th>
+                <th
+                style={{ minWidth: 220 }}
+                className="border border-[#D5DFDB] px-2 py-2 text-left text-[10px] font-bold uppercase text-[#43564F]"
+              >
+                Name <span className="text-red-500">*</span>
+              </th>
               <th
                 style={{ minWidth: 170 }}
                 className="border border-[#D5DFDB] px-2 py-2 text-left text-[10px] font-bold uppercase text-[#43564F]"

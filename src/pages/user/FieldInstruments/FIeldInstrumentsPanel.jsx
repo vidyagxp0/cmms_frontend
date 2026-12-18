@@ -1,3 +1,4 @@
+import { uploadFieldInstrumentMasterAttachments, deleteFieldInstrumentMasterAttachment, getMasterAttachmentsByField } from "../../../components/common/Attachment/masterAttachmentApi";
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   Activity,
@@ -40,7 +41,6 @@ import {
   getAllPermissionsFieldInstrument,
   executeFieldInstrumentActivity,
 } from "../../../services/usersApi/equipmentApi";
-import { addMultipleAttachments } from "../../../components/common/Attachment/attachmentApi";
 import { getProfile } from "../../../services/authApi";
 import {
   getAllActivites,
@@ -413,9 +413,9 @@ const FIeldInstrumentsPanel = () => {
           process_id: data.process_id || null,
 
           hodReviewComments: data.hod_review_comments || "",
-          hodReviewAttachment: data.hod_review_attachment || [],
+          hodReviewAttachment: getMasterAttachmentsByField(data, "hod_review_attachment"),
           qaReviewComments: data.qa_review_comments || "",
-          qaReviewAttachment: data.qa_review_attachment || [],
+          qaReviewAttachment: getMasterAttachmentsByField(data, "qa_review_attachment"),
           cancellationRemark: data.cancellation_remark || "",
           cancellationAttachment: data.cancellation_attachment || [],
         });
@@ -1183,7 +1183,8 @@ const FIeldInstrumentsPanel = () => {
                 recordId={id}
                 attachmentField="hod_review_attachment"
                 label="HOD / Designee Review Attachment"
-                uploadApi={addMultipleAttachments}
+                uploadApi={uploadFieldInstrumentMasterAttachments}
+                deleteApi={deleteFieldInstrumentMasterAttachment}
                 disabled={!isHodEditable}
               />
             </Form.Item>
@@ -1220,7 +1221,8 @@ const FIeldInstrumentsPanel = () => {
                 recordId={id}
                 attachmentField="qa_review_attachment"
                 label="QA Review Attachment"
-                uploadApi={addMultipleAttachments}
+                uploadApi={uploadFieldInstrumentMasterAttachments}
+                deleteApi={deleteFieldInstrumentMasterAttachment}
                 disabled={!isQaReviewEditable}
               />
             </Form.Item>

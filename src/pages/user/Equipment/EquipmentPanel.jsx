@@ -1,3 +1,4 @@
+import { uploadInstrumentMasterAttachments, deleteInstrumentMasterAttachment, getMasterAttachmentsByField } from "../../../components/common/Attachment/masterAttachmentApi";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   Activity,
@@ -41,7 +42,6 @@ import {
   updateEquipment,
 } from "../../../services/usersApi/equipmentApi";
 import {
-  addMultipleAttachments,
   addInstrumentMasterAttachments,
 } from "../../../components/common/Attachment/attachmentApi";
 import { getProfile } from "../../../services/authApi";
@@ -340,9 +340,9 @@ const EquipmentPanel = () => {
           process_id: data.process_id || null,
 
           hodReviewComments: data.hod_review_comments || "",
-          hodReviewAttachment: data.hod_review_attachment || [],
+          hodReviewAttachment: getMasterAttachmentsByField(data, "hod_review_attachment"),
           qaReviewComments: data.qa_review_comments || "",
-          qaReviewAttachment: data.qa_review_attachment || [],
+          qaReviewAttachment: getMasterAttachmentsByField(data, "qa_review_attachment"),
           cancellationRemark: data.cancellation_remark || "",
           cancellationAttachment: data.cancellation_attachment || [],
         });
@@ -1075,7 +1075,8 @@ const EquipmentPanel = () => {
                 recordId={id}
                 attachmentField="hod_review_attachment"
                 label="HOD / Designee Review Attachment"
-                uploadApi={addMultipleAttachments}
+                uploadApi={uploadInstrumentMasterAttachments}
+                deleteApi={deleteInstrumentMasterAttachment}
                 disabled={!isHodEditable}
               />
             </Form.Item>
@@ -1112,7 +1113,8 @@ const EquipmentPanel = () => {
                 recordId={id}
                 attachmentField="qa_review_attachment"
                 label="QA Review Attachment"
-                uploadApi={addMultipleAttachments}
+                uploadApi={uploadInstrumentMasterAttachments}
+                deleteApi={deleteInstrumentMasterAttachment}
                 disabled={!isQaReviewEditable}
               />
             </Form.Item>

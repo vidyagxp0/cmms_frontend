@@ -1,3 +1,4 @@
+import { uploadSpareInstrumentMasterAttachments, deleteSpareInstrumentMasterAttachment, getMasterAttachmentsByField } from "../../../components/common/Attachment/masterAttachmentApi";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   Wrench,
@@ -32,7 +33,6 @@ import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedC
 import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChangesModal";
 
 import { getAllPermissions } from "../../../services/usersApi/equipmentApi";
-import { addMultipleAttachments } from "../../../components/common/Attachment/attachmentApi";
 import { getProfile } from "../../../services/authApi";
 import {
   getAllActivites,
@@ -338,9 +338,9 @@ const SpareInstrumentPanel = () => {
           process_id: data.process_id || null,
 
           hodReviewComments: data.hod_review_comments || "",
-          hodReviewAttachment: data.hod_review_attachment || [],
+          hodReviewAttachment: getMasterAttachmentsByField(data, "hod_review_attachment"),
           qaReviewComments: data.qa_review_comments || "",
-          qaReviewAttachment: data.qa_review_attachment || [],
+          qaReviewAttachment: getMasterAttachmentsByField(data, "qa_review_attachment"),
           cancellationRemark: data.cancellation_remark || "",
           cancellationAttachment: data.cancellation_attachment || [],
         });
@@ -1058,7 +1058,8 @@ const SpareInstrumentPanel = () => {
                 recordId={id}
                 attachmentField="hod_review_attachment"
                 label="HOD / Designee Review Attachment"
-                uploadApi={addMultipleAttachments}
+                uploadApi={uploadSpareInstrumentMasterAttachments}
+                deleteApi={deleteSpareInstrumentMasterAttachment}
                 disabled={!isHodEditable}
               />
             </Form.Item>
@@ -1095,7 +1096,8 @@ const SpareInstrumentPanel = () => {
                 recordId={id}
                 attachmentField="qa_review_attachment"
                 label="QA Review Attachment"
-                uploadApi={addMultipleAttachments}
+                uploadApi={uploadSpareInstrumentMasterAttachments}
+                deleteApi={deleteSpareInstrumentMasterAttachment}
                 disabled={!isQaReviewEditable}
               />
             </Form.Item>

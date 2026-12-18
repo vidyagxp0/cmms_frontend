@@ -1039,6 +1039,7 @@ const EquipmentPanel = () => {
                 attachmentField="certificate_attachment"
                 label="Certificate Attachment"
                 uploadApi={addInstrumentMasterAttachments}
+                removable={false}
                 disabled={!isInstrumentEditable}
               />
             </Form.Item>

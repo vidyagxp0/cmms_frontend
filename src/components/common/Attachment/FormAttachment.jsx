@@ -141,6 +141,8 @@ const FormAttachment = ({
   maxCount,
   // API used by the cross (X) button; override for a different endpoint.
   deleteApi = deleteAttachment,
+  // false hides the remove (X) button on each file
+  removable = true,
 }) => {
   const [uploading, setUploading] = useState(false);
   const isUploadingRef = useRef(false);
@@ -434,7 +436,7 @@ const handleConfirmDelete = async () => {
                   )}
                 </div>
                 <CheckCircle2 size={18} className="shrink-0 text-green-500" />
-                {!disabled && (
+                {!disabled && removable && (
                   <button
                     type="button"
                     onClick={(e) => {

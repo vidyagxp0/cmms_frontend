@@ -599,6 +599,13 @@ const UnCalibrationChildPanel = () => {
      instrument_id, then show the returned date in that row's Calibration Done Date. */
   const handleMasterInstrumentSelect = useCallback(
     async (instrumentId, rowIndex) => {
+      // A new Name was picked: drop the previous instrument's date straight away,
+      // so it never stays on screen when the new instrument has no date.
+      setCalibrationResultTest((prevRows) =>
+        prevRows.map((row, index) =>
+          index === rowIndex ? { ...row, calibrationdoneDATE: null } : row
+        )
+      );
       if (!recordId || !instrumentId) return;
       try {
         const response = await calibrationManagmenDate({
@@ -606,13 +613,17 @@ const UnCalibrationChildPanel = () => {
           instrument_id: instrumentId,
         });
         const calibrationDate = response?.data?.data?.calibration_done_date;
-        // If the API returns no date, keep the existing date unchanged.
+        // No date for this instrument: the field stays empty.
         if (!calibrationDate) return;
         const parsedDate = dayjs(calibrationDate, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
         if (!parsedDate.isValid()) return;
         setCalibrationResultTest((prevRows) =>
           prevRows.map((row, index) =>
-            index === rowIndex ? { ...row, calibrationdoneDATE: parsedDate } : row
+            // Apply only if the row still has this instrument (the user may
+            // have picked another one while the request was running).
+            index === rowIndex && String(row.name) === String(instrumentId)
+              ? { ...row, calibrationdoneDATE: parsedDate }
+              : row
           )
         );
       } catch (error) {

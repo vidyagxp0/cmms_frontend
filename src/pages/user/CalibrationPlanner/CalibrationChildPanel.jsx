@@ -598,50 +598,43 @@ const CalibrationChildPanel = () => {
   /* Master Instruments → Name selected: send the current record_id and the picked instrument_id. */
 
 const handleMasterInstrumentSelect = useCallback(
-  async (instrumentId, rowIndex) => {
-    if (!recordId || !instrumentId) return;
-
-    try {
-      const response = await calibrationManagmenDate({
-        record_id: recordId,
-        instrument_id: instrumentId,
-      });
-
-      const calibrationDate =
-        response?.data?.data?.calibration_done_date;
-
-      // If API doesn't return a date, keep the existing date unchanged.
-      if (!calibrationDate) return;
-
-      const parsedDate = dayjs(calibrationDate, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
-
-      if (!parsedDate.isValid()) return;
-
+    async (instrumentId, rowIndex) => {
+      // A new Name was picked: drop the previous instrument's date straight away,
+      // so it never stays on screen when the new instrument has no date.
       setCalibrationResultTest((prevRows) =>
         prevRows.map((row, index) =>
-          index === rowIndex
-            ? {
-                ...row,
-                calibrationdoneDATE: parsedDate,
-              }
-            : row
+          index === rowIndex ? { ...row, calibrationdoneDATE: null } : row
         )
       );
-
-    } catch (error) {
-      console.error(
-        "Failed to fetch instrument calibration history:",
-        error
-      );
-
-      toast.error(
-        error?.response?.data?.message ||
-        "Failed to fetch instrument calibration history."
-      );
-    }
-  },
-  [recordId]
-);
+      if (!recordId || !instrumentId) return;
+      try {
+        const response = await calibrationManagmenDate({
+          record_id: recordId,
+          instrument_id: instrumentId,
+        });
+        const calibrationDate = response?.data?.data?.calibration_done_date;
+        // No date for this instrument: the field stays empty.
+        if (!calibrationDate) return;
+        const parsedDate = dayjs(calibrationDate, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
+        if (!parsedDate.isValid()) return;
+        setCalibrationResultTest((prevRows) =>
+          prevRows.map((row, index) =>
+            // Apply only if the row still has this instrument (the user may
+            // have picked another one while the request was running).
+            index === rowIndex && String(row.name) === String(instrumentId)
+              ? { ...row, calibrationdoneDATE: parsedDate }
+              : row
+          )
+        );
+      } catch (error) {
+        console.error("Failed to fetch instrument calibration history:", error);
+        toast.error(
+          error?.response?.data?.message || "Failed to fetch instrument calibration history."
+        );
+      }
+    },
+    [recordId]
+  );
 
 
   // Master Instruments: Calibration Done Date comes only from the instrument API

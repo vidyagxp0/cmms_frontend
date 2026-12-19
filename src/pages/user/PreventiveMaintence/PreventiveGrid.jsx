@@ -653,10 +653,10 @@ const handleSearch = useCallback((term) => {
     );
   };
 
-  const renderDateField = (row, key, rowIndex) => {
+  const renderDateField = (row, key, rowIndex, forceDisabled = false) => {
     const val = row[key];
     return (
-      <DateCell rowIndex={rowIndex} fieldKey={key} value={val || ""} disabled={disabled} updateRow={updateRow} />
+      <DateCell rowIndex={rowIndex} fieldKey={key} value={val || ""} disabled={disabled || forceDisabled} updateRow={updateRow} />
     );
   };
 
@@ -962,7 +962,8 @@ const handleSearch = useCallback((term) => {
                         <td className="border border-[#D5DFDB] px-2 py-1 text-center align-middle text-[11px] font-bold text-[#596760]">Executed</td>
                         {MONTHS.map((month) => (
                           <td key={`${month.key}_executed`} className="border border-[#D5DFDB] p-0 align-middle">
-                            {renderDateField(row, `${month.key}_executed`, rowIndex)}
+                            {/* Executed date is always read-only. */}
+                            {renderDateField(row, `${month.key}_executed`, rowIndex, true)}
                           </td>
                         ))}
                       </tr>

@@ -346,9 +346,7 @@ const UnCalibrationChildPanel = () => {
     };
     fetchCalibrationUsers();
   }, []);
-  const hodOptions = hodUsers.map((user) => ({ value: user?.id, label: user?.name }));
-  const qaReviewerOptions = qaReviewers.map((user) => ({ value: user?.id, label: user?.name }));
-  const qaApproverOptions = qaApprovers.map((user) => ({ value: user?.id, label: user?.name }));
+
   const resolveInstrumentId = (val) => {
     if (val === undefined || val === null || val === "") return "";
     if (typeof val === "number") return val;

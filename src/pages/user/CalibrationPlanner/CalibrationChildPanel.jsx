@@ -256,7 +256,6 @@ const CalibrationChildPanel = () => {
   const [parentId, setParentId] = useState(null);
   // Keep both string (for payload) and dayjs (for grid)
   const [calibrationDoneDate, setCalibrationDoneDate] = useState("");
-  const [calibrationDoneDayjs, setCalibrationDoneDayjs] = useState(null);
   const [formInitialValues, setFormInitialValues] = useState({});
   const [formReady, setFormReady] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -465,11 +464,7 @@ const CalibrationChildPanel = () => {
       setFormInitialValues(formData);
       form.setFieldsValue(formData);
       const qaVerifiedDateStr = getQaVerifiedDate(data?.qaVerifiedAt);
-      const qaVerifiedDayjs = qaVerifiedDateStr
-        ? dayjs(qaVerifiedDateStr, "DD/MM/YYYY")
-        : null;
       setCalibrationDoneDate(qaVerifiedDateStr);
-      setCalibrationDoneDayjs(qaVerifiedDayjs);
       const gridRecords = asArray(data?.grid_records);
       const allGridData = gridRecords.flatMap((rec) => asArray(rec?.grid_data));
       const calibrationRows = [];
@@ -504,8 +499,7 @@ const CalibrationChildPanel = () => {
       setCalibrationResultTest(
         testRows.map((row) => ({
           ...row,
-          calibrationdoneDATE:
-            qaVerifiedDayjs || toDayjs(row.calibrationdoneDATE) || null,
+          calibrationdoneDATE: toDayjs(row.calibrationdoneDATE) || null,
         }))
       );
       setFormReady(true);
@@ -652,18 +646,11 @@ const handleMasterInstrumentSelect = useCallback(
 );
 
 
-  const handleCalibrationTestChange = useCallback(
-    (rows = []) => {
-      setCalibrationResultTest(
-        asArray(rows).map((row) =>
-          calibrationDoneDayjs
-            ? { ...row, calibrationdoneDATE: calibrationDoneDayjs }
-            : row
-        )
-      );
-    },
-    [calibrationDoneDayjs]
-  );
+  // Master Instruments: Calibration Done Date comes only from the instrument API
+  // (on Name select) or from the saved grid value; it is never overridden.
+  const handleCalibrationTestChange = useCallback((rows = []) => {
+    setCalibrationResultTest(asArray(rows));
+  }, []);
   const systemValues = {
     // documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",
     // documentType: "Formats",

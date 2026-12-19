@@ -264,7 +264,6 @@ const AddendumCalibrationChildPanel = () => {
   const [parentId, setParentId] = useState(null);
 
   const [calibrationDoneDate, setCalibrationDoneDate] = useState("");
-  const [calibrationDoneDayjs, setCalibrationDoneDayjs] = useState(null);
 
   const [formInitialValues, setFormInitialValues] = useState({});
   const [formReady, setFormReady] = useState(false);
@@ -471,11 +470,7 @@ const AddendumCalibrationChildPanel = () => {
       form.setFieldsValue(formData);
 
       const qaVerifiedDateStr = getQaVerifiedDate(data?.qaVerifiedAt);
-      const qaVerifiedDayjs = qaVerifiedDateStr
-        ? dayjs(qaVerifiedDateStr, "DD/MM/YYYY")
-        : null;
       setCalibrationDoneDate(qaVerifiedDateStr);
-      setCalibrationDoneDayjs(qaVerifiedDayjs);
 
       const gridRecords = data?.grid_records || [];
       const allGridData = gridRecords.flatMap((rec) => rec?.grid_data || []);
@@ -510,8 +505,7 @@ const AddendumCalibrationChildPanel = () => {
       setCalibrationResultTest(
         testRows.map((row) => ({
           ...row,
-          calibrationdoneDATE:
-            qaVerifiedDayjs || toDayjs(row.calibrationdoneDATE) || null,
+          calibrationdoneDATE: toDayjs(row.calibrationdoneDATE) || null,
         }))
       );
 
@@ -637,18 +631,11 @@ const AddendumCalibrationChildPanel = () => {
     },
     [recordId]
   );
-  const handleCalibrationTestChange = useCallback(
-    (rows = []) => {
-      setCalibrationResultTest(
-        rows.map((row) =>
-          calibrationDoneDayjs
-            ? { ...row, calibrationdoneDATE: calibrationDoneDayjs }
-            : row
-        )
-      );
-    },
-    [calibrationDoneDayjs]
-  );
+  // Master Instruments: Calibration Done Date comes only from the instrument API
+  // (on Name select) or from the saved grid value; it is never overridden.
+  const handleCalibrationTestChange = useCallback((rows = []) => {
+    setCalibrationResultTest(Array.isArray(rows) ? rows : []);
+  }, []);
 
   const systemValues = {
     // documentNumber: "SMLJ/ENG/SOP-GEN/005/F08-02",

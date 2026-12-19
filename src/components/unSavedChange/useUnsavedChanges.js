@@ -6,7 +6,7 @@ import { useActivityBlocker } from "../../app/update/activityGuard";
  *
  * Handles:
  *   - Browser back button / trackpad swipe-back (popstate) → custom modal
- *   - Refresh / tab-close / external nav (beforeunload)    → native browser dialog
+ *   - Refresh / tab-close: no warning (the browser's "Leave site?" dialog is intentionally not used)
  *   - Exposes showModal / setShowModal for the Cancel button
  */
 export const useUnsavedChanges = (isDirty) => {
@@ -32,18 +32,6 @@ export const useUnsavedChanges = (isDirty) => {
     );
     sentinelPushedRef.current = true;
   }, [isDirty]);
-
-  // beforeunload — refresh / close tab / external link → native dialog only
-  useEffect(() => {
-    const handleBeforeUnload = (event) => {
-      if (!isDirtyRef.current || bypassRef.current) return;
-      event.preventDefault();
-      event.returnValue = "";
-      return "";
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, []);
 
   // popstate — back button & trackpad swipe-back → our custom modal
   useEffect(() => {

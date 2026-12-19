@@ -229,7 +229,11 @@ const [pendingRemoval, setPendingRemoval] = useState(null);
               path: responseData?.path || "",
             });
 
-        onChange?.([uploadedObj]);
+        onChange?.(
+  Array.isArray(response?.refreshedAttachments)
+    ? response.refreshedAttachments
+    : [uploadedObj]
+);
         toast.success(responseData?.message || "Attachment uploaded successfully.");
       } else {
         const response = await uploadApi({
@@ -260,7 +264,11 @@ const [pendingRemoval, setPendingRemoval] = useState(null);
         }
 
         const finalDeduplicated = deduplicateAttachments(mergedFiles);
-        onChange?.(finalDeduplicated);
+        onChange?.(
+  Array.isArray(response?.refreshedAttachments)
+    ? response.refreshedAttachments
+    : finalDeduplicated
+);
         toast.success(responseData?.message || (cleanFiles.length === 1 ? "Attachment uploaded successfully." : "Attachments uploaded successfully."));
       }
     } catch (error) {
@@ -287,6 +295,7 @@ const handleCancelDelete = () => {
 };
 
 // Delete the selected attachment after confirmation.
+
 const handleConfirmDelete = async () => {
   if (!pendingRemoval || removingIndex !== null) return;
 
@@ -301,40 +310,39 @@ const handleConfirmDelete = async () => {
       file_name: getDeleteFileName(file),
     });
 
-    toast.success(response?.data?.message || "Attachment removed.");
+    const refreshedAttachments = response?.refreshedAttachments;
 
-    const newList = fileList.filter((item, itemIndex) => {
-      if (item instanceof File && file instanceof File) {
-        return getFileKey(item) !== getFileKey(file);
-      }
+    if (Array.isArray(refreshedAttachments)) {
+      onChange?.(refreshedAttachments);
+    } else {
+      const newList = fileList.filter((item, itemIndex) => {
+        if (item instanceof File && file instanceof File) {
+          return getFileKey(item) !== getFileKey(file);
+        }
 
-      if (
-        typeof item === "object" &&
-        typeof file === "object" &&
-        item?.file_name &&
-        file?.file_name
-      ) {
-        return item.file_name !== file.file_name;
-      }
+        if (
+          typeof item === "object" &&
+          typeof file === "object" &&
+          item?.file_name &&
+          file?.file_name
+        ) {
+          return item.file_name !== file.file_name;
+        }
 
-      return itemIndex !== index;
-    });
+        return itemIndex !== index;
+      });
 
-    onChange?.(newList);
+      onChange?.(newList);
+    }
+
     setPendingRemoval(null);
   } catch (error) {
     console.error("Attachment delete failed:", error);
-
-    toast.error(
-      error?.response?.data?.message ||
-      error?.response?.data?.error ||
-      error?.message ||
-      "Failed to remove attachment."
-    );
   } finally {
     setRemovingIndex(null);
   }
 };
+
 
   const handleOpenAttachment = (file, event) => {
     if (event) event.stopPropagation();

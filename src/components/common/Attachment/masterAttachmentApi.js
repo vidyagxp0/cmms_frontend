@@ -2,6 +2,14 @@ import api from "../../../services/api";
 import { MASTER_TYPES } from "../../../services/usersApi/dashboardAllApi";
 
 export { MASTER_TYPES };
+// Fetch updated Equipment Master details.
+// export const getEquipmentMasterDetail = async (recordId) => {
+//   if (!recordId) {
+//     throw new Error("Equipment record ID is required.");
+//   }
+
+//   return api.get(`/user/equipment-master-detail/${recordId}`);
+// };
 
 export const MASTER_ATTACHMENT_ENDPOINT = "/user/upload-master-attachments";
 
@@ -39,9 +47,14 @@ export const uploadMasterAttachments = async ({
   });
 };
 
+
+// Returns an uploadApi for FormAttachment bound to one master type.
 // Returns an uploadApi for FormAttachment bound to one master type.
 export const createMasterUploadApi = (type) => (params) =>
-  uploadMasterAttachments({ ...params, type });
+  uploadMasterAttachments({
+    ...params,
+    type,
+  });
 
 export const uploadInstrumentMasterAttachments = createMasterUploadApi(
   MASTER_TYPES.INSTRUMENT
@@ -102,10 +115,18 @@ export const deleteMasterAttachment = async ({ type, id, field_key, file_name })
   return api.post(MASTER_DELETE_ATTACHMENT_ENDPOINT, { type, id, field_key, file_name });
 };
 
+
 // Returns a deleteApi for FormAttachment bound to one master type.
-// FormAttachment calls it with { field_key, record_no, file_name }.
-export const createMasterDeleteApi = (type) => ({ field_key, record_no, file_name }) =>
-  deleteMasterAttachment({ type, id: record_no, field_key, file_name });
+// Returns a deleteApi for FormAttachment bound to one master type.
+export const createMasterDeleteApi = (type) =>
+  ({ field_key, record_no, file_name }) =>
+    deleteMasterAttachment({
+      type,
+      id: record_no,
+      field_key,
+      file_name,
+    });
+
 
 export const deleteInstrumentMasterAttachment = createMasterDeleteApi(MASTER_TYPES.INSTRUMENT);
 export const deleteEquipmentMasterAttachment = createMasterDeleteApi(MASTER_TYPES.EQUIPMENT);

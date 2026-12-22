@@ -207,6 +207,9 @@ const AddendumPreventivePlannerPanel = () => {
   const [equipmentOptions, setEquipmentOptions] = useState([]);
   const [equipmentMap, setEquipmentMap] = useState({});
   const equipmentMapRef = useRef(equipmentMap);
+  // equipmentDbId of each row exactly as saved in the record's grid_data
+  // (by row_id and by position). A child's equipment_id is taken from here.
+  const savedEquipmentDbIdsRef = useRef({ byRowId: new Map(), byIndex: [] });
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [initiator, setInitiator] = useState("");
   const [initiatorId, setInitiatorId] = useState("");
@@ -468,6 +471,12 @@ const AddendumPreventivePlannerPanel = () => {
         });
 
         const currentEquipmentMap = equipmentMapRef.current;
+        // Equipment ID No. (e.g. "SMLJ/WHD/113") is unique per equipment.
+        const equipmentByIdNo = new Map();
+        Object.values(currentEquipmentMap || {}).forEach((eq) => {
+          const idNo = String(eq?.equipment_id_no ?? eq?.instrument_id_no ?? "").trim();
+          if (idNo && !equipmentByIdNo.has(idNo)) equipmentByIdNo.set(idNo, eq);
+        });
         const gridRows = gridRecords.flatMap((record) => record?.grid_data || []);
 
         const rawRows = gridRows.map((item) => {
@@ -486,6 +495,15 @@ const AddendumPreventivePlannerPanel = () => {
           return row;
         });
 
+        savedEquipmentDbIdsRef.current = {
+          byRowId: new Map(
+            rawRows
+              .filter((row) => row.row_id != null && row.equipmentDbId)
+              .map((row) => [String(row.row_id), String(row.equipmentDbId)])
+          ),
+          byIndex: rawRows.map((row) => (row.equipmentDbId ? String(row.equipmentDbId) : "")),
+        };
+
         const normalizedRows = rawRows.map((row, index) => {
           const newRow = withApiFilledFields({ ...row, isFromApi: true, row_id: row.row_id ?? index + 1 });
 
@@ -495,26 +513,28 @@ const AddendumPreventivePlannerPanel = () => {
             if (newRow[`${key}_frequency`] === undefined || newRow[`${key}_frequency`] === null) newRow[`${key}_frequency`] = "";
           });
 
-          if (
-            newRow.equipmentInstrumentName &&
-            typeof newRow.equipmentInstrumentName === "string" &&
-            !currentEquipmentMap[newRow.equipmentInstrumentName]
-          ) {
-            const found = Object.values(currentEquipmentMap).find(
-              (eq) =>
-                eq.equipment_name === newRow.equipmentInstrumentName ||
-                eq.instrument_name === newRow.equipmentInstrumentName ||
-                eq.name === newRow.equipmentInstrumentName ||
-                String(eq.id) === String(newRow.equipmentInstrumentName)
-            );
-            if (found) {
-              newRow.equipmentInstrumentName =
-                found.equipment_name ?? found.instrument_name ?? found.name ?? newRow.equipmentInstrumentName;
-              newRow.equipmentDbId = found.id || newRow.equipmentDbId || "";
-            }
-          } else if (currentEquipmentMap[newRow.equipmentInstrumentName]) {
-            newRow.equipmentDbId =
-              currentEquipmentMap[newRow.equipmentInstrumentName].id || "";
+          // Resolve the row's equipment by its unique keys first. Names are not
+          // unique (two equipments can share a name), so a name match must never
+          // replace the saved equipment id, which becomes the child's equipment_id.
+          const savedDbId = newRow.equipmentDbId ? String(newRow.equipmentDbId) : "";
+          const savedIdNo = String(newRow.equipmentInstrumentId ?? "").trim();
+          const found =
+            (savedDbId && currentEquipmentMap[savedDbId]) ||
+            (savedIdNo && equipmentByIdNo.get(savedIdNo)) ||
+            currentEquipmentMap[newRow.equipmentInstrumentName] ||
+            (!savedDbId && newRow.equipmentInstrumentName
+              ? Object.values(currentEquipmentMap).find(
+                  (eq) =>
+                    eq.equipment_name === newRow.equipmentInstrumentName ||
+                    eq.instrument_name === newRow.equipmentInstrumentName ||
+                    eq.name === newRow.equipmentInstrumentName ||
+                    String(eq.id) === String(newRow.equipmentInstrumentName)
+                )
+              : null);
+          if (found) {
+            newRow.equipmentInstrumentName =
+              found.equipment_name ?? found.instrument_name ?? found.name ?? newRow.equipmentInstrumentName;
+            newRow.equipmentDbId = String(found.id ?? savedDbId);
           }
 
           newRow.previousPreventiveDate = newRow.previousPreventiveDate
@@ -690,11 +710,18 @@ const AddendumPreventivePlannerPanel = () => {
     const equipmentName = equipment
       ? equipment.equipment_name || equipment.instrument_name || equipment.name || ""
       : rowData?.equipmentInstrumentName || "";
-    const equipmentDbId = rowData?.equipmentDbId || equipment?.id || "";
+    // equipment_id for the child = equipmentDbId saved in the planner's grid_data.
+    const savedIds = savedEquipmentDbIdsRef.current;
+    const savedEquipmentDbId =
+      (rowData?.row_id != null && savedIds.byRowId.get(String(rowData.row_id))) ||
+      savedIds.byIndex[rowIndex] ||
+      "";
+    const equipmentDbId = savedEquipmentDbId || rowData?.equipmentDbId || equipment?.id || "";
 
     navigate(`/user/addendum-preventive-management-create/10`, {
       state: {
         rowData: { ...rowData, equipmentInstrumentName: equipmentName, equipmentDbId },
+        equipmentDbId,
         shortDescription: shortDesc,
         processId:10, // 👈 Static process ID 13
         parentId: recordId,

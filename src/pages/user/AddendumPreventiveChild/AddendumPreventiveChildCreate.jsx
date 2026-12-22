@@ -75,6 +75,8 @@ const AddendumPreventiveChildCreate = () => {
     preventiveFrequency: passedFrequency = "",
     eligibleMonths: passedEligibleMonths = "",
     rowId: passedRowId = null,
+    // equipmentDbId from the planner's saved grid_data (sent as equipment_id)
+    equipmentDbId: passedEquipmentDbId = "",
   } = state;
 
   const routeProcessId = params.processId || stateProcessId || null;
@@ -107,7 +109,7 @@ const AddendumPreventiveChildCreate = () => {
 
   // Prefill sources from the parent row
   const rowEquipmentName = rowData?.equipmentInstrumentName || "";
-  const rowEquipmentDbId = rowData?.equipmentDbId || "";
+  const rowEquipmentDbId = passedEquipmentDbId || rowData?.equipmentDbId || "";
   const rowEquipmentCode = rowData?.equipmentInstrumentId || "";
   const rowBlock = rowData?.block || "";
   const rowDepartment = rowData?.department || "";

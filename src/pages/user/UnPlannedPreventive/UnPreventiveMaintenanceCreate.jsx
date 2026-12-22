@@ -202,6 +202,8 @@ const UnPreventiveMaintenanceCreate = () => {
     preventiveFrequencyCode: passedFrequencyCode = "",
     childType,
     parentDepartmentName = "",
+    // equipmentDbId from the planner's saved grid_data (sent as equipment_id)
+    equipmentDbId: passedEquipmentDbId = "",
   } = state;
 
   
@@ -241,7 +243,7 @@ const UnPreventiveMaintenanceCreate = () => {
 
   // Prefill sources from the parent row
   const rowEquipmentName = rowData?.equipmentInstrumentName || "";
-  const rowEquipmentDbId = rowData?.equipmentDbId || "";
+  const rowEquipmentDbId = passedEquipmentDbId || rowData?.equipmentDbId || "";
   const rowEquipmentCode = rowData?.equipmentInstrumentId || "";
   const rowBlock = rowData?.block || "";
   const rowDepartment = rowData?.department || "";

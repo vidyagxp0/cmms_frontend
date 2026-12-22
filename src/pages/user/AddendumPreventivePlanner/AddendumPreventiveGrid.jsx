@@ -1,3 +1,4 @@
+import { buildDisabledLookup, isRowMasterDisabled, DISABLED_MASTER_CHILD_TITLE } from "../../../utils/disabledMasterItems";
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import GridSearch from "../../../components/common/GridSearch/GridSearch";
@@ -283,7 +284,10 @@ const AddendumPreventiveGrid = ({
   canCreateChild = false,
   showAddButton = true,
   pageSize = DEFAULT_PAGE_SIZE,
+  // Disabled master items from the detail API ({ id, equipment_id_no }): no child for them.
+  disabledItems = [],
 }) => {
+  const disabledLookup = useMemo(() => buildDisabledLookup(disabledItems), [disabledItems]);
   const mainColumns = [
     { key: "equipmentInstrumentName", title: "Equipment Name", type: "select", placeholder: "Select equipment name", required: true, minWidth: 240 },
     { key: "equipmentInstrumentId", title: "Equipment ID", type: "text", minWidth: 180 },
@@ -871,7 +875,9 @@ const handleSearch = useCallback((term) => {
                 visibleRows.map(({ row, index: rowIndex }, visibleIdx) => {
                   /* Per-row child button gate: Executor at Close Done, unless the row forbids it */
                   const rowAllowsChild = row?.allow_child_creation !== false;
-                  const childEnabled = canCreateChild && rowAllowsChild;
+                  // A permanently disabled equipment never gets a child.
+                  const rowMasterDisabled = isRowMasterDisabled(row, disabledLookup);
+                  const childEnabled = !rowMasterDisabled && canCreateChild && rowAllowsChild;
 
                   const isSelected = selectedRowSet.has(rowIndex);
                   const rowTone = isSelected
@@ -947,7 +953,9 @@ const handleSearch = useCallback((term) => {
                                   : "cursor-not-allowed bg-[#B8C2BE] opacity-50"
                               }`}
                               title={
-                                !canCreateChild
+                                rowMasterDisabled
+                                  ? DISABLED_MASTER_CHILD_TITLE
+                                  : !canCreateChild
                                   ? "Child creation is available only to Executor at Close Done stage"
                                   : !rowAllowsChild
                                   ? "Child creation is not allowed for this row"

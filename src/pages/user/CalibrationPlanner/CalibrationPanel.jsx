@@ -1,3 +1,4 @@
+import { getDisabledMasterItems } from "../../../utils/disabledMasterItems";
 import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Form, Input, Select } from "antd";
@@ -214,6 +215,8 @@ const CreateCalibrationPanel = () => {
   const [workflowStages, setWorkflowStages] = useState([]);
   const [processId, setProcessId] = useState(1);
   const [activeStageId, setActiveStageId] = useState(null);
+  // Instruments / equipment disabled in their master: their Child button stays disabled.
+  const [disabledMasterItems, setDisabledMasterItems] = useState([]);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [activityLogs, setActivityLogs] = useState([]);
@@ -457,6 +460,7 @@ const CreateCalibrationPanel = () => {
       setProcessId(responseData?.process_id || null);
       const backendStageId = responseData?.stage?.id || responseData?.stage_id || null;
       setActiveStageId(backendStageId);
+      setDisabledMasterItems(getDisabledMasterItems(responseData));
       // Start the stage activities now, not after the form has rendered.
       prefetchStageActivities(backendStageId);
       setProcessName(responseData?.process?.name || "");
@@ -988,6 +992,7 @@ const handleSaveAndExit = async () => {
           </div>
           <div className="mt-5">
             <CalibrationGrid
+              disabledItems={disabledMasterItems}
               value={calibrationRows}
               // onChange={setCalibrationRows}
               onChange={(rows) => {

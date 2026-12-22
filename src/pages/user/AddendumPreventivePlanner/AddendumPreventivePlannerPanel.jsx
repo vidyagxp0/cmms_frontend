@@ -1,3 +1,4 @@
+import { getDisabledMasterItems } from "../../../utils/disabledMasterItems";
 import { isClientOnlyRowKey, withApiFilledFields } from "../../../utils/apiFieldLock";
 import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useUnsavedChanges } from "../../../components/unSavedChange/useUnsavedChanges";
@@ -191,6 +192,8 @@ const AddendumPreventivePlannerPanel = () => {
   const [workflowStages, setWorkflowStages] = useState([]);
   const [processId, setProcessId] = useState(9);
   const [activeStageId, setActiveStageId] = useState(null);
+  // Instruments / equipment disabled in their master: their Child button stays disabled.
+  const [disabledMasterItems, setDisabledMasterItems] = useState([]);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [activityLogs, setActivityLogs] = useState([]);
@@ -366,6 +369,7 @@ const AddendumPreventivePlannerPanel = () => {
           const backendStageId =
             responseData?.stage?.id || responseData?.stage_id || null;
           setActiveStageId(backendStageId);
+          setDisabledMasterItems(getDisabledMasterItems(responseData));
           // Start the stage activities now, not after the form has rendered.
           prefetchStageActivities(backendStageId);
           setProcessName(responseData?.process?.name || "");
@@ -1026,6 +1030,7 @@ const AddendumPreventivePlannerPanel = () => {
 
           <div className="mt-5">
             <AddendumPreventiveGrid
+              disabledItems={disabledMasterItems}
               value={preventiveRows}
               onChange={(rows) => { setPreventiveRows(rows); if (allowDirtyTrackingRef.current) setIsDirty(true); }}
               equipmentOptions={equipmentOptions}

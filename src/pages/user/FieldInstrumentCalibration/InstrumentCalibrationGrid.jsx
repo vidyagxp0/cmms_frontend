@@ -1,3 +1,4 @@
+import { buildDisabledLookup, isRowMasterDisabled, DISABLED_MASTER_CHILD_TITLE } from "../../../utils/disabledMasterItems";
 import { API_FILLED_FIELDS_KEY, getFilledFields, isApiFieldLocked } from "../../../utils/apiFieldLock";
 import React, { useState, useMemo } from "react";
 import { Plus, Trash2, Table2, Loader2 } from "lucide-react";
@@ -38,7 +39,10 @@ const InstrumentCalibrationGrid = ({
   onViewChild,
   canCreateChild = false,
   viewChildLabel = "Child",
+  // Disabled master items from the detail API ({ id, instrument_id_no }): no child for them.
+  disabledItems = [],
 }) => {
+  const disabledLookup = useMemo(() => buildDisabledLookup(disabledItems), [disabledItems]);
   const mainColumns = [
     /* 👇 widened so full "Name (ID)" is visible inside the cell */
     { key: "equipmentName", title: "Equipment Name", type: "equipment-select", required:true,  placeholder: "Select equipment", minWidth: 360 },
@@ -285,6 +289,10 @@ const InstrumentCalibrationGrid = ({
   //    2. can_create_first_child === true for this row
   //    3. no child has been created yet for this row (child_count === 0)
   const getChildButtonState = (row) => {
+    // A permanently disabled instrument never gets a child (matched by Instrument ID No.).
+    if (isRowMasterDisabled(row, disabledLookup, { idNoKeys: ["instrumentId"], dbIdKeys: [] })) {
+      return { enabled: false, title: DISABLED_MASTER_CHILD_TITLE };
+    }
     if (!canCreateChild) {
       return {
         enabled: false,

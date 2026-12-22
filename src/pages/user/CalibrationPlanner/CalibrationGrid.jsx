@@ -1,3 +1,4 @@
+import { buildDisabledLookup, isRowMasterDisabled, DISABLED_MASTER_CHILD_TITLE } from "../../../utils/disabledMasterItems";
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import GridSearch from "../../../components/common/GridSearch/GridSearch";
@@ -283,6 +284,7 @@ const CalibrationRow = React.memo(function CalibrationRow({
   onSelectRow,
   onDeleteRow,
   onViewChild,
+  isMasterDisabled = false,
 }) {
   // Backend-driven child creation validation
   const isFirstChildCreated = row.is_first_child_created === true;
@@ -300,12 +302,15 @@ const CalibrationRow = React.memo(function CalibrationRow({
     row.can_create_second_child === true && !isSecondChildCreated && !hasReachedChildLimit;
 
   // Existing Close Done and Executor validation preserved
+  // A permanently disabled instrument never gets a child.
   const childButtonEnabled =
-    canCreateChild && !isDeleting && (canCreateFirstChild || canCreateSecondChild);
+    !isMasterDisabled && canCreateChild && !isDeleting && (canCreateFirstChild || canCreateSecondChild);
 
   // Dynamic tooltip
   let childButtonTitle;
-  if (!canCreateChild) {
+  if (isMasterDisabled) {
+    childButtonTitle = DISABLED_MASTER_CHILD_TITLE;
+  } else if (!canCreateChild) {
     childButtonTitle = "Child creation is available only to Executor at Close Done stage.";
   } else if (hasReachedChildLimit) {
     childButtonTitle = "Maximum limit reached. Both child records have already been created.";
@@ -403,7 +408,10 @@ const CalibrationGrid = ({
   disableNextPlannedDate = false,
   // Show the "Equipment Name" column (Field Instrument only).
   showEquipmentName = false,
+  // Disabled master items from the detail API ({ id, instrument_id_no }): no child for them.
+  disabledItems = [],
 }) => {
+  const disabledLookup = useMemo(() => buildDisabledLookup(disabledItems), [disabledItems]);
   const columns = showEquipmentName ? CALIBRATION_COLUMNS_WITH_EQUIPMENT : CALIBRATION_COLUMNS;
 
   const rows = Array.isArray(value) ? value : [];
@@ -1055,6 +1063,7 @@ const handleCancelDelete = () => {
                     onSelectRow={handleSelectRow}
                     onDeleteRow={handleDeleteRow}
                     onViewChild={handleViewChildRow}
+                    isMasterDisabled={isRowMasterDisabled(row, disabledLookup)}
                   />
                 ))
               ) : (

@@ -323,6 +323,9 @@ const UnCalibrationGrid = ({
             placeholder="Plan date"
             onChange={(date) => updateRow(rowIndex, "plannedDate", date ? date.format("YYYY-MM-DD") : "")}
             format="DD-MM-YYYY"
+            disabledDate={(current) =>
+  current && current.isBefore(dayjs().startOf("day"), "day")
+}
             className="!h-8 !w-[140px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
             disabled={isDisabled}
           />
@@ -332,7 +335,7 @@ const UnCalibrationGrid = ({
             onChange={(date) => updateRow(rowIndex, "calibrationDoneDate", date ? date.format("YYYY-MM-DD") : "")}
             format="DD-MM-YYYY"
             className="!h-8 !w-[140px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
-            disabled={isDisabled}
+            disabled={true}
             disabledDate={(current) => {
               if (!plannedDayjs) return false;
               return current && current.isBefore(plannedDayjs, "day");

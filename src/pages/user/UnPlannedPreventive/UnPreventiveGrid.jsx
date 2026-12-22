@@ -155,7 +155,7 @@ const TextCell = React.memo(function TextCell({
 });
 
 const DateCell = React.memo(function DateCell({
-  rowIndex, fieldKey, value, disabled, updateRow,
+  rowIndex, fieldKey, value, disabled, updateRow, monthIndex,
 }) {
   const dateValue = useMemo(() => (value ? dayjs(value) : null), [value]);
   const handleChange = useCallback(
@@ -171,6 +171,10 @@ const DateCell = React.memo(function DateCell({
       className="!h-8 !w-full !px-1 !text-[10px] !font-medium !text-[#263B35] hover:bg-[#F3F6F4] cursor-pointer disabled:!cursor-not-allowed disabled:!bg-[#F9FAF9] disabled:!text-[#263B35]"
       disabled={disabled}
       placeholder="DD/MM/YYYY"
+      defaultPickerValue={dayjs().month(monthIndex).startOf("month")}
+  disabledDate={(current) =>
+    current && current.month() !== monthIndex
+  }
     />
   );
 });
@@ -664,12 +668,24 @@ const handleSearch = useCallback((term) => {
     );
   };
 
-  const renderDateField = (row, key, rowIndex, forceDisabled = false) => {
-    const val = row[key];
-    return (
-      <DateCell rowIndex={rowIndex} fieldKey={key} value={val || ""} disabled={disabled || forceDisabled} updateRow={updateRow} />
-    );
-  };
+ const renderDateField = (row, key, rowIndex, forceDisabled = false) => {
+  const val = row[key];
+
+  const monthIndex = MONTHS.findIndex((month) =>
+    key.startsWith(`${month.key}_`)
+  );
+
+  return (
+    <DateCell
+      rowIndex={rowIndex}
+      fieldKey={key}
+      value={val || ""}
+      disabled={disabled || forceDisabled}
+      updateRow={updateRow}
+      monthIndex={monthIndex}
+    />
+  );
+};
 
   const renderFrequencyField = (row, monthKey, rowIndex) => {
     const fieldKey = `${monthKey}_frequency`;

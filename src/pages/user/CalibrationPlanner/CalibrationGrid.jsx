@@ -170,6 +170,9 @@ const renderCalibrationField = (column, row, rowIndex, ctx) => {
           placeholder="Plan date"
           onChange={(date) => updateRow(rowIndex, "plannedDate", date ? date.format("YYYY-MM-DD") : "")}
           format="DD-MM-YYYY"
+          disabledDate={(current) =>
+  current && current.isBefore(dayjs().startOf("day"), "day")
+}
           className="!h-8 !w-[140px] !rounded !border-[#D1DBD7] !bg-white !px-2 !text-[10px] !font-medium !text-[#263B35] !shadow-none"
           disabled={isDisabled}
         />

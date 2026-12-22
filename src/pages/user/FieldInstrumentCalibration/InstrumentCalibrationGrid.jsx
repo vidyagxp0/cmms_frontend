@@ -276,6 +276,9 @@ const InstrumentCalibrationGrid = ({
         value={val ? dayjs(val) : null}
         onChange={(date) => updateRow(rowIndex, key, date ? date.format("YYYY-MM-DD") : "")}
         format="DD-MM-YYYY"
+        disabledDate={(current) =>
+  current && current.isBefore(dayjs().startOf("day"), "day")
+}
         variant="borderless"
         className="!h-8 !w-full !px-2 !text-[11px] !font-medium !text-[#263B35] hover:bg-[#F3F6F4] cursor-pointer disabled:!cursor-not-allowed disabled:!bg-[#F9FAF9] disabled:!text-[#263B35]"
         disabled={disabled || forceDisabled}

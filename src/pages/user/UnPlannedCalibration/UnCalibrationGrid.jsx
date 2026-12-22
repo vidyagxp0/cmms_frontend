@@ -1,3 +1,4 @@
+import { buildDisabledLookup, isRowMasterDisabled, DISABLED_MASTER_CHILD_TITLE } from "../../../utils/disabledMasterItems";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, Table2, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input, Select, DatePicker } from "antd";
@@ -70,7 +71,10 @@ const UnCalibrationGrid = ({
   pageSize = DEFAULT_PAGE_SIZE, // NEW
   // Show the "Equipment Name" column (Field Instrument only).
   showEquipmentName = false,
+  // Disabled master items from the detail API: no child for them.
+  disabledItems = [],
 }) => {
+  const disabledLookup = useMemo(() => buildDisabledLookup(disabledItems), [disabledItems]);
   const columns = [
     { key: "equipmentInstrumentName", title: "Instrument Name.", type: "select", placeholder: "Select instrument", required: true, minWidth: 300 },
     ...(showEquipmentName
@@ -479,9 +483,13 @@ const UnCalibrationGrid = ({
                 visibleRows.map(({ row, index: rowIndex }) => {
                   // Child button depends only on role + stage (Executor at Close Done),
                   // passed in as `canCreateChild`. No planned-date window check.
-                  const childButtonEnabled = canCreateChild;
+                  // A permanently disabled instrument never gets a child.
+                  const rowMasterDisabled = isRowMasterDisabled(row, disabledLookup);
+                  const childButtonEnabled = !rowMasterDisabled && canCreateChild;
 
-                  const childButtonTitle = canCreateChild
+                  const childButtonTitle = rowMasterDisabled
+                    ? DISABLED_MASTER_CHILD_TITLE
+                    : canCreateChild
                     ? "Create child calibration"
                     : "Child creation is available only to Executor at Close Done stage.";
 

@@ -235,6 +235,10 @@ const [pendingRemoval, setPendingRemoval] = useState(null);
     : [uploadedObj]
 );
         toast.success(responseData?.message || "Attachment uploaded successfully.");
+
+setTimeout(() => {
+  window.location.reload();
+}, 2000);
       } else {
         const response = await uploadApi({
           record_id: recordId,
@@ -270,6 +274,10 @@ const [pendingRemoval, setPendingRemoval] = useState(null);
     : finalDeduplicated
 );
         toast.success(responseData?.message || (cleanFiles.length === 1 ? "Attachment uploaded successfully." : "Attachments uploaded successfully."));
+
+setTimeout(() => {
+  window.location.reload();
+}, 2000);
       }
     } catch (error) {
       console.error("Attachment upload failed:", error);
@@ -332,10 +340,17 @@ const handleConfirmDelete = async () => {
         return itemIndex !== index;
       });
 
-      onChange?.(newList);
+      onChange?.(newList);        
     }
 
+    toast.success("Attachment deleted successfully.");
+
     setPendingRemoval(null);
+
+    setTimeout(() => {
+      window.location.reload();
+    }, 2000);
+
   } catch (error) {
     console.error("Attachment delete failed:", error);
   } finally {

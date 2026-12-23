@@ -93,7 +93,7 @@ const ESignModal = ({ isOpen = false, activity = null, onClose, onConfirm, loadi
         const next = {};
         if (!username.trim()) next.username = "Username is required";
         if (!password.trim()) next.password = "Password is required";
-        if (!comment.trim()) next.comment = "Comment is required";
+        // if (!comment.trim()) next.comment = "Comment is required";
         setErrors(next);
         return Object.keys(next).length === 0;
     };
@@ -262,7 +262,7 @@ const ESignModal = ({ isOpen = false, activity = null, onClose, onConfirm, loadi
                         {/* COMMENT */}
                         <div className="mb-4">
                             <label htmlFor="esign-comment" className="mb-1.5 block text-[11px] font-semibold text-[#344A43]">
-                                Comment <span className="text-[#C94B4F]">*</span>
+                                Comment 
                             </label>
                             <div className={`${fieldBase} relative items-start ${errors.comment ? fieldErr : fieldOk}`}>
                                 <MessageSquare size={15} strokeWidth={1.8} className="absolute left-3 top-[11px] text-[#7C9189]" />

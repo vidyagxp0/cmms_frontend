@@ -55,8 +55,10 @@ const TABS = [
   { id: "engineer-review", label: "HOD / Designee Review", stageId: 54 },
   { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 55,  },
   { id: "qa-approval", label: "QA Approval", stageId: 56 },
-  { id: "activity", label: "Activity Log", stageId: 57 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 57;
 
 const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
@@ -734,6 +736,7 @@ const AddendumPreventiveChildPanel = () => {
     const matchingTab =
       candidates.find((tab) => !tab.secondary) || candidates[0];
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const systemFields = [

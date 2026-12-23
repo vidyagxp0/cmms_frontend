@@ -62,8 +62,10 @@ const TABS = [
   { id: "management", label: "General Information", stageId: 18 },
   { id: "implementor", label: "HOD / Designee Review", stageId: 19 },
   { id: "qa-review", label: "QA Review & Approval", stageId: 20 },
-  { id: "activity", label: "Activity Log", stageId: 21 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 21;
 
 const REQUIRED_FIELDS = [{ name: "shortDescription", label: "Short Description" }];
 
@@ -599,6 +601,7 @@ const AddendumCalibrationChildPanel = () => {
     if (!activeStageId) return;
     const matchingTab = TABS.find((tab) => Number(tab.stageId) === Number(activeStageId));
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const handleTabChange = (tabId) => {

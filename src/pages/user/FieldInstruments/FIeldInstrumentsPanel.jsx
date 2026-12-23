@@ -55,8 +55,10 @@ const TABS = [
   { id: "instrument",   label: "Field Instrument Information",              stageId: 73 },
   { id: "hod",          label: "HOD / Designee Review ",  stageId: 74 },
   { id: "qa-review",    label: "QA Approval Review",                        stageId: 75 },
-  { id: "activity",     label: "Activity Log",                              stageId: 76 },
+  { id: "activity",     label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 76;
 
 // First-tab fields that must be filled before the record can be forwarded
 // with an activity. The Save/Update button saves without this check.
@@ -577,6 +579,7 @@ const FIeldInstrumentsPanel = () => {
       (tab) => Number(tab.stageId) === Number(activeStageId)
     );
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const handleTabChange = (tabId) => {

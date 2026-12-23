@@ -52,8 +52,10 @@ const TABS = [
   { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 40 },
   { id: "user-dept-review-second", label: "Reviewed By (User Department)", stageId: 41 },
   { id: "qa-approval", label: "QA Approval", stageId: 42 },
-  { id: "activity", label: "Activity Log", stageId: 43 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 43;
 
 const PM_STAGE_ORDER = [37, 38, 39, 40, 41, 42,43];
 
@@ -710,6 +712,7 @@ const PreventiveMaintenancePanel = () => {
       (tab) => Number(tab.stageId) === Number(activeStageId)
     );
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const systemFields = [

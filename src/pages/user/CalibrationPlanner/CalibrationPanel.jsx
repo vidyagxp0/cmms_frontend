@@ -39,8 +39,10 @@ const TABS = [
   { id: "hod", label: "Reviewed By HOD/Designee (Engineering)", stageId: 2 },
   { id: "user-dept-review", label: "Reviewed By User Department", stageId: 3 },
   { id: "qa-review", label: "QA Approval Review", stageId: 4 },
-  { id: "activity", label: "Activity Log", stageId: 5 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 5;
 const getProcessValue = (processData = [], key) => {
   if (Array.isArray(processData)) {
     const field = processData.find((item) => item?.key === key);
@@ -645,6 +647,7 @@ const CreateCalibrationPanel = () => {
     if (!activeStageId) return;
     const matchingTab = TABS.find((tab) => Number(tab.stageId) === Number(activeStageId));
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
   const systemFields = [
     // { name: "documentNumber", label: "Document Number", value: form.getFieldValue("documentNumber") || "" },

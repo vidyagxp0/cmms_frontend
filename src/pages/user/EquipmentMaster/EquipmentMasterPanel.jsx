@@ -54,7 +54,7 @@ const TABS = [
   { id: "checklist", label: "Checklist Configuration" },
   { id: "hod", label: "HOD / Designee Review ", stageId: 84 },
   { id: "qa-review", label: "QA Approval Review", stageId: 85 },
-  { id: "activity", label: "Activity Log", stageId: 86 },
+  { id: "activity", label: "Activity Log",  },
 ];
 
 // First-tab fields that must be filled before the record can be forwarded

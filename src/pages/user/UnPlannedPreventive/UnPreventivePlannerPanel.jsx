@@ -58,7 +58,7 @@ const TABS = [
   // { id: "hod", label: "HOD / Designee Review", stageId: 84 },
   // { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 85 },
   // { id: "qa-review", label: "QA Approval Review", stageId: 86 },
-  { id: "activity", label: "Activity Log", stageId: 60 },
+  { id: "activity", label: "Activity Log",  },
 ];
 
 const REQUIRED_FIELDS = [

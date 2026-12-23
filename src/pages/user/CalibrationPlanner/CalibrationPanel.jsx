@@ -39,7 +39,7 @@ const TABS = [
   { id: "hod", label: "Reviewed By HOD/Designee (Engineering)", stageId: 2 },
   { id: "user-dept-review", label: "Reviewed By User Department", stageId: 3 },
   { id: "qa-review", label: "QA Approval Review", stageId: 4 },
-  { id: "activity", label: "Activity Log", stageId: 5 },
+  { id: "activity", label: "Activity Log",  },
 ];
 const getProcessValue = (processData = [], key) => {
   if (Array.isArray(processData)) {

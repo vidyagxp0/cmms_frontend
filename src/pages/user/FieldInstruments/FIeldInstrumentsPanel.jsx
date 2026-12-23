@@ -52,10 +52,10 @@ import RequiredAsterisk from "../../../components/ui/RequiredAsterisk";
 /* ───────────────────────── Tabs config ───────────────────────── */
 
 const TABS = [
-  { id: "instrument",   label: "Field Instrument Information",              stageId: 73 },
+  { id: "instrument",   label: "Field Instrument Information",stageId: 73 },
   { id: "hod",          label: "HOD / Designee Review ",  stageId: 74 },
-  { id: "qa-review",    label: "QA Approval Review",                        stageId: 75 },
-  { id: "activity",     label: "Activity Log",                              stageId: 76 },
+  { id: "qa-review",    label: "QA Approval Review", stageId: 75 },
+  { id: "activity",     label: "Activity Log", },
 ];
 
 // First-tab fields that must be filled before the record can be forwarded

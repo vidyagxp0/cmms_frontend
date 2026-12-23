@@ -50,7 +50,7 @@ const TABS = [
   { id: "checklist", label: "Checklist", stageId: 63 },
   { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 64 },
   { id: "qa-approval", label: "QA Approval", stageId: 65 },
-  { id: "activity", label: "Activity Log", stageId: 66 },
+  { id: "activity", label: "Activity Log",  },
 ];
 
 // 👇 UPDATED: 90 removed (User Department tab is gone)

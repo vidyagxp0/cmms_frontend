@@ -44,7 +44,7 @@ const TABS = [
   // { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 73 },
   // { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 74 },
   // { id: "qa-review", label: "QA Approval Review", stageId: 75 },
-  { id: "activity", label: "Activity Log", stageId: 24 },
+  { id: "activity", label: "Activity Log",  },
 ];
 
 const getProcessValue = (processData = [], key) => {

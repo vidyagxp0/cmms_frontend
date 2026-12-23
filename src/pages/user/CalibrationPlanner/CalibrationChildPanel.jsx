@@ -41,7 +41,7 @@ const TABS = [
   { id: "management", label: "General Information", stageId: 7 },
   { id: "implementor", label: "HOD / Designee Review", stageId: 8 },
   { id: "qa-review", label: "QA Review & Approval", stageId: 9 },
-  { id: "activity", label: "Activity Log", stageId: 10 },
+  { id: "activity", label: "Activity Log", },
 ];
 const REQUIRED_FIELDS = [{ name: "shortDescription", label: "Short Description" }];
 const ATTACHMENT_KEYS = [

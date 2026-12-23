@@ -635,7 +635,8 @@ const UnCreateCalibrationPanel = () => {
     };
 
     navigate(`/user/unplanned-calibration-management-create/${6}/${recordId}`, {
-      state: { rowData: childRowData, shortDescription: shortDesc, processId: 6, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
+      // instrumentType: the child shows "Equipment Name" only for Field Instrument.
+      state: { rowData: childRowData, instrumentType: selectedInstrumentType, shortDescription: shortDesc, processId: 6, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
     });
   };
 

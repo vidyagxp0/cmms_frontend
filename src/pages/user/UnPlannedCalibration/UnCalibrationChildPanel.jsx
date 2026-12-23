@@ -174,9 +174,12 @@ const buildProcessData = (values, systemValues, equipmentMap = {}) => {
     "implementorComments", "implementorAttachment",
     "qaReviewComments", "qaReviewAttachment", "category"
   ];
+  // Equipment Name exists only on Field Instrument children; keep it when saved.
+  if (values.equipmentName) otherFields.splice(1, 0, "equipmentName");
   const labelMap = {
     shortDescription: "Short Description",
-    instrumentName: "Equipment / Instrument Name",
+    equipmentName: "Equipment Name",
+    instrumentName: "Instrument Name",
     instrumentId: "Equipment / Instrument ID No.",
     location: "Location",
     make: "Make",
@@ -237,6 +240,8 @@ const UnCalibrationChildPanel = () => {
   const [canPerformActivity, setCanPerformActivity] = useState(false);
   const [equipmentOptions, setEquipmentOptions] = useState([]);
   const [equipmentMap, setEquipmentMap] = useState({});
+  // Set only for Field Instrument children (saved from the planner grid).
+  const [savedEquipmentName, setSavedEquipmentName] = useState("");
   const equipmentMapRef = useRef(equipmentMap);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [hodUsers, setHodUsers] = useState([]);
@@ -384,6 +389,8 @@ const UnCalibrationChildPanel = () => {
       const dept = getProcessValue(processData, "initiationDepartment");
       const shortDesc = getProcessValue(processData, "shortDescription");
       const instrumentName = getProcessValue(processData, "instrumentName");
+      const equipmentName = getProcessValue(processData, "equipmentName");
+      setSavedEquipmentName(equipmentName || "");
       const instrumentId = getProcessValue(processData, "instrumentId");
       const location = getProcessValue(processData, "location");
       const make = getProcessValue(processData, "make");
@@ -431,6 +438,7 @@ const UnCalibrationChildPanel = () => {
         dateOfInitiation: initDate || data?.initiation_date || "",
         initiationDepartment: dept || data?.department?.name || "",
         shortDescription: shortDesc || "",
+        equipmentName: equipmentName || "",
         instrumentName: resolveInstrumentId(instrumentName),
         instrumentId: instrumentId || "",
         location: location || "",
@@ -945,7 +953,12 @@ const handleSaveAndExit = async () => {
             <Form.Item name="nextCalibrationDate" label="Calibration Next Due Date" className="!mb-4">
               <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Select date" disabled />
             </Form.Item>
-            <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
+            {savedEquipmentName && (
+              <Form.Item name="equipmentName" label="Equipment Name" className="!mb-4">
+                <FormInput disabled />
+              </Form.Item>
+            )}
+            <Form.Item name="instrumentName" label="Instrument Name" className="!mb-4">
               <FormSelect
                 placeholder={equipmentLoading ? "Loading..." : "Select Instrument"}
                 options={equipmentOptions}

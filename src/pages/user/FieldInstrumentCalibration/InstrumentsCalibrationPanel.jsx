@@ -583,6 +583,8 @@ const InstrumentCalibrationPanel = () => {
     navigate(`/user/addendum-calibration-management-create/4`, {
       state: {
         rowData: { ...rowData, category: rowData?.category ?? "" },
+        // The child shows "Equipment Name" only for Field Instrument.
+        instrumentType: instrumentTypeWatch,
         shortDescription: shortDesc,
         processId: 4,
         parentId: recordId,

@@ -43,7 +43,8 @@ const FIELD_LABELS = {
   shortDescription: "Short Description",
   previousCalibrationDate: "Calibration Done Date",
   nextCalibrationDate: "Calibration Next Due Date",
-  instrumentName: "Equipment / Instrument Name",
+  equipmentName: "Equipment Name",
+  instrumentName: "Instrument Name",
   instrumentId: "Equipment / Instrument ID No.",
   location: "Location",
   make: "Make",
@@ -98,10 +99,10 @@ const normalizeGridRows = (rows = []) => {
     return rowData;
   });
 };
-const buildChildProcessData = (values, systemValues) => {
+const buildChildProcessData = (values, systemValues, { includeEquipmentName = false } = {}) => {
   const processData = SYSTEM_FIELDS.map((field) => ({ key: field.key, label: field.label, value: systemValues[field.key] || "" }));
   const fieldsToInclude = [
-    "shortDescription", "instrumentName", "instrumentId", "location", "make", "model",
+    "shortDescription", ...(includeEquipmentName ? ["equipmentName"] : []), "instrumentName", "instrumentId", "location", "make", "model",
     "instrumentRange", "leastCount", "accuracy", "calibrationTestPoints", "operatingRange",
     "envTemperature", "envHumidity",  "category", "previousCalibrationDate", "nextCalibrationDate",
     "comments", "attachment"
@@ -121,7 +122,9 @@ const CalibrationChild = () => {
   const [form] = Form.useForm();
   const location = useLocation();
   const navigate = useNavigate();
-  const { rowData, shortDescription: parentShortDesc, processId: passedProcessId, parentId, rowId: parentRowId, childType } = location.state || {};
+  const { rowData, shortDescription: parentShortDesc, processId: passedProcessId, parentId, rowId: parentRowId, childType, instrumentType } = location.state || {};
+  // Equipment Name is shown (and saved) only when the planner's instrument type is Field Instrument.
+  const isFieldInstrument = instrumentType === "Field Instrument";
   const processId = passedProcessId || urlProcessId;
   const { processName, siteName } = location.state || {};
   const [hodUsers, setHodUsers] = useState([]);
@@ -235,6 +238,7 @@ useEffect(() => {
         dateOfInitiation: rowData?.dateOfInitiation || now,
         initiationDepartment: rowData?.initiationDepartment || profileDeptName,
         shortDescription: rowData?.shortDescription || parentShortDesc || "",
+        equipmentName: isFieldInstrument ? rowData?.equipmentName || "" : "",
         instrumentName: rowData?.equipmentInstrumentName || rowData?.instrumentName || "",
         instrumentId: rowData?.equipmentInstrumentId || rowData?.instrumentId || "",
         location: rowData?.location || "",
@@ -301,7 +305,7 @@ useEffect(() => {
       dateOfInitiation: values.dateOfInitiation || dateOfInitiation,
       initiationDepartment: values.initiationDepartment || initiationDepartment,
     };
-    return buildChildProcessData(values, systemValues);
+    return buildChildProcessData(values, systemValues, { includeEquipmentName: isFieldInstrument });
   };
   const handleSubmit = async (values) => {
     if (isSaving) return;
@@ -444,7 +448,12 @@ useEffect(() => {
               <Form.Item name="nextCalibrationDate" label="Calibration Next Due Date" className="!mb-4">
                 <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Select date" disabled />
               </Form.Item>
-              <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
+              {isFieldInstrument && (
+                <Form.Item name="equipmentName" label="Equipment Name" className="!mb-4">
+                  <FormInput placeholder="Equipment name" disabled />
+                </Form.Item>
+              )}
+              <Form.Item name="instrumentName" label="Instrument Name" className="!mb-4">
                 <FormInput placeholder="Instrument name" disabled />
               </Form.Item>
               <Form.Item name="instrumentId" label="Equipment / Instrument ID No." className="!mb-4">

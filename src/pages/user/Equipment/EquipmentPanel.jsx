@@ -221,8 +221,8 @@ const normalizeIncomingChecklist = (raw) => {
 };
 
 const CATEGORY_OPTIONS = [
-    { label: "NC", value: "NC" },
-    { label: "C", value: "C" },
+    { label: "Non-Critical", value: "NC" },
+    { label: "Critical", value: "C" },
     { label: "Indicative", value: "Indicative" },
 ];
 /* ───────────────────────── Component ───────────────────────── */

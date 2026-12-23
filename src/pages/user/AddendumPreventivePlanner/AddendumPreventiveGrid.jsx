@@ -173,9 +173,14 @@ const DateCell = React.memo(function DateCell({
       value={dateValue}
       onChange={handleChange}
       format="DD/MM/YYYY"
-      defaultPickerValue={dayjs().month(monthIndex).startOf("month")}
+      defaultPickerValue={dayjs().month(monthIndex).startOf("month").add(
+  monthIndex < dayjs().month() ? 1 : 0,
+  "year"
+)}
       disabledDate={(current) =>
-  current && current.month() !== monthIndex
+  current &&
+  (current.month() !== monthIndex ||
+    current.isBefore(dayjs(), "month"))
 }
       variant="borderless"
       className="!h-8 !w-full !px-1 !text-[10px] !font-medium !text-[#263B35] hover:bg-[#F3F6F4] cursor-pointer disabled:!cursor-not-allowed disabled:!bg-[#F9FAF9] disabled:!text-[#263B35]"

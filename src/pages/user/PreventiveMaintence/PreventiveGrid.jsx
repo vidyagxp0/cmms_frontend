@@ -157,18 +157,32 @@ const DateCell = React.memo(function DateCell({
   rowIndex, fieldKey, value, disabled, updateRow, monthIndex,
 }) {
   const dateValue = useMemo(() => (value ? dayjs(value) : null), [value]);
+
   const handleChange = useCallback(
     (date) => updateRow(rowIndex, fieldKey, date ? date.format("YYYY-MM-DD") : ""),
     [rowIndex, fieldKey, updateRow]
   );
+
   return (
     <DatePicker
       value={dateValue}
       onChange={handleChange}
       format="DD/MM/YYYY"
+      defaultPickerValue={dayjs()
+        .year(
+          monthIndex < dayjs().month()
+            ? dayjs().year() + 1
+            : dayjs().year()
+        )
+        .month(monthIndex)
+        .startOf("month")}
       disabledDate={(current) =>
-  current && current.month() !== monthIndex
-}
+        current &&
+        (
+          current.isBefore(dayjs(), "day") ||
+          (monthIndex >= 0 && current.month() !== monthIndex)
+        )
+      }
       variant="borderless"
       className="!h-8 !w-full !px-1 !text-[10px] !font-medium !text-[#263B35] hover:bg-[#F3F6F4] cursor-pointer disabled:!cursor-not-allowed disabled:!bg-[#F9FAF9] disabled:!text-[#263B35]"
       disabled={disabled}
@@ -660,8 +674,12 @@ const handleSearch = useCallback((term) => {
     );
   };
 
-  const renderDateField = (row, key, rowIndex, forceDisabled = false, monthIndex) => {
+  const renderDateField = (row, key, rowIndex, forceDisabled = false) => {
   const val = row[key];
+
+  const monthIndex = MONTHS.findIndex((month) =>
+    key.startsWith(`${month.key}_`)
+  );
 
   return (
     <DateCell
@@ -912,7 +930,7 @@ const handleSearch = useCallback((term) => {
                         <td className="border border-[#D5DFDB] px-2 py-1 text-center align-middle text-[11px] font-bold text-[#596760]">Planned</td>
                         {MONTHS.map((month) => (
                           <td key={`${month.key}_planned`} className="border border-[#D5DFDB] p-0 align-middle">
-                            {renderDateField(row, `${month.key}_planned`, rowIndex, false, MONTHS.findIndex((m) => m.key === month.key))}
+                           {renderDateField(row, `${month.key}_planned`, rowIndex)}
                           </td>
                         ))}
                         <td rowSpan={3} className="border border-[#D5DFDB] p-0 align-middle">

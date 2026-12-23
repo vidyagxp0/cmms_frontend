@@ -229,7 +229,7 @@ const ProcessActivities = ({
                             strokeWidth={1.9}
                             className="transition-transform duration-200 group-hover:scale-105"
                         />
-                        <span>Audit</span>
+                        <span>Audit Trail</span>
                     </button>
 
                     <button

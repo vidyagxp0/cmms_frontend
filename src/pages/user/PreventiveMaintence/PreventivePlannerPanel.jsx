@@ -58,8 +58,10 @@ const TABS = [
   { id: "hod", label: "HOD / Designee Review", stageId: 32 },
   { id: "user-dept-review", label: "User Department Review (HOD/Designee)", stageId: 33 },
   { id: "qa-review", label: "QA Approval Review", stageId: 34 },
-  { id: "activity", label: "Activity Log", stageId: 35 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 35;
 
 const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
@@ -757,6 +759,7 @@ const PreventivePlannerPanel = () => {
       (tab) => Number(tab.stageId) === Number(activeStageId)
     );
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const systemFields = [

@@ -54,7 +54,8 @@ const FIELD_LABELS = {
   shortDescription: "Short Description",
   previousCalibrationDate: "Calibration Done Date",
   nextCalibrationDate: "Calibration Next Due Date",
-  instrumentName: "Name",
+  equipmentName: "Equipment Name",
+  instrumentName: "Instrument Name",
   instrumentId: "ID No.",
   location: "Location",
   make: "Make",
@@ -146,7 +147,7 @@ const normalizeGridRows = (rows = []) => {
   });
 };
 
-const buildChildProcessData = (values, systemValues) => {
+const buildChildProcessData = (values, systemValues, { includeEquipmentName = false } = {}) => {
   const processData = SYSTEM_FIELDS.map((field) => ({
     key: field.key,
     label: field.label,
@@ -155,6 +156,7 @@ const buildChildProcessData = (values, systemValues) => {
 
   const fieldsToInclude = [
     "shortDescription",
+    ...(includeEquipmentName ? ["equipmentName"] : []),
     "instrumentName",
     "instrumentId",
     "location",
@@ -203,8 +205,11 @@ const AddendumCalibrationChildCreate = () => {
     childType,
     processName,
     siteName,
+    instrumentType,
   } = location.state || {};
   const processId = passedProcessId || urlProcessId;
+  // Equipment Name is shown (and saved) only when the parent's instrument type is Field Instrument.
+  const isFieldInstrument = instrumentType === "Field Instrument";
 
   const [hodUsers, setHodUsers] = useState([]);
   const [qaReviewers, setQaReviewers] = useState([]);
@@ -348,6 +353,7 @@ const AddendumCalibrationChildCreate = () => {
             rowData?.initiationDepartment || profileDeptName || "",
           shortDescription: rowData?.shortDescription || parentShortDesc || "",
 
+          equipmentName: isFieldInstrument ? rowData?.equipmentName || "" : "",
           instrumentName: resolvedInstrumentName,
           instrumentId: rowData?.instrumentId || rowData?.equipmentInstrumentId || "",
 
@@ -433,7 +439,7 @@ const AddendumCalibrationChildCreate = () => {
       dateOfInitiation: values.dateOfInitiation || dateOfInitiation,
       initiationDepartment: values.initiationDepartment || initiationDepartment,
     };
-    return buildChildProcessData(values, systemValues);
+    return buildChildProcessData(values, systemValues, { includeEquipmentName: isFieldInstrument });
   };
 
   const handleSubmit = async (values) => {
@@ -634,7 +640,12 @@ const AddendumCalibrationChildCreate = () => {
                 />
               </Form.Item>
 
-              <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
+              {isFieldInstrument && (
+                <Form.Item name="equipmentName" label="Equipment Name" className="!mb-4">
+                  <FormInput placeholder="Equipment name" disabled />
+                </Form.Item>
+              )}
+              <Form.Item name="instrumentName" label="Instrument Name" className="!mb-4">
                 <FormInput placeholder="Instrument name" disabled />
               </Form.Item>
               <Form.Item name="instrumentId" label="ID No." className="!mb-4">

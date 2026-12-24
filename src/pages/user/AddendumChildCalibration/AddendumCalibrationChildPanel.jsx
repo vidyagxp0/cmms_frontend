@@ -62,8 +62,10 @@ const TABS = [
   { id: "management", label: "General Information", stageId: 18 },
   { id: "implementor", label: "HOD / Designee Review", stageId: 19 },
   { id: "qa-review", label: "QA Review & Approval", stageId: 20 },
-  { id: "activity", label: "Activity Log", stageId: 21 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 21;
 
 const REQUIRED_FIELDS = [{ name: "shortDescription", label: "Short Description" }];
 
@@ -176,9 +178,12 @@ const buildProcessData = (values, systemValues, hodUsers, qaReviewers, qaApprove
     "implementorComments", "implementorAttachment",
     "qaReviewComments", "qaReviewAttachment", "category",
   ];
+  // Equipment Name exists only on Field Instrument children; keep it when saved.
+  if (values.equipmentName) otherFields.splice(1, 0, "equipmentName");
   const labelMap = {
     shortDescription: "Short Description",
-    instrumentName: "Name",
+    equipmentName: "Equipment Name",
+    instrumentName: "Instrument Name",
     instrumentId: "ID No.",
     location: "Location",
     make: "Make",
@@ -242,6 +247,8 @@ const AddendumCalibrationChildPanel = () => {
 
   const [equipmentOptions, setEquipmentOptions] = useState([]);
   const [equipmentMap, setEquipmentMap] = useState({});
+  // Set only for Field Instrument children (saved from the planner grid).
+  const [savedEquipmentName, setSavedEquipmentName] = useState("");
   const equipmentMapRef = useRef(equipmentMap);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
 
@@ -392,6 +399,8 @@ const AddendumCalibrationChildPanel = () => {
       const dept = getProcessValue(processData, "initiationDepartment");
       const shortDesc = getProcessValue(processData, "shortDescription");
       const instrumentName = getProcessValue(processData, "instrumentName");
+      const equipmentName = getProcessValue(processData, "equipmentName");
+      setSavedEquipmentName(equipmentName || "");
       const instrumentId = getProcessValue(processData, "instrumentId");
       const location = getProcessValue(processData, "location");
       const make = getProcessValue(processData, "make");
@@ -433,6 +442,7 @@ const AddendumCalibrationChildPanel = () => {
         dateOfInitiation: initDate || data?.initiation_date || "",
         initiationDepartment: dept || data?.department?.name || "",
         shortDescription: shortDesc || "",
+        equipmentName: equipmentName || "",
         instrumentName: resolveInstrumentId(instrumentName),
         instrumentId: instrumentId || "",
         location: location || "",
@@ -591,6 +601,7 @@ const AddendumCalibrationChildPanel = () => {
     if (!activeStageId) return;
     const matchingTab = TABS.find((tab) => Number(tab.stageId) === Number(activeStageId));
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const handleTabChange = (tabId) => {
@@ -907,7 +918,12 @@ const AddendumCalibrationChildPanel = () => {
             <Form.Item name="nextCalibrationDate" label="Calibration Next Due Date" className="!mb-4">
               <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Select date" disabled />
             </Form.Item>
-            <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
+            {savedEquipmentName && (
+              <Form.Item name="equipmentName" label="Equipment Name" className="!mb-4">
+                <FormInput disabled />
+              </Form.Item>
+            )}
+            <Form.Item name="instrumentName" label="Instrument Name" className="!mb-4">
               <FormSelect
                 placeholder={equipmentLoading ? "Loading..." : "Select Instrument"}
                 // options={equipmentOptions}

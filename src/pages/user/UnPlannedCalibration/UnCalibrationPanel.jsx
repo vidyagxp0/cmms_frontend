@@ -44,8 +44,10 @@ const TABS = [
   // { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 73 },
   // { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 74 },
   // { id: "qa-review", label: "QA Approval Review", stageId: 75 },
-  { id: "activity", label: "Activity Log", stageId: 24 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 24;
 
 const getProcessValue = (processData = [], key) => {
   if (Array.isArray(processData)) {
@@ -608,6 +610,7 @@ const UnCreateCalibrationPanel = () => {
     if (!activeStageId) return;
     const matchingTab = TABS.find((tab) => Number(tab.stageId) === Number(activeStageId));
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const systemFields = [
@@ -635,7 +638,8 @@ const UnCreateCalibrationPanel = () => {
     };
 
     navigate(`/user/unplanned-calibration-management-create/${6}/${recordId}`, {
-      state: { rowData: childRowData, shortDescription: shortDesc, processId: 6, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
+      // instrumentType: the child shows "Equipment Name" only for Field Instrument.
+      state: { rowData: childRowData, instrumentType: selectedInstrumentType, shortDescription: shortDesc, processId: 6, parentId: recordId, rowId, childType: "unplanned-calibration-child" },
     });
   };
 

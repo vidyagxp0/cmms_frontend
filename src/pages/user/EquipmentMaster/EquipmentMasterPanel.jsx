@@ -54,8 +54,10 @@ const TABS = [
   { id: "checklist", label: "Checklist Configuration" },
   { id: "hod", label: "HOD / Designee Review ", stageId: 84 },
   { id: "qa-review", label: "QA Approval Review", stageId: 85 },
-  { id: "activity", label: "Activity Log", stageId: 86 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 86;
 
 // First-tab fields that must be filled before the record can be forwarded
 // with an activity. The Save/Update button saves without this check.
@@ -676,6 +678,7 @@ const EquipmentMasterPanel = () => {
       (tab) => Number(tab.stageId) === Number(activeStageId)
     );
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   /* ───────── Tab switch ───────── */

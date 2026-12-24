@@ -48,8 +48,10 @@ const TABS = [
   { id: "hod", label: "HOD / Designee Review (Engineering Dept)", stageId: 13 },
   { id: "user-dept-review", label: "User Department Review (User Dept)", stageId: 14 },
   { id: "qa-review", label: "QA Approval Review", stageId: 15 },
-  { id: "activity", label: "Activity Log", stageId: 16 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 16;
 
 const REQUIRED_FIELDS = [
   { name: "shortDescription", label: "Short Description" },
@@ -566,6 +568,7 @@ const InstrumentCalibrationPanel = () => {
     if (!activeStageId) return;
     const matchingTab = TABS.find((tab) => Number(tab.stageId) === Number(activeStageId));
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const systemFields = [
@@ -583,6 +586,8 @@ const InstrumentCalibrationPanel = () => {
     navigate(`/user/addendum-calibration-management-create/4`, {
       state: {
         rowData: { ...rowData, category: rowData?.category ?? "" },
+        // The child shows "Equipment Name" only for Field Instrument.
+        instrumentType: instrumentTypeWatch,
         shortDescription: shortDesc,
         processId: 4,
         parentId: recordId,

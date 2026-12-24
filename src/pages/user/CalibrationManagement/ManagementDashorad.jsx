@@ -366,10 +366,11 @@ const ManagementDashboard = () => {
             },
 
 
-            // EQUIPMENT / INSTRUMENT NAME
+
+// INSTRUMENT NAME
 {
     id: "instrumentName",
-    header: "Equipment / Instrument Name",
+    header: "Instrument Name",
     accessorFn: (row) => getProcessValue(row, "instrumentName"),
     cell: ({ getValue }) => (
         <div className="min-w-[160px] max-w-[250px]">
@@ -382,6 +383,27 @@ const ManagementDashboard = () => {
         </div>
     ),
 },
+
+            // EQUIPMENT NAME (saved only on Field Instrument records; NA otherwise)
+{
+    id: "equipmentName",
+    header: "Equipment Name",
+    accessorFn: (row) => {
+        const value = getProcessValue(row, "equipmentName");
+        return value && value !== "-" && String(value).trim() ? value : "NA";
+    },
+    cell: ({ getValue }) => (
+        <div className="min-w-[160px] max-w-[250px]">
+            <p
+                className="truncate text-[11.5px] font-semibold text-[#53635E]"
+                title={getValue()}
+            >
+                {getValue()}
+            </p>
+        </div>
+    ),
+},
+
 
 // EQUIPMENT / INSTRUMENT ID
 {

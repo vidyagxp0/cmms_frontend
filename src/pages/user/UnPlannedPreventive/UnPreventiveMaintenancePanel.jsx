@@ -50,8 +50,10 @@ const TABS = [
   { id: "checklist", label: "Checklist", stageId: 63 },
   { id: "engineer-review", label: "Reviewed By (Engineering Department)", stageId: 64 },
   { id: "qa-approval", label: "QA Approval", stageId: 65 },
-  { id: "activity", label: "Activity Log", stageId: 66 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 66;
 
 // 👇 UPDATED: 90 removed (User Department tab is gone)
 const PM_STAGE_ORDER = [62, 63, 64, 65, 66];
@@ -605,6 +607,7 @@ const UnPreventiveMaintenancePanel = () => {
       (tab) => Number(tab.stageId) === Number(activeStageId)
     );
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
 
   const systemFields = [

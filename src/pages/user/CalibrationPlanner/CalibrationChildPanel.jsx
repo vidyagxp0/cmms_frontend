@@ -41,8 +41,10 @@ const TABS = [
   { id: "management", label: "General Information", stageId: 7 },
   { id: "implementor", label: "HOD / Designee Review", stageId: 8 },
   { id: "qa-review", label: "QA Review & Approval", stageId: 9 },
-  { id: "activity", label: "Activity Log", stageId: 10 },
+  { id: "activity", label: "Activity Log" },
 ];
+// When the record is at the Activity Log stage, open the first tab (General Information).
+const ACTIVITY_LOG_STAGE_ID = 10;
 const REQUIRED_FIELDS = [{ name: "shortDescription", label: "Short Description" }];
 const ATTACHMENT_KEYS = [
   "attachment",
@@ -174,9 +176,12 @@ const buildProcessData = (values, systemValues, equipmentMap = {}) => {
     "implementorComments", "implementorAttachment",
     "qaReviewComments", "qaReviewAttachment", "category"
   ];
+  // Equipment Name exists only on Field Instrument children; keep it when saved.
+  if (values.equipmentName) otherFields.splice(1, 0, "equipmentName");
   const labelMap = {
     shortDescription: "Short Description",
-    instrumentName: "Equipment / Instrument Name",
+    equipmentName: "Equipment Name",
+    instrumentName: "Instrument Name",
     instrumentId: "Equipment / Instrument ID No.",
     location: "Location",
     make: "Make",
@@ -237,6 +242,8 @@ const CalibrationChildPanel = () => {
   const [canPerformActivity, setCanPerformActivity] = useState(false);
   const [equipmentOptions, setEquipmentOptions] = useState([]);
   const [equipmentMap, setEquipmentMap] = useState({});
+  // Set only for Field Instrument children (saved from the planner grid).
+  const [savedEquipmentName, setSavedEquipmentName] = useState("");
   const equipmentMapRef = useRef(equipmentMap);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [hodUsers, setHodUsers] = useState([]);
@@ -384,6 +391,8 @@ const CalibrationChildPanel = () => {
       const dept = getProcessValue(processData, "initiationDepartment");
       const shortDesc = getProcessValue(processData, "shortDescription");
       const instrumentName = getProcessValue(processData, "instrumentName");
+      const equipmentName = getProcessValue(processData, "equipmentName");
+      setSavedEquipmentName(equipmentName || "");
       const instrumentId = getProcessValue(processData, "instrumentId");
       const location = getProcessValue(processData, "location");
       const make = getProcessValue(processData, "make");
@@ -431,6 +440,7 @@ const CalibrationChildPanel = () => {
         dateOfInitiation: initDate || data?.initiation_date || "",
         initiationDepartment: dept || data?.department?.name || "",
         shortDescription: shortDesc || "",
+        equipmentName: equipmentName || "",
         instrumentName: resolveInstrumentId(instrumentName),
         instrumentId: instrumentId || "",
         location: location || "",
@@ -590,6 +600,7 @@ const CalibrationChildPanel = () => {
     if (!activeStageId) return;
     const matchingTab = TABS.find((tab) => Number(tab.stageId) === Number(activeStageId));
     if (matchingTab) setActiveTab(matchingTab.id);
+    else if (Number(activeStageId) === ACTIVITY_LOG_STAGE_ID) setActiveTab(TABS[0].id);
   }, [activeStageId]);
   const handleTabChange = (tabId) => {
     if (tabId === "activity") { setActiveTab(tabId); return; }
@@ -947,7 +958,12 @@ const handleSaveAndExit = async () => {
             <Form.Item name="nextCalibrationDate" label="Calibration Next Due Date" className="!mb-4">
               <DatePicker className="w-full" format="DD/MM/YYYY" placeholder="Select date" disabled />
             </Form.Item>
-            <Form.Item name="instrumentName" label="Equipment / Instrument Name" className="!mb-4">
+            {savedEquipmentName && (
+              <Form.Item name="equipmentName" label="Equipment Name" className="!mb-4">
+                <FormInput disabled />
+              </Form.Item>
+            )}
+            <Form.Item name="instrumentName" label="Instrument Name" className="!mb-4">
               <FormSelect
                 placeholder={equipmentLoading ? "Loading..." : "Select Instrument"}
                 options={equipmentOptions}

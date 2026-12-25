@@ -86,7 +86,14 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
     const rowData = { row_id: index + 1 };
     Object.keys(row).forEach((key) => {
       // row_id is set above as a plain number; don't overwrite it with a {key,label,value} object
-      if (key === "row_id" || isClientOnlyRowKey(key) || key === "weeklyPreventive") return;
+      // allow_child_creation / eligible_months are computed by the backend; don't send them back wrapped
+      if (
+        key === "row_id" ||
+        isClientOnlyRowKey(key) ||
+        key === "weeklyPreventive" ||
+        key === "allow_child_creation" ||
+        key === "eligible_months"
+      ) return;
 
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
       if (key === "previousPreventiveDate" && value)
@@ -716,6 +723,10 @@ const UnPreventivePlannerPanel = () => {
         parentDepartmentName,
         // Planner row this child is created from
         rowId: rowData?.row_id ?? null,
+        // Backend sends eligible_months as an array (e.g. ["dec"]); child payload needs a string ("dec")
+        eligibleMonths: Array.isArray(rowData?.eligible_months)
+          ? rowData.eligible_months.join(",")
+          : rowData?.eligible_months || "",
       },
     });
   };

@@ -211,19 +211,16 @@ const renderField = (column, row, rowIndex, ctx) => {
                     }
                     return (
                         <Input
-  key={field.key}
-  value={val}
-  disabled={disabled}
-  readOnly={column.readOnly}
-  placeholder={field.placeholder || `Enter ${field.key}`}
-  onChange={(e) => {
-    const value = e.target.value;
-    if (/^-?\d*\.?\d*$/.test(value) || value === "") {
-      ctx.onSplitChange(rowIndex, field.key, value);
-    }
-  }}
-  className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
-/>
+                            key={field.key}
+                            value={val}
+                            disabled={disabled}
+                            readOnly={column.readOnly}
+                            placeholder={field.placeholder || `Enter ${field.key}`}
+                            onChange={(e) =>
+                                ctx.onSplitChange(rowIndex, field.key, e.target.value)
+                            }
+                            className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
+                        />
                     );
                 })}
             </div>
@@ -261,18 +258,8 @@ const renderField = (column, row, rowIndex, ctx) => {
                 disabled={disabled}
                 readOnly={column.readOnly}
                 placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
-               onChange={(event) => {
-    const value = event.target.value;
+                onChange={(event) => handleChange(event.target.value)}
 
-    if (
-        !isCalibrationGrid ||
-        !isCalibrationReadingColumn(column.key) ||
-        /^-?\d*\.?\d*$/.test(value) ||
-        value === ""
-    ) {
-        handleChange(value);
-    }
-}}
                 className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
             />
         );

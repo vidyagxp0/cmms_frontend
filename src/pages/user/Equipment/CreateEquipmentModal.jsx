@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import InputField from "../../../components/ui/Input";
 import UserModal from "../../../components/common/UserModal/UserModal";
 import { addEquipment } from "../../../services/usersApi/equipmentApi";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 const initialForm = {
     name: "",

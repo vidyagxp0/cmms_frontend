@@ -5,7 +5,7 @@ import {
     ShieldCheck,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 import { getProfile } from "../../../services/authApi";
 import ProfileDetails from "./ProfileDetails";
 import Skeleton from "../../../components/common/Skeleton/Skeleton";

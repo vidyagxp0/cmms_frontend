@@ -44,7 +44,7 @@ const CALIBRATED_BY_COLUMNS = [
   {
     key: "masterInstrumentReadings",
     title: "Master Instrument Readings in",
-    type: "text",
+    type: "number",
     placeholder: "Enter Master Instrument Readings",
     minWidth: 180,
     symbolic: true,
@@ -64,7 +64,7 @@ const CALIBRATED_BY_COLUMNS = [
   {
     key: "unitUnderCalibrationReading",
     title: "Unit Under Calibration Readings in",
-    type: "text",
+    type: "number",
     placeholder: "Enter Unit Under Calibration Readings",
     minWidth: 160,
     symbolic: true,

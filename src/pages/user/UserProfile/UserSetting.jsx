@@ -4,7 +4,7 @@ import {
     ArrowLeft,
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../../store/authStore";
 import {

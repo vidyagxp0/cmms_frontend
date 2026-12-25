@@ -16,7 +16,7 @@ import {
 } from "@ant-design/icons";
 
 import { formatBytes } from "../utils/excelImportUtils";
-import { toast } from "sonner";
+import { toast } from "../../../../components/common/Toast/toast";
 import api from "../../../../services/api";
 import { useNavigate } from "react-router-dom";
 import { getAllDepartments } from "../../../../services/usersApi/workflowCommonApi";

@@ -21,7 +21,7 @@ import Dropdown from "../../../components/ui/Dropdown";
 import MultiSelectDropdown from "../../../components/ui/MultiSelectDropdown";
 import FieldLabel from "../../../components/ui/FieldLabel";
 import { inputClass } from "../../../components/ui/formStyles";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 const AddUser = () => {
     const navigate = useNavigate();

@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 import { getAllMasterDepartments } from "../../../services/usersApi/workflowCommonApi";
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import { Plus, Trash2, Table2 } from "lucide-react";

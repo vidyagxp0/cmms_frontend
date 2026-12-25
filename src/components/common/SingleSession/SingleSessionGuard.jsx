@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "../Toast/toast";
 import { logout } from "../../../services/authApi";
 import { accountKey, onOtherTabLogin } from "../../../services/sessionSync";
 import { useAuthStore } from "../../../store/authStore";

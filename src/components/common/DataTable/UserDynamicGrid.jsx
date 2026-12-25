@@ -1,13 +1,13 @@
 import React, { useCallback, useMemo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Plus, Trash2, Table2, Loader2 } from "lucide-react";
-import {toast} from "sonner"
+import { toast } from "../Toast/toast";
 import { Input, InputNumber, Select, DatePicker, Switch } from "antd";
 import { useParams } from "react-router-dom";
 import dayjs from "dayjs";
 import UserModal from "../UserModal/UserModal";
 import GridDeleteSaveNote from "./GridDeleteSaveNote";
 import CustomScrollContainer from "../CustomScrollbar/CustomScrollContainer";
-import SymbolicInput, { UNIT_MASTER, parseValueAndUnit } from "../SymbolicInput/SymbolicInput";
+import SymbolicInput, { UNIT_MASTER, parseValueAndUnit, isNumericInput } from "../SymbolicInput/SymbolicInput";
 import { getAllPermissions } from "../../../services/usersApi/workflowCommonApi";
 const { TextArea } = Input;
 // Composite time formats; all other registered units use numeric subtraction.
@@ -183,6 +183,9 @@ const renderField = (column, row, rowIndex, ctx) => {
         : row[column.key];
     const disabled = isColumnDisabled(column, row, rowIndex, ctx);
     const toggleOn = column.toggleable && columnToggles[column.key];
+    // type "number" on a symbolic column: a text box that only accepts numbers
+    // (the value keeps its unit, e.g. "10 °C" or "44:12 min:sec"), not an InputNumber.
+    const numericOnly = column.type === "number" && Boolean(column.symbolic);
     // ---- Toggle ON: render two inputs (each can be symbolic) ----
     if (toggleOn && column.splitFields) {
         return (
@@ -196,6 +199,7 @@ const renderField = (column, row, rowIndex, ctx) => {
                                 key={field.key}
                                 value={val}
                                 fixedUnit={column.headerSymbolic ? getActiveUnit(field.key) : ""}
+                                numericOnly={numericOnly}
                                 disabled={disabled}
                                 placeholder={field.placeholder || `Enter ${field.key}`}
                                 defaultDiscipline={
@@ -216,9 +220,10 @@ const renderField = (column, row, rowIndex, ctx) => {
                             disabled={disabled}
                             readOnly={column.readOnly}
                             placeholder={field.placeholder || `Enter ${field.key}`}
-                            onChange={(e) =>
-                                ctx.onSplitChange(rowIndex, field.key, e.target.value)
-                            }
+                            onChange={(e) => {
+                                if (numericOnly && !isNumericInput(e.target.value)) return;
+                                ctx.onSplitChange(rowIndex, field.key, e.target.value);
+                            }}
                             className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
                         />
                     );
@@ -244,6 +249,7 @@ const renderField = (column, row, rowIndex, ctx) => {
             <GridSymbolicInput
                 value={fieldValue ?? ""}
                 fixedUnit={column.headerSymbolic ? getActiveUnit(column.key) : ""}
+                numericOnly={numericOnly}
                 disabled={disabled}
                 placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
                 defaultDiscipline={column.defaultDiscipline || ""}
@@ -251,14 +257,17 @@ const renderField = (column, row, rowIndex, ctx) => {
             />
         );
     }
-    if (column.type === "text" || !column.type) {
+    if (column.type === "text" || !column.type || numericOnly) {
         return (
             <Input
                 value={fieldValue}
                 disabled={disabled}
                 readOnly={column.readOnly}
                 placeholder={column.placeholder || `Enter ${column.title.toLowerCase()}`}
-                onChange={(event) => handleChange(event.target.value)}
+                onChange={(event) => {
+                    if (numericOnly && !isNumericInput(event.target.value)) return;
+                    handleChange(event.target.value);
+                }}
                 className="!h-10 !w-full !rounded-lg !border-[#D1DBD7] !bg-white !px-3 !text-[12px] !font-medium !text-[#263B35] !shadow-none !placeholder:text-[#9AA6A1] hover:!border-[#A8B9B2] focus:!border-[#4E7585] focus:!shadow-[0_0_0_2px_rgba(78,117,133,0.08)] disabled:!cursor-not-allowed disabled:!bg-[#F3F6F4] disabled:!text-[#65746E]"
             />
         );

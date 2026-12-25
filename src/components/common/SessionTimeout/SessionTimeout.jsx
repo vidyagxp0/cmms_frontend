@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "../Toast/toast";
 import useIdleTimeout from "../../../hooks/useIdleTimeout";
 import SessionTimeoutModal from "./SessionTimeoutModal";
 import { logout } from "../../../services/authApi";

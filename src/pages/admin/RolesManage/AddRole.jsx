@@ -11,7 +11,7 @@ import {
 import Dropdown from "../../../components/ui/Dropdown";
 import { addRole } from "../../../services/adminApis/rolesApi";
 import { getDepartments } from "../../../services/adminApis/departmentApi";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 const permissionOptions = ["Create", "Edit", "View"];
 

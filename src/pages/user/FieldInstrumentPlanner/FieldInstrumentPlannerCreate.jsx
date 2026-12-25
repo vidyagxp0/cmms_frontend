@@ -13,7 +13,7 @@ import {
     useNavigate,
     useParams,
 } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 import ProcessTabs from "../../../components/common/ProcesStageTabs/ProcessTabs";
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";

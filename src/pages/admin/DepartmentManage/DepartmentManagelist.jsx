@@ -16,7 +16,7 @@ import {
     deleteDepartment,
 } from "../../../services/adminApis/departmentApi";
 import AdminModal from "../../../components/common/AdminModal/AdminModal";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import  Pagination  from "../../../components/common/AdminModal/PaginationModel";
 import SearchInput from "../../../components/common/SearchInput/SearchInput";

@@ -58,6 +58,15 @@ export const parseValueAndUnit = (value) => {
   return { rawValue, discipline: matched.discipline, unit: matched.unit };
 };
 
+// Number-only typing check. Accepts partial input while typing ("", "-", "12.").
+// Time units such as "min:sec" or "Hr:min" also allow ":" / "." between digit groups (e.g. "44:12").
+export const isNumericInput = (text, unit = "") => {
+  const value = String(text ?? "");
+  if (value === "") return true;
+  if (String(unit).includes(":")) return /^[+-]?(?:\d+(?:[.:]\d*)*)?$/.test(value);
+  return /^[+-]?\d*\.?\d*$/.test(value);
+};
+
 const SymbolicInput = ({
   value,
   onChange,
@@ -67,6 +76,7 @@ const SymbolicInput = ({
   className = "",
   compact = false, // hides the "Symbol" text label — handy inside grid cells
   fixedUnit = "",
+  numericOnly = false, // when true the value accepts numbers only (see isNumericInput)
 }) => {
   const initial = useMemo(() => parseValueAndUnit(value), [value]);
   const [rawValue, setRawValue] = useState(initial.rawValue);
@@ -132,6 +142,8 @@ const SymbolicInput = ({
 
   const handleValueChange = (event) => {
     const nextRaw = event.target.value;
+    // Number-only fields: ignore keystrokes that would make the value non-numeric.
+    if (numericOnly && !isNumericInput(nextRaw, fixedUnit || (symbolEnabled ? unit : ""))) return;
     setRawValue(nextRaw);
       if (fixedUnit) {
     emitChange(nextRaw, true, fixedUnit);

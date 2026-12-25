@@ -14,7 +14,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { getUsers, deleteUser } from "../../../services/adminApis/userApi";
 import AdminModal from "../../../components/common/AdminModal/AdminModal";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 import Skeleton from "../../../components/common/Skeleton/Skeleton";
 import { getRoles } from "../../../services/adminApis/rolesApi";
 import Dropdown from "../../../components/ui/Dropdown";

@@ -1,4 +1,4 @@
-import { Toaster } from "sonner";
+import AppToaster from "./components/common/Toast/AppToaster";
 import AppRoutes from "./routes/AppRoutes";
 import NetworkStatusModal from "./components/common/NetworkStatus/Networkstatusmodal";
 import ErrorBoundary from "./components/common/ErrorBoundary/ErrorBoundary";
@@ -8,7 +8,7 @@ import SingleSessionGuard from "./components/common/SingleSession/SingleSessionG
 function App() {
   return (
     <>
-      <Toaster position="top-right" richColors />
+      <AppToaster />
       {/* Each part gets its own boundary so a failure in one never blanks the others. */}
       <ErrorBoundary variant="page">
         <NetworkStatusModal />

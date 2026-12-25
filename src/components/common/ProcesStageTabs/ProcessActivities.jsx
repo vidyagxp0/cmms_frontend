@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ArrowRight, LogOut, ClipboardCheck } from "lucide-react";
 
-import { toast } from "sonner";
+import { toast } from "../Toast/toast";
 import { useNavigate } from "react-router-dom";
 
 import ESignModal from "../ESignModal/ESignModal";

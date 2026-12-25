@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Input, Upload } from "antd";
 import {  AlertTriangle, Ban, Loader2, Paperclip, UploadCloud, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "../Toast/toast";
 import UserModal from "../UserModal/UserModal";
 import { updateMasterStatus } from "../../../services/usersApi/dashboardAllApi";
 import { isMasterDisabled } from "./masterStatus";

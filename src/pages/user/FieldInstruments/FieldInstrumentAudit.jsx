@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Activity, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 import { getFieldInstrumentMasterAuditTrail } from "../../../services/usersApi/auditTrailApi";
 
 /* ───────────────────────── Constants ───────────────────────── */

@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import { Upload, Skeleton } from "antd";
 import { useParams } from "react-router-dom";
 import { UploadCloud, X, FileText, CheckCircle2, Loader2, ExternalLink,Trash2, AlertTriangle, } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "../Toast/toast";
 import { appConfig } from "../../../config/appConfig";
 import { deleteAttachment } from "./attachmentApi";
 import UserModal from "../../../components/common/UserModal/UserModal";

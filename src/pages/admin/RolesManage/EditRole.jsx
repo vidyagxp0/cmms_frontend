@@ -17,7 +17,7 @@ import {
     updateRole,
 } from "../../../services/adminApis/rolesApi";
 import { getDepartments } from "../../../services/adminApis/departmentApi";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 const EditRole = () => {
     const navigate = useNavigate();

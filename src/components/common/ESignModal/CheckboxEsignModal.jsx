@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Modal, Form, Input } from "antd";
 import { User, Lock, ShieldCheck, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "../Toast/toast";
 import { useAuthStore } from "../../../store/authStore";
 import { eSignChecklist } from "../../../services/usersApi/esignApi";
 import { useActivityBlocker } from "../../../app/update/activityGuard";

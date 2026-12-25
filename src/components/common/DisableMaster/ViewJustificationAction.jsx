@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, FileText, MessageSquareText } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "../Toast/toast";
 import UserModal from "../UserModal/UserModal";
 import { getStatusAttachmentUrl, isMasterDisabled, parseStatusAttachments } from "./masterStatus";
 

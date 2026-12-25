@@ -5,7 +5,7 @@ import UnsavedChangesModal from "../../../components/unSavedChange/UnsavedChange
 import { Activity, ArrowLeft, } from "lucide-react";
 import { Form, Select } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 import ProcessTabs from "../../../components/common/ProcesStageTabs/ProcessTabs";
 import SectionHeader from "../../../components/common/SectionHeader/SectionHeader";

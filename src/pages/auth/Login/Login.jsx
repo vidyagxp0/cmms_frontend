@@ -5,7 +5,7 @@ import { Eye, EyeOff, User, LockKeyhole, ArrowRight, ShieldCheck } from "lucide-
 import { getProfile, login } from "../../../services/authApi";
 import { LANDING_ROUTE, preloadWorkspace } from "../../../routes/workspaces";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 import EquipmentScene from "./components/EquipmentScene";
 import { useAuthStore } from "../../../store/authStore";

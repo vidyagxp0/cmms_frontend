@@ -1,7 +1,7 @@
 
 import React, { useState } from "react";
 import { UserX, Unlock, Search } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "../../../components/common/Toast/toast";
 
 const AdminBlockedUsers = () => {
 

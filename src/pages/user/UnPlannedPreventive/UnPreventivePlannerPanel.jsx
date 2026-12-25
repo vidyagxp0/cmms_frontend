@@ -85,7 +85,8 @@ const buildGridPayload = (rows = [], equipmentMap = {}) => {
   return rows.map((row, index) => {
     const rowData = { row_id: index + 1 };
     Object.keys(row).forEach((key) => {
-      if (isClientOnlyRowKey(key) || key === "weeklyPreventive") return;
+      // row_id is set above as a plain number; don't overwrite it with a {key,label,value} object
+      if (key === "row_id" || isClientOnlyRowKey(key) || key === "weeklyPreventive") return;
 
       let value = row[key] !== undefined && row[key] !== null ? row[key] : "";
       if (key === "previousPreventiveDate" && value)
@@ -472,7 +473,7 @@ const UnPreventivePlannerPanel = () => {
         const rawRows = gridRows.map((item) => {
           const row = {};
           Object.keys(item).forEach((key) => {
-            if (key === "row_id") row.row_id = item.row_id;
+            if (key === "row_id") row.row_id = item.row_id?.value ?? item.row_id; // older saves wrapped it as {key,label,value}
             else if (key === "weeklyPreventive") return;
             else if (
               item[key] &&
@@ -712,7 +713,9 @@ const UnPreventivePlannerPanel = () => {
         preventiveFrequency: label,
         preventiveFrequencyCode: code,
         childType: "unplanned-preventive-child",
-        parentDepartmentName
+        parentDepartmentName,
+        // Planner row this child is created from
+        rowId: rowData?.row_id ?? null,
       },
     });
   };

@@ -202,6 +202,7 @@ const UnPreventiveMaintenanceCreate = () => {
     preventiveFrequencyCode: passedFrequencyCode = "",
     childType,
     parentDepartmentName = "",
+    rowId: passedRowId = null,
     // equipmentDbId from the planner's saved grid_data (sent as equipment_id)
     equipmentDbId: passedEquipmentDbId = "",
   } = state;
@@ -591,6 +592,11 @@ const UnPreventiveMaintenanceCreate = () => {
         checklistData: checklistPayload,
         equipment_id: rowEquipmentDbId ? Number(rowEquipmentDbId) : null,
         frequency: passedFrequency || "",
+        // row_id of the planner row this child was created from
+        row_id:
+          (passedRowId ?? rowData?.row_id) != null
+            ? Number(passedRowId ?? rowData?.row_id)
+            : null,
       };
 
       const response = await addUnPreventiveMaintence(payload);

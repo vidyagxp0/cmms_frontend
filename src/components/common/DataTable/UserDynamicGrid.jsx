@@ -914,6 +914,16 @@ const visibleColumns = useMemo(() => {
                     </button>
                 )}
             </div>
+
+              {isCalibrationGrid && (
+    <div className="border-b border-[#F5DADA] bg-[#FFF5F5] px-5 py-2">
+    <p className="text-[11px] font-medium text-[#C56B6B]">
+            <strong>Note:</strong> Symbol 1 and Symbol 2 must match in both
+            Master Instrument and Unit Under Calibration Readings.
+        </p>
+    </div>
+)}
+
             <CustomScrollContainer maxHeight="520px" direction="both" className="w-full rounded-b-xl">
                 <table className="w-full min-w-[900px] border-collapse">
                     <thead className="sticky top-0 z-[5]">

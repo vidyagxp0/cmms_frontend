@@ -69,6 +69,7 @@ export default function EquipmentImportPanel({
   const [serverResult, setServerResult] = useState(null);
 
   const [importProgress, setImportProgress] = useState(null);
+  const [visualProgress, setVisualProgress] = useState(0);
   const [importErrors, setImportErrors] = useState([]);
   const pollingRef = useRef(false);
   const timerRef = useRef(null);
@@ -146,6 +147,18 @@ export default function EquipmentImportPanel({
       clearTimeout(timerRef.current);
     };
   }, []);
+  useEffect(() => {
+  if (!importing) return;
+
+  const interval = setInterval(() => {
+    setVisualProgress((prev) => {
+      if (prev >= 90) return 90;
+      return Math.min(prev + 1, 90);
+    });
+  }, 100);
+
+  return () => clearInterval(interval);
+}, [importing]);
 
   // Select the file without reading its contents in React.
   const beforeUpload = (uploadFile) => {
@@ -219,6 +232,9 @@ export default function EquipmentImportPanel({
       if (["completed", "failed"].includes(data.status)) {
         pollingRef.current = false;
         clearTimeout(timerRef.current);
+        if (data.status === "completed") {
+  setVisualProgress(100);
+}
         setImporting(false);
 
         if (data.status === "completed") {
@@ -263,6 +279,7 @@ export default function EquipmentImportPanel({
 
     try {
       setImporting(true);
+      setVisualProgress(0);
       setError("");
       setImportProgress(null);
       setImportErrors([]);
@@ -356,7 +373,9 @@ export default function EquipmentImportPanel({
   const totalRows = importProgress?.total_rows || 0;
   const processedRows = importProgress?.processed_rows || 0;
   const percent =
-    totalRows > 0
+  importProgress?.status === "completed"
+    ? 100
+    : totalRows > 0
       ? Math.min(100, Math.round((processedRows / totalRows) * 100))
       : 0;
   const statusStyle =
@@ -532,13 +551,18 @@ export default function EquipmentImportPanel({
                   </span>
                 </div>
 
-                <div className="h-2.5 overflow-hidden rounded-full bg-gray-200">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${statusStyle.bar}`}
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>
-
+<div className="h-2.5 w-full overflow-hidden rounded-full bg-gray-200">
+  <div
+    className="h-full rounded-full bg-blue-600 transition-all duration-300 ease-linear"
+    style={{
+      width: `${
+        importProgress?.status === "completed"
+          ? 100
+          : visualProgress
+      }%`,
+    }}
+  />
+</div>
                 {importProgress.status === "completed" && (
                   <Alert
                     className="mt-4"
